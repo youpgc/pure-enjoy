@@ -28,8 +28,12 @@ Future<bool> showPetFeedSheet(BuildContext context, String petId,
     showPetToast(context, petRpcErrorText(err));
     return false;
   }
+  // 口粮 = 恢复饱食的喂食道具；只加心情/经验的零食（如小鱼干）不进此列表，
+  // 仍在背包「使用」入口按 feed 效果正常消耗
   final foods = items
-      .where((e) => e.effectType == PetItemEffectType.feed.code)
+      .where((e) =>
+          e.effectType == PetItemEffectType.feed.code &&
+          ((e.effect['hunger'] as num?) ?? 0) > 0)
       .toList()
     ..sort((a, b) => a.name.compareTo(b.name));
   var fed = false;
