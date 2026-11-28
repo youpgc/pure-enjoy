@@ -29,8 +29,9 @@ class PetActionBudget {
   /// 直接拿服务端锚减客户端 now,会把这些全算进冷却:10 分钟喂食显示 11 分、
   /// 1 分钟抚摸显示 63 秒。锚点用客户端自己的时间轴
   /// 保证展示自洽;注意锚点只管展示,倒计时走完后服务端仍可能拒
-  /// (PET_FEED_COOLDOWN 提示兜底)。锚点仅在 App 存活期有效
-  /// 重进后回落服务端 last_xxx_at(偏差亚秒级)。
+  /// (PET_FEED_COOLDOWN 提示兜底)。锚点仅在 App 存活期有效；
+  /// 重进后回落服务端 last_xxx_at 时按配置上限钳制，防止两端时钟差
+  /// 把展示时长撑长。
   static final Map<String, DateTime> _actionAnchor = <String, DateTime>{};
 
   /// 喂养/抚摸成功后由 [PetRpc] 回调记录锚点
@@ -45,20 +46,30 @@ class PetActionBudget {
     return end.isAfter(DateTime.now()) ? end.difference(DateTime.now()) : null;
   }
 
-  /// 锚点优先的冷却计算(锚点在冷却期内用锚点;**锚点过期穿透服务端锚**——
-  /// 批量喂养等路径不写本地锚,过期即 return null 会永久遮蔽服务端新冷却
-  /// 喂食钮误示可点;秒级配置缺键时由调用方传入
-  /// null → 无冷却,与「不为缺失字段编默认值」一致)
+  /// 锚点优先的冷却计算
+  ///
+  /// 锚点是客户端时间轴上成功响应的时刻，展示自洽；服务端 last_xxx_at
+  /// 写入晚于请求发起（网络往返）再叠加两端时钟偏移，拿它算展示会凭空
+  /// 多出数秒（后台配 30 秒曾显示 33 秒——切宠久留致锚点过期后穿透所致）。
+  ///
+  /// 锚点过期后的处理按 kind 分流：
+  /// - interact：抚摸操作必定写锚（唯一入口），锚点过期即判定冷却结束，
+  ///   不再穿透服务端锚；服务端冷却门槛仍是权威，误点会返回 PET 提示。
+  /// - feed：批量喂养等路径不写本地锚，过期仍穿透服务端锚兜底，避免
+  ///   永久遮蔽服务端新冷却把喂食钮误示可点；且对穿透值按配置上限钳制，
+  ///   杜绝服务端时间戳偏差把展示撑爆配置时长。
   Duration? _cooldownAnchored(String petId, String kind, DateTime? lastAt, int? cooldownSec) {
     if (cooldownSec == null || cooldownSec <= 0) return null;
+    final cap = Duration(seconds: cooldownSec);
     final anchor = _actionAnchor['$petId:$kind'];
     if (anchor != null) {
-      final left = anchor
-          .add(Duration(seconds: cooldownSec))
-          .difference(DateTime.now());
+      final left = anchor.add(cap).difference(DateTime.now());
       if (left > Duration.zero) return left;
+      if (kind == 'interact') return null;
     }
-    return _cooldownLeftSec(lastAt, cooldownSec);
+    final serverLeft = _cooldownLeftSec(lastAt, cooldownSec);
+    if (serverLeft == null) return null;
+    return serverLeft > cap ? cap : serverLeft;
   }
 
   /// 喂食剩余冷却（null = 无冷却）
