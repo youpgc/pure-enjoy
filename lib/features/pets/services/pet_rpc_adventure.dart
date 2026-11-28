@@ -200,8 +200,8 @@ class PetRpcAdventure {
   }
 
   /// 为你匹配（推荐制）：返回等级达标的候选历险地（含 attr_requirements）
-  /// 其中一个带 recommended=true 标记；服务端同时校验饱食/心情/健康门槛
-  /// 不达标时返回错误（调用方可静默降级为无推荐）
+  /// 其中一个带 recommended=true 标记；已解锁秘境优先推荐。匹配不受饱食/
+  /// 心情/健康影响（列表加载与推荐去状态门），出发门槛由 start 权威执行
   static Future<(Map<String, dynamic>?, String?)> adventureMatch(
     String petId,
   ) async {

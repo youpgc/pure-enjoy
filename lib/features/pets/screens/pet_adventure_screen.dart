@@ -35,6 +35,7 @@ part 'pet_adventure_views.dart';
 /// - 无进行中 → 历险地列表 → 选档位（config.adventure_tiers）→ 出发；
 /// 等级 = 硬门槛（不达标灰置）；属性 = 结算判据（不达标红显「有风险」
 ///  仍可出发，claim 时判 failed 执行惩罚）；健康 = 出发门槛（阈值提示）；
+/// 饱食/心情 = 出发前拦截（选档出发时弹提示；列表加载与推荐不受状态影响）；
 /// 「为你匹配」推荐卡来自 rpc_pet_adventure_match（可忽略）；
 /// **出发成功即关闭弹窗**（等待期在主页横幅查看，弹窗内不展示等待时间）；
 /// - ongoing → 弹窗内倒计时 + **历险地图信息**（spotId 匹配历险地名）+
@@ -52,6 +53,10 @@ Future<void> showPetAdventureSheet(
   required Map<String, int> petAttrs,
   required int petHealth,
   required int healthThreshold,
+  required int petHunger,
+  required int petMood,
+  required int hungerThreshold,
+  required int moodThreshold,
 }) {
   return showModalBottomSheet<void>(
     context: context,
@@ -92,6 +97,10 @@ Future<void> showPetAdventureSheet(
               petAttrs: petAttrs,
               petHealth: petHealth,
               healthThreshold: healthThreshold,
+              petHunger: petHunger,
+              petMood: petMood,
+              hungerThreshold: hungerThreshold,
+              moodThreshold: moodThreshold,
             ),
           ),
         ),
@@ -113,6 +122,10 @@ class PetAdventureScreen extends StatefulWidget {
     required this.petAttrs,
     required this.petHealth,
     required this.healthThreshold,
+    required this.petHunger,
+    required this.petMood,
+    required this.hungerThreshold,
+    required this.moodThreshold,
   });
 
   final String petId;
@@ -139,6 +152,18 @@ class PetAdventureScreen extends StatefulWidget {
 
   /// 健康出发门槛（config.adventure_health_threshold；0 = 未配置不提示）
   final int healthThreshold;
+
+  /// 宠物饱食度（出发前拦截数据源；列表加载与推荐不受其影响）
+  final int petHunger;
+
+  /// 宠物心情（出发前拦截数据源）
+  final int petMood;
+
+  /// 饱食度出门门槛（config.adventure_hunger_threshold；0 = 未配置不拦截）
+  final int hungerThreshold;
+
+  /// 心情出门门槛（config.adventure_mood_threshold；0 = 未配置不拦截）
+  final int moodThreshold;
 
   @override
   State<PetAdventureScreen> createState() => _PetAdventureScreenState();
@@ -177,7 +202,8 @@ class _PetAdventureScreenState extends State<PetAdventureScreen> {
     });
   }
 
-  /// 为你匹配（静默）：门槛不达标/调用失败均降级为无推荐，不打扰用户
+  /// 为你匹配（静默）：调用失败降级为无推荐，不打扰用户；
+  /// 匹配不受饱食/心情/健康影响（推荐去状态门），推荐只看属性与等级
   Future<void> _loadMatch() async {
     final (data, err) = await PetRpcAdventure.adventureMatch(widget.petId);
     if (err != null || data == null || !mounted) return;
@@ -254,6 +280,33 @@ class _PetAdventureScreenState extends State<PetAdventureScreen> {
 
   Future<void> _start(PetSpotModel spot, Map<String, dynamic> tier) async {
     if (_busy) return;
+    // 饱食/心情出发前拦截：列表加载与推荐不受状态影响，选档出发是唯一
+    // 校验点（服务端 start 仍权威校验兜底）；阈值 0 = 未配置不拦截
+    final low = <String>[
+      if (widget.hungerThreshold > 0 &&
+          widget.petHunger < widget.hungerThreshold)
+        '饱食度 ${widget.petHunger}/${widget.hungerThreshold}',
+      if (widget.moodThreshold > 0 && widget.petMood < widget.moodThreshold)
+        '心情 ${widget.petMood}/${widget.moodThreshold}',
+    ];
+    if (low.isNotEmpty) {
+      await showDialog<void>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('出发前提醒'),
+          content: Text(
+              '「${widget.petName}」的${low.join('、')}低于出门门槛，'
+              '这样的状态出远门容易遇险，先把它喂饱、哄开心再出发吧。'),
+          actions: [
+            FilledButton(
+              onPressed: () => Navigator.of(ctx).pop(),
+              child: const Text('知道了'),
+            ),
+          ],
+        ),
+      );
+      return;
+    }
     setState(() => _busy = true);
     final err = await PetRpcAdventure.adventureStart(
       petId: widget.petId,

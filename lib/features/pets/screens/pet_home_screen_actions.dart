@@ -299,6 +299,10 @@ extension _PetHomeActions on _PetHomeScreenState {
       petAttrs: pet.attributes,
       petHealth: pet.health,
       healthThreshold: _budget.cfg('adventure_health_threshold'),
+      petHunger: pet.hunger,
+      petMood: pet.mood,
+      hungerThreshold: _budget.cfg('adventure_hunger_threshold'),
+      moodThreshold: _budget.cfg('adventure_mood_threshold'),
     ).then((_) => _load());
   }
 
