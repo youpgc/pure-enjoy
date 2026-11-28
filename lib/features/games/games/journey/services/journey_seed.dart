@@ -507,6 +507,11 @@ const int kJourneyBossWarnSec = 10;
 /// 归零后据点重生（如「三打白骨精」击败一场后等冷却再刷新）。
 const int kJourneyBossRespawnCdSec = 10;
 
+/// 妖王降临前的幻影预告时长（秒；journey_battle_params.boss
+/// arrival_phantom_sec 可覆盖）：预告展示半透明虚影与读秒，
+/// 归零后在原位替换为真身；0=关闭预告、按直接降临处理。
+const double kJourneyBossArrivalPhantomSec = 5.0;
+
 /// 前期发育保护期（秒；journey_globals.early_game_protect_sec 可覆盖）：
 /// 期间只刷普通怪，留出发育窗口。
 const int kJourneyEarlyGameProtectSec = 60;

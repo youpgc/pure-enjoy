@@ -370,6 +370,10 @@ extension JourneyLifecycle on JourneyFlameGame {
     _ended = true;
     // 终局清空在途妖王技能实体，避免结算页背后仍有弹道/领域判定残留
     bossSkillLayer.clearAll();
+    // 终局撤除降临幻影并丢弃在途预约：停更后没有帧推进撤影，
+    // 不显式清理会让虚影永久停在结算页背后
+    clearBossArrivalPhantom(this);
+    _endlessBossArrival = null;
     // 终局停更后不再有帧同步负面状态，显式清零避免结算页背后残留角标
     controller.hud.rootRemain.value = 0;
     controller.hud.healBlockRemain.value = 0;

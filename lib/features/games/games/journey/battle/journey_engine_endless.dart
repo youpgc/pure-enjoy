@@ -173,6 +173,11 @@ void _tickEndlessBossTide(
   int quota,
   double dt,
 ) {
+  // 幻影期间只推进补位冷却，不重复预约；到期落真身由降临计时统一处理。
+  if (game._endlessBossArrival != null) {
+    if (game._endlessBossCd > 0) game._endlessBossCd -= dt;
+    return;
+  }
   final concurrent =
       (game.config?.endlessBossConcurrent ?? kJourneyEndlessBossConcurrent)
           .clamp(1, 10);
@@ -195,14 +200,56 @@ void _tickEndlessBossTide(
     game._endlessBossCd -= dt;
     if (game._endlessBossCd > 0) return;
   }
-  _summonEndlessBoss(game, n, configuredCode, buff, tideStart);
+  _scheduleEndlessBossArrival(game, n, configuredCode, buff, tideStart);
 }
 
-/// 降临一只妖王：经验/速度/接触伤害走共用乘区（波次 buff ×(1+步进×
-/// amp_per_wave)，钳 buff_mult_cap）；血量走独立波次乘区（hp_amp 每
-/// 波额外增幅）且不吃玩家等级项——波次项对标玩家 DPS 成长，终盘
-/// 妖王单挑 30~70 秒量级，最后几波满级也需操作；位置在全图留白区
-/// 均匀取样（与在场妖王锚点保持最小间距），赋软领地半径并播报。
+/// 预约一只妖王的降临：先定下怪种与落点并显示幻影，倒计时归零再落真身；
+/// 关闭幻影时沿用直接降临。
+void _scheduleEndlessBossArrival(
+  JourneyFlameGame game,
+  int n,
+  String configuredCode,
+  double buff,
+  int? tideStart,
+) {
+  final phantomSec = bossArrivalPhantomSec(game);
+  if (phantomSec <= 0) {
+    _summonEndlessBoss(game, n, configuredCode, buff, tideStart);
+    return;
+  }
+  final model = _randomTideBoss(game, configuredCode);
+  if (model == null) return;
+  final position = _endlessBossSpawnPos(game);
+  game._endlessBossArrival = _EndlessBossArrival(
+    model: model,
+    position: position,
+    wave: n,
+    buff: buff,
+    tideStart: tideStart,
+    remaining: phantomSec,
+  );
+  ensureBossArrivalPhantom(game, model, position, phantomSec);
+}
+
+/// 幻影到期：撤除虚影，按预约的怪种与落点落真身，保持预告与刷新同位。
+void tickEndlessBossArrival(JourneyFlameGame game, double dt) {
+  final arrival = game._endlessBossArrival;
+  if (arrival == null) return;
+  arrival.remaining -= dt;
+  if (arrival.remaining > 0) return;
+  game._endlessBossArrival = null;
+  clearBossArrivalPhantom(game);
+  _summonEndlessBossAt(
+    game,
+    arrival.model,
+    arrival.position,
+    arrival.wave,
+    arrival.buff,
+    arrival.tideStart,
+  );
+}
+
+/// 按全源取妖王并落位；幻影关闭时的直接降临入口。
 void _summonEndlessBoss(
   JourneyFlameGame game,
   int n,
@@ -212,6 +259,27 @@ void _summonEndlessBoss(
 ) {
   final model = _randomTideBoss(game, configuredCode);
   if (model == null) return;
+  _summonEndlessBossAt(
+    game,
+    model,
+    _endlessBossSpawnPos(game),
+    n,
+    buff,
+    tideStart,
+  );
+}
+
+/// 在指定落点降临一只妖王：经验/速度/接触伤害走共用乘区（波次 buff ×
+/// (1+步进×amp_per_wave)，钳 buff_mult_cap）；血量走独立波次乘区且不
+/// 吃玩家等级项。落点由幻影预约时选定，真身与预告严格同位。
+void _summonEndlessBossAt(
+  JourneyFlameGame game,
+  JourneyMonsterModel model,
+  Vector2 position,
+  int n,
+  double buff,
+  int? tideStart,
+) {
   final amp =
       game.config?.endlessBossAmpPerWave ?? kJourneyEndlessBossAmpPerWave;
   final hpAmp = game.config?.endlessBossHpAmp ?? kJourneyEndlessBossHpAmp;
@@ -223,7 +291,7 @@ void _summonEndlessBoss(
     buffMult: buff * stepBoost,
     hpBuffMult: buff * (1 + (stepped > 0 ? stepped : 0) * hpAmp),
     bossLvHpTerm: false,
-    position: _endlessBossSpawnPos(game),
+    position: position.clone(),
   );
   final comp = game.monsters.last;
   comp.endlessWave = n;

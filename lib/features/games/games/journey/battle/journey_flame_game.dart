@@ -26,6 +26,7 @@ part 'journey_engine_boss_skill_effects.dart';
 part 'journey_engine_boss_skills.dart';
 part 'journey_engine_boss_skills_new.dart';
 part 'journey_engine_monsters.dart';
+part 'journey_engine_boss_arrival.dart';
 part 'journey_engine_boss_hud.dart';
 part 'journey_engine_config_access.dart';
 part 'journey_engine_abilities.dart';
@@ -125,6 +126,12 @@ class JourneyFlameGame extends FlameGame
   late List<JourneyMonsterModel> pool;
   JourneyMonsterModel? bossModel;
   JourneyMonsterComponent? boss;
+
+  /// 降临预告虚影（纯表现，不参与战斗）；真身降临时由引擎撤除。
+  JourneyBossArrivalPhantom? bossArrivalPhantom;
+
+  /// 无尽妖潮降临预约：幻影期间先定怪与落点，归零再落真身。
+  _EndlessBossArrival? _endlessBossArrival;
 
   /// 大血条当前展示的妖王队列（最多三条，顺序稳定）：一只一条横幅；
   /// 在列妖王不因走位重排，新进按优先级插入，退出后其余顺位上移。
@@ -476,6 +483,8 @@ class JourneyFlameGame extends FlameGame
     tickBossSpawnCountdown(this, dt);
     // 妖王阵亡冷却（多场战）：归零后据点重生并播「妖王降临」横幅
     tickBossRespawnCountdown(this, dt);
+    // 无尽妖潮幻影到期：按预约的怪与落点替换为真身
+    tickEndlessBossArrival(this, dt);
 
     updateSpawns(this, dt);
     // 空间哈希（节点12）：刷怪后每帧重建，供武器/接触伤害查询附近候选

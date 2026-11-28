@@ -397,12 +397,25 @@ int _dailyDensityTier(JourneyFlameGame game) {
 }
 
 /// 妖王降临完整倒计时推进：从首次降临延迟起持续写入剩余秒数，罗盘位
-/// 展示「妖王降临 · Xs」（不再仅在末 10s 提醒窗口才显示）；归零即召唤
-/// 并写「妖王降临」横幅；ValueNotifier 等值不重复通知，每秒至多一次。
+/// 展示「妖王降临 · Xs」；末段按配置时长生成落点幻影，归零撤影并在原位
+/// 召唤真身、写「妖王降临」横幅；ValueNotifier 等值不重复通知。
 void tickBossSpawnCountdown(JourneyFlameGame game, double dt) {
   if (game._bossSpawnCountdown <= 0) return;
+  final phantomSec = bossArrivalPhantomSec(game);
+  if (phantomSec > 0 && game._bossSpawnCountdown <= phantomSec) {
+    final model = game.bossModel;
+    if (model != null) {
+      ensureBossArrivalPhantom(
+        game,
+        model,
+        game.bossPos,
+        game._bossSpawnCountdown,
+      );
+    }
+  }
   game._bossSpawnCountdown -= dt;
   if (game._bossSpawnCountdown <= 0) {
+    clearBossArrivalPhantom(game);
     game.controller.hud.bossSpawnIn.value = 0;
     game.spawnBossAtPost(game);
     final note = bossFightNote(game, 1);
@@ -416,13 +429,27 @@ void tickBossSpawnCountdown(JourneyFlameGame game, double dt) {
   }
 }
 
-/// 妖王阵亡（多场战）到复活/新妖王降临的冷却倒计时推进：归零后据点重生
-/// 并播「妖王降临」横幅；冷却期间罗盘位展示「妖王降临 · Xs」完整倒计时。
-/// 与 [tickBossSpawnCountdown] 互不重叠（仅一者 >0），共用同一 HUD 倒计时位。
+/// 妖王阵亡（多场战）到复活/新妖王降临的冷却倒计时推进：末段按配置时长
+/// 生成下一场妖王的落点幻影，归零撤影并据点重生；冷却期间罗盘位展示
+/// 「妖王降临 · Xs」完整倒计时。与 [tickBossSpawnCountdown] 互不重叠。
 void tickBossRespawnCountdown(JourneyFlameGame game, double dt) {
   if (game._bossRespawnCountdown <= 0) return;
+  final phantomSec = bossArrivalPhantomSec(game);
+  if (phantomSec > 0 && game._bossRespawnCountdown <= phantomSec) {
+    final model =
+        bossModelForFight(game, game._bossStage + 1) ?? game.bossModel;
+    if (model != null) {
+      ensureBossArrivalPhantom(
+        game,
+        model,
+        game.bossPos,
+        game._bossRespawnCountdown,
+      );
+    }
+  }
   game._bossRespawnCountdown -= dt;
   if (game._bossRespawnCountdown <= 0) {
+    clearBossArrivalPhantom(game);
     game.controller.hud.bossSpawnIn.value = 0;
     game.respawnBoss(game);
     return;
