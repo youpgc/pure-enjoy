@@ -129,6 +129,7 @@ abstract final class JourneyAttributesData {
       ),
       ('移动速度', '${game.displayMoveSpeed.round()}'),
       ('超音速增伤', '+${(game.supersonicAmp * 100).toStringAsFixed(1)}%'),
+      ('重击增伤', '+${(game.heavyStrikeAmp * 100).toStringAsFixed(1)}%'),
       ('拾取范围', '${game.player.pickupRange.round()}'),
       ('经验获取', '×${game.expAmp.toStringAsFixed(2)}'),
       ('暴击率', '${(game.critRate * 100).toStringAsFixed(1)}%'),

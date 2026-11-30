@@ -20,6 +20,8 @@ class JourneyOrbitWeapons extends Component {
     final arm = game.weaponArm;
     if (arm == null) return;
     var speed = game.spinAmp; // 全局转速乘区（转速槽/天赋/避水珠）
+    // 重击：按等级扣减转速乘区，扣减后不低于配置下限（与属性面板同源）
+    speed -= game.heavyStrikeSpinPenalty;
     // 嗜血：血量越低档位越高，逐帧并入转速乘区；满配低血时与此前
     // 全部转速来源叠加后触达下方的 5 圈/秒硬上限。
     speed += game.bloodlustAmp;

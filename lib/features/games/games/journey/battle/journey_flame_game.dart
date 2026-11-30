@@ -38,6 +38,7 @@ part 'journey_engine_slot_attributes.dart';
 part 'journey_engine_blade_hits.dart';
 part 'journey_engine_hp_scaling.dart';
 part 'journey_engine_supersonic.dart';
+part 'journey_engine_heavy_strike.dart';
 part 'journey_engine_attack_units.dart';
 part 'journey_engine_attack_models.dart';
 part 'journey_engine_attack_forms.dart';
@@ -339,8 +340,6 @@ class JourneyFlameGame extends FlameGame
 
   @override
   double spinAmp = 1.0; // 全局转速加成乘区
-
-  double get orbSpeed => spinAmp;
 
   /// 扇叶数：1 条本体扇叶 + 分身槽每级 1 条分身（等角间隔，命中同效；
   /// 兜底 seed 无 clone 行时=1）；身外身法增益期间临时 +1 分身扇叶。

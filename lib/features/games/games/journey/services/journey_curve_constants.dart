@@ -260,6 +260,12 @@ const double kJourneyDesperationAmpPerLv = 1 / 30;
 /// 默认 10）由 journey_battle_params.weapon 后台可配。
 const double kJourneySupersonicAmpPerLv = 1 / 30;
 
+/// 重击：每级转速乘区扣减与增伤增量，9 级降速 45%、增伤 90%；
+/// 扣减后的乘区下限由 journey_battle_params.weapon 的
+/// heavy_strike_spin_floor 配置，防止武器停转。
+const double kJourneyHeavyStrikeSpinPenaltyPerLv = 0.05;
+const double kJourneyHeavyStrikeAmpPerLv = 0.10;
+
 /// 乾坤命中护盾：1 级基数，每级增量，9 级 = 100 点（上限=最大生命）。
 const double kJourneyQiankunShieldBase = 20;
 const double kJourneyQiankunShieldPerLv = 10;

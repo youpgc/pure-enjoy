@@ -412,7 +412,9 @@ Map<String, List<JourneyLevelBossFightModel>> _levelBossFights(_RowsView view) {
       relicUnlocks: relations.relicUnlocks,
       unlockEntries: view.models(
         JourneyConfigTable.unlockEntries,
-        () => const <JourneyUnlockEntryModel>[],
+        () => kJourneyUnlockEntrySeed
+            .map(JourneyUnlockEntryModel.fromJson)
+            .toList(),
         JourneyUnlockEntryModel.fromJson,
       ),
       pickupConfigs: view.models(
@@ -467,6 +469,9 @@ JourneyConfigSnapshot buildJourneySeedSnapshot() {
         kJourneyEvoRecipeSeed.map(JourneyEvoRecipeModel.fromJson).toList(),
     relicUnlocks:
         kJourneyRelicUnlockSeed.map(JourneyRelicUnlockModel.fromJson).toList(),
+    unlockEntries: kJourneyUnlockEntrySeed
+        .map(JourneyUnlockEntryModel.fromJson)
+        .toList(),
     pickupConfigs: kJourneyPickupConfigSeed
         .map(JourneyPickupConfigModel.fromJson)
         .toList(),

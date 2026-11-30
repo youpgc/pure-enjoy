@@ -25,14 +25,16 @@ extension JourneyGrowth on JourneyFlameGame {
   /// - 紫金宝葫叠层 3%/层（jinjiao 特殊能力，击杀精英/妖王 +1 层）；
   /// - 三头六臂（nezha 特殊能力）增益窗口 +40%；
   /// - 背水一战维度槽：随缺失生命档位提升，满级低血 +300%；
-  /// - 超音速维度槽：按静态移速超出基准的档数提升，不改变移速本身。
+  /// - 超音速维度槽：按静态移速超出基准的档数提升，不改变移速本身；
+  /// - 重击维度槽：降低环绕转速，等额并入单次命中增伤。
   double get damageAmpTotal =>
       attackAmp +
       (damageAmp - 1.0).clamp(0.0, battleNum('damage', 'amp_cap', 2.0)) +
       battleNum('ability', 'jinjiao_per_stack', 0.03) * _jinjiaoStacks +
       (_nezhaWindow > 0 ? battleNum('ability', 'nezha_amp', 0.4) : 0) +
       desperationAmp +
-      supersonicAmp;
+      supersonicAmp +
+      heavyStrikeAmp;
 
   /// 单次命中基数 = 基础值 ×(1+增伤Σ%)。环绕命中、触发法宝、参照物
   /// 扫掠与属性面板共用此口径（火眼金睛对精英/妖王的条件增伤在
@@ -50,10 +52,11 @@ extension JourneyGrowth on JourneyFlameGame {
   double get passiveAmpFactor =>
       1 + passiveDamageAmp.clamp(0.0, battleNum('damage', 'amp_cap', 2.0));
 
-  /// 属性面板展示口径：最终角速度（含嗜血低血加成与 5 圈/秒=10π 钳制，
-  /// 与环绕推进同源；不含限时增益窗口的临时转速）。
+  /// 属性面板展示口径：最终角速度（含重击降速、嗜血低血加成与
+  /// 5 圈/秒=10π 钳制，与环绕推进同源；不含限时增益窗口的临时转速）。
   double get displayAngularSpeed =>
-      ((weaponArm?.speedBase ?? 0) * (spinAmp + bloodlustAmp))
+      ((weaponArm?.speedBase ?? 0) *
+              (spinAmp - heavyStrikeSpinPenalty + bloodlustAmp))
           .clamp(0.0, 10 * math.pi);
 
   /// 穿刺破甲比例：1 级初始值（未配回落 pierce_base）+ 每级增量

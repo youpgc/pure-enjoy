@@ -243,6 +243,7 @@ class JourneyHudSlotBar extends StatelessWidget {
       'bloodlust': '嗜血',
       'desperation': '背水',
       'supersonic': '超音',
+      'heavy_strike': '重击',
       'qiankun': '乾坤',
       'poison': '淬毒',
     };
