@@ -84,9 +84,10 @@ class _JourneySlotCompendiumScreenState
         ),
       );
 
-  Widget _buildSlotCard(JourneySlotDefModel def, JourneyUnlockEntryModel? entry) {
-    final granted = JourneyProgressService.instance
-        .isUnlockGranted('slot', def.code);
+  Widget _buildSlotCard(
+      JourneySlotDefModel def, JourneyUnlockEntryModel? entry) {
+    final granted =
+        JourneyProgressService.instance.isUnlockGranted('slot', def.code);
     final persistent = granted || entry == null;
     final balance = JourneyProgressService.instance.state.meritBalance;
     final deficit = entry != null && !granted && balance < entry.meritCost;
@@ -127,7 +128,8 @@ class _JourneySlotCompendiumScreenState
                 children: <Widget>[
                   Row(
                     children: <Widget>[
-                      Flexible(child: Text(def.name, style: JourneyTheme.title)),
+                      Flexible(
+                          child: Text(def.name, style: JourneyTheme.title)),
                       const SizedBox(width: 6),
                       _tag(kindLabel),
                       const SizedBox(width: 4),
@@ -139,10 +141,11 @@ class _JourneySlotCompendiumScreenState
                   const SizedBox(height: 3),
                   Text(
                     entry == null || granted
-                        ? '已解锁 · 三选一可习得'
+                        ? '已解锁'
                         : '${conditionLabel(entry)} · ${entry.meritCost} 功德',
                     style: deficit
-                        ? JourneyTheme.faint.copyWith(color: JourneyTheme.locked)
+                        ? JourneyTheme.faint
+                            .copyWith(color: JourneyTheme.locked)
                         : JourneyTheme.faint.copyWith(color: JourneyTheme.gold),
                   ),
                 ],
@@ -150,7 +153,8 @@ class _JourneySlotCompendiumScreenState
             ),
             JourneyUnlockLock(
               unlocked: persistent,
-              unlockable: entry != null && unlockConditionMet(entry) && !deficit,
+              unlockable:
+                  entry != null && unlockConditionMet(entry) && !deficit,
               onTap: () => requestUnlock(
                 subject: '武装',
                 name: def.name,
