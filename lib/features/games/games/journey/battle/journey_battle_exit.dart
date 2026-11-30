@@ -28,6 +28,10 @@ mixin JourneyBattleExitMixin<T extends StatefulWidget> on State<T> {
     );
   }
 
+  /// 确认退出后的结算钩子：满有效时长由宿主按失败口径补记未竟记录；
+  /// 已终局或时长不足由宿主跳过。
+  Future<void> settleAbandonedRun() async {}
+
   /// 退出确认：系统返回键或暂停「放弃本难」触发时先弹确认弹窗，确认后才
   /// 真正退出；取消则留在对局（游戏恢复运行）。
   ///
@@ -43,7 +47,13 @@ mixin JourneyBattleExitMixin<T extends StatefulWidget> on State<T> {
     final confirmed = await JourneyPromptSheets.showQuitConfirm(context);
     if (!mounted) return;
     if (confirmed) {
-      popToHub();
+      try {
+        await settleAbandonedRun();
+      } catch (e, st) {
+        // 结算异常不阻断退出，但保留日志便于排查未竟记录缺失。
+        debugPrint('journey 放弃结算异常: $e\n$st');
+      }
+      if (mounted) popToHub();
     } else if (pauseForDialog && !game.isEnded) {
       if (!game.isPausedForLevelUp) game.armJoystickResume();
     }

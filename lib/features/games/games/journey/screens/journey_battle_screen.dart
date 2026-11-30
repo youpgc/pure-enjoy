@@ -205,6 +205,68 @@ class _JourneyBattleScreenState extends State<JourneyBattleScreen>
     }
   }
 
+  /// 主动放弃且有效时长满一分钟：按失败口径结算（功德与击杀入账、未竟
+  /// 记录、功德流水与成就判定），不弹结算浮层；已终局或时长不足直接退出。
+  @override
+  Future<void> settleAbandonedRun() async {
+    final game = _game;
+    if (game == null || game.isEnded || game.elapsedSec < 60) return;
+    final level = widget.level;
+    final kills = game.controller.hud.kills.value;
+    final merit = game.controller.hud.meritCoins.value;
+    final levelTitle = level.levelNo > 0
+        ? '第${level.levelNo}难 · ${level.title}'
+        : level.title;
+    final durationSec = game.elapsedSec.round();
+    final result = JourneyRunResult(
+      cleared: false,
+      kills: kills,
+      meritFromCoins: merit,
+      meritClearBonus: 0,
+      durationSec: durationSec,
+      firstClearMerit: level.firstClearMerit,
+      levelNo: level.levelNo,
+      levelTitle: levelTitle,
+    );
+    final runDetail = JourneyScoreReporter.buildRunDetail(
+      game,
+      characterCode: _characterCode,
+      modeCode: level.levelNo > 0 ? 'main' : level.kind,
+      kills: kills,
+      meritGained: merit,
+    );
+    // 结算成功后再标记终局：失败时保持未终局，不让「放弃」与「已结算」
+    // 状态错乱。退出弹窗期引擎已暂停，帧循环与结算按钮都不会重复结算。
+    await JourneyBusy.run(
+      context,
+      () => JourneyProgressService.instance.settleRun(
+        merit: merit,
+        kills: kills,
+        levelNo: level.levelNo,
+        durationMs: durationSec * 1000,
+        cleared: false,
+        kind: level.levelNo > 0 ? 'mainline' : level.kind,
+        levelTitle: levelTitle,
+        runDetail: runDetail,
+      ),
+      label: '结算中…',
+    );
+    game.markAbandoned();
+    // 成绩看板与击杀图鉴与常规失败结算同源，终局无论胜败都上报。
+    JourneyScoreReporter.report(
+      result: result,
+      cleared: false,
+      levelId: level.id,
+      snapshot: JourneyConfigService.instance.cached,
+      runDetail: runDetail,
+    );
+    if (game.killsByCode.isNotEmpty) {
+      unawaited(JourneyKillStatsService.report(
+        Map<String, int>.of(game.killsByCode),
+      ));
+    }
+  }
+
   /// 玩家按下摇杆：结束等待接管态，正式恢复对局运行。
   void _onJoystickEngage() => _game?.resumeFromJoystick();
 }

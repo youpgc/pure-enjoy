@@ -216,7 +216,8 @@ abstract final class JourneyPromptSheets {
       title: '退出对局',
       lines: const <String>[
         '确定要退出当前对局吗？',
-        '本局进度将不会保存',
+        '游玩满 1 分钟将记为未竟并按当前收益结算',
+        '未满 1 分钟则本局进度不保存',
       ],
       confirmText: '退出对局',
       cancelText: '继续游戏',

@@ -339,7 +339,7 @@ extension JourneyLifecycle on JourneyFlameGame {
     controller.hud.meritCoins.value = _meritCoins;
   }
 
-  /// 吸血入账：按最近 1s 滑动窗口把合计回复钳到最大生命 10%，
+  /// 汲取入账：按最近 1s 滑动窗口把合计回复钳到最大生命 10%，
   /// 禁疗/满血时不占用窗口额度，避免额度被无效回复消耗。
   void addLifestealHeal(double amount) {
     if (amount <= 0) return;
@@ -365,21 +365,29 @@ extension JourneyLifecycle on JourneyFlameGame {
     player.heal(granted);
   }
 
-  void _finish({required bool cleared}) {
-    if (_ended) return;
+  /// 终局清场：撤除在途技能实体与幻影，停更并解除接管等待。
+  void _closeRuntime() {
     _ended = true;
-    // 终局清空在途妖王技能实体，避免结算页背后仍有弹道/领域判定残留
     bossSkillLayer.clearAll();
-    // 终局撤除降临幻影并丢弃在途预约：停更后没有帧推进撤影，
-    // 不显式清理会让虚影永久停在结算页背后
     clearBossArrivalPhantom(this);
     _endlessBossArrival = null;
-    // 终局停更后不再有帧同步负面状态，显式清零避免结算页背后残留角标
     controller.hud.rootRemain.value = 0;
     controller.hud.healBlockRemain.value = 0;
     _resumeOnJoystick = false;
     controller.hud.awaitingJoystick.value = false;
     pauseEngine();
+  }
+
+  /// 主动放弃：标记终局并清场，不弹结算浮层；
+  /// 由对局页按失败口径补记西行记录后退出。
+  void markAbandoned() {
+    if (_ended) return;
+    _closeRuntime();
+  }
+
+  void _finish({required bool cleared}) {
+    if (_ended) return;
+    _closeRuntime();
     // 首通判定基准=进关时最远记录
     final firstClear = level.levelNo > controller.farthestAtStart;
     // 通关奖励：首通发 firstClearMerit；重复通关也发——

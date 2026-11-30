@@ -173,7 +173,7 @@ class JourneyFlameGame extends FlameGame
   /// 挂机/定身/撞墙不累计，替代旧的纯时长坚持口径。
   double traveledUnits = 0;
 
-  /// 吸血滑动窗口：记录最近 1s 内每次实际回复的（时刻, 数值），合计钳到
+  /// 汲取滑动窗口：记录最近 1s 内每次实际回复的（时刻, 数值），合计钳到
   /// 最大生命 10%，防多目标高频命中的叠乘失控；时刻与 _elapsed 同源，
   /// 暂停期同步冻结。
   final List<(double, double)> _lifestealHeals = <(double, double)>[];
@@ -186,6 +186,9 @@ class JourneyFlameGame extends FlameGame
   /// 引擎真实角色等级（连升时 hud.level 由两段式动画延迟同步，
   /// 续弹弹窗标题取此值避免显示滞后一级）。
   int get charLevel => _charLv;
+
+  /// 本局有效时长（秒）：暂停、升级选卡与等待摇杆接管期间不累计。
+  double get elapsedSec => _elapsed;
 
   /// 待结算的升级次数（连升时不堆叠弹窗，逐个出卡）。
   int _pendingLevelUps = 0;
