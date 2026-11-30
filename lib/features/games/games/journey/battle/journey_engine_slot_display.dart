@@ -6,7 +6,7 @@ part of 'journey_flame_game.dart';
 ///
 /// 倍率类（speed/damage）引擎以小数累加（+0.10=+10%），展示乘 100；
 /// 暴伤按槽位增量展示（玩家已有 150% 基础暴伤且受角色/法宝加成，槽位
-/// 不决定最终倍率）；穿刺/吸血有起始基准且从 2 级起按增量累加（见引擎
+/// 不决定最终倍率）；穿刺/汲取有起始基准且从 2 级起按增量累加（见引擎
 /// updateWeapons / _hitMonster），其余为整数或每秒数值直接按等级线性。
 enum _SlotUnit { percent, intValue, perSecond, count }
 

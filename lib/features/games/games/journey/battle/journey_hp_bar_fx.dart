@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 /// 血量条冲击动画（玩家血条与妖王大血条共用）：
 /// 前景跟随真实血量缓动；掉血时背后点亮一段高亮残影，短暂延迟后
-/// 渐变收缩到新血量，让被扣段可见、突出受击冲击；吸血/回血增长不
+/// 渐变收缩到新血量，让被扣段可见、突出受击冲击；汲取/回血增长不
 /// 产生残影、前景直接动画增长。
 ///
 /// 本组件只画条体（底色 + 残影 + 前景三层），数值文案位置由调用方
@@ -124,7 +124,7 @@ class _JourneyHpBarFxState extends State<JourneyHpBarFx>
         ..reset()
         ..forward();
     } else if (v > prev + 0.001) {
-      // 吸血/回血/护盾增长：不画残影，前景直接缓动增长
+      // 汲取/回血/护盾增长：不画残影，前景直接缓动增长
       _impacting = false;
       _lagController.reset();
       _lagFrom = _lagTo = v;

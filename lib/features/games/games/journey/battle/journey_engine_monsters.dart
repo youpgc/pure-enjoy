@@ -124,7 +124,7 @@ class JourneyMonsterComponent extends PositionComponent
       !autoHuntApplies(game, this);
 
   /// 环绕扇叶命中豁免：每个扇叶对同一怪独立计时，互不共享。
-  /// 扇叶命中后，其伤害与命中附着的吸血/淬毒/乾坤等效果在同一窗口内不再结算；
+  /// 扇叶命中后，其伤害与命中附着的汲取/淬毒/乾坤等效果在同一窗口内不再结算；
   /// 击退物理位移由按目标的 [knockbackCd] 单独节流。
   final List<double> bladeHitCds = List<double>.filled(kJourneyMaxBlades, 0);
 

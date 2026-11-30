@@ -69,7 +69,7 @@ abstract interface class JourneyWeaponHost {
 /// - 每个扇叶各自持有命中豁免（weapon.hit_cd，缺省 0.3 秒），
 ///   扇叶之间互不共享，同一扇叶在豁免窗口内不再结算伤害与命中效果；
 /// - 命中结算维度特效：穿刺（破甲：按比例无视目标护甲）/击退（推开）/
-///   吸血（回复）；
+///   汲取（回复）；
 /// - 灼烧不走命中：三路来源统一由臂展圆内驻留满阈值点燃（见 tickBurnAura）；
 /// - 维度槽操作（习得/升级/每级效果结算）。
 mixin JourneyWeaponMixin on FlameGame implements JourneyWeaponHost {
@@ -122,7 +122,7 @@ mixin JourneyWeaponMixin on FlameGame implements JourneyWeaponHost {
         slotValue(code, perLevelFallback) * (level - 1);
   }
 
-  /// 吸血比例（lv<=0 返回 0）：1 级取 base_value（未配回落 lifesteal_base），
+  /// 汲取比例（lv<=0 返回 0）：1 级取 base_value（未配回落 lifesteal_base），
   /// 每级增量取维度槽 value_per_level（远端可覆盖），钳 lifesteal_cap。
   /// 环绕与并行单位共用，保证同名参数在两条命中链上口径一致。
   double lifestealRatioOf(int lv) {
@@ -139,7 +139,7 @@ mixin JourneyWeaponMixin on FlameGame implements JourneyWeaponHost {
     );
   }
 
-  /// 单次吸血回血点：命中伤害×比例，低伤命中保底 lifesteal_floor。
+  /// 单次汲取回血点：命中伤害×比例，低伤命中保底 lifesteal_floor。
   double lifestealHealOf(double dmg, int lv) {
     if (lv <= 0 || dmg <= 0) return 0;
     return math.max(
@@ -239,8 +239,8 @@ mixin JourneyWeaponMixin on FlameGame implements JourneyWeaponHost {
   }
 
   /// 命中结算：暴击判定 → 穿刺破甲（按比例无视护甲，在 takeDamage 内
-  /// 生效）→ 触发型法宝（幌金绳定身/暴击雷引闪电链）→ 吸血回复 → 击退。
-  /// 吸血与击退都只由环绕扇叶命中触发，弹道/回旋/光束共用本链但关闭两者。
+  /// 生效）→ 触发型法宝（幌金绳定身/暴击雷引闪电链）→ 汲取回复 → 击退。
+  /// 汲取与击退都只由环绕扇叶命中触发，弹道/回旋/光束共用本链但关闭两者。
   /// 灼烧不随命中点燃，统一由臂展驻留判定驱动。
   /// 暴击/特效只弹关键浮动文字（普通命中不弹字，防刷屏）。
   void _hitMonster(
@@ -293,7 +293,7 @@ mixin JourneyWeaponMixin on FlameGame implements JourneyWeaponHost {
       dmg *= game.critDamage;
     }
     // 穿刺破甲：比例在 takeDamage 内按目标护甲生效（灼烧/法宝等衍生
-    // 伤害不传 armorIgnore，不受益破甲，口径与吸血一致）
+    // 伤害不传 armorIgnore，不受益破甲，口径与汲取一致）
     m.takeDamage(dmg, armorIgnore: pierceIgnore);
     if (isCrit) {
       game.spawnFloatText(
@@ -343,7 +343,7 @@ mixin JourneyWeaponMixin on FlameGame implements JourneyWeaponHost {
       }
     }
     if (allowLifesteal && lifestealLv > 0) {
-      // 吸血只对环绕扇叶命中生效，弹道/回旋/光束经同一命中链但不回血。
+      // 汲取只对环绕扇叶命中生效，弹道/回旋/光束经同一命中链但不回血。
       // 按最终命中伤害（含暴击/伏魔/火眼加伤）比例回复，比例与保底
       // 走共享口径（见 lifestealHealOf）；秒窗合计钳到最大生命一定比例
       // （防多目标高频命中叠乘；禁疗由 addLifestealHeal 拦截）。

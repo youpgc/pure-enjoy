@@ -69,7 +69,7 @@ class JourneyHudPanel extends StatelessWidget {
               ),
             ),
           ),
-          // 血条：受击掉血时背后高亮残影渐变收缩，吸血增长直接动画增长
+          // 血条：受击掉血时背后高亮残影渐变收缩，汲取增长直接动画增长
           ValueListenableBuilder<double>(
             valueListenable: hud.hp,
             builder: (context, hp, _) => ValueListenableBuilder<double>(

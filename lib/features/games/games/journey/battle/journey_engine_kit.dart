@@ -56,7 +56,7 @@ extension JourneyKit on JourneyFlameGame {
         width = 26;
         starterEffect = 'burn';
         break;
-      case 'staff_buddha_light': // 九环锡杖·佛光：均衡 + 吸血（佛光续航意象）
+      case 'staff_buddha_light': // 九环锡杖·佛光：均衡 + 汲取（佛光续航意象）
         starterEffect = 'lifesteal';
         break;
       default:

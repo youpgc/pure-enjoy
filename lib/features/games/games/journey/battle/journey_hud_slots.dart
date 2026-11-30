@@ -224,7 +224,7 @@ class JourneyHudSlotBar extends StatelessWidget {
       'speed': '转速',
       'damage': '伤害',
       'knockback': '击退',
-      'lifesteal': '吸血',
+      'lifesteal': '汲取',
       'pierce': '穿刺',
       'magnet': '磁吸',
       'burn': '灼烧',

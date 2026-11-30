@@ -433,7 +433,7 @@ const List<Map<String, dynamic>> kJourneySlotDefSeed =
   {'code': 'speed', 'name': '转速', 'kind': 'attribute', 'effect_per_level': '环绕转速 +10%', 'max_level': 9},
   {'code': 'damage', 'name': '伤害', 'kind': 'attribute', 'effect_per_level': '武器伤害 +20%', 'max_level': 9},
   {'code': 'knockback', 'name': '击退', 'kind': 'effect', 'effect_per_level': '击退 +16', 'max_level': 9},
-  {'code': 'lifesteal', 'name': '吸血', 'kind': 'effect', 'effect_per_level': '命中回血 3%', 'max_level': 9},
+  {'code': 'lifesteal', 'name': '汲取', 'kind': 'effect', 'effect_per_level': '命中回血 3%', 'max_level': 9},
   {'code': 'pierce', 'name': '穿刺', 'kind': 'effect', 'effect_per_level': '无视护甲 10%', 'max_level': 9},
   {'code': 'magnet', 'name': '磁吸', 'kind': 'effect', 'effect_per_level': '拾取范围 +40', 'max_level': 9},
   {'code': 'burn', 'name': '灼烧', 'kind': 'effect', 'effect_per_level': '点燃 8/秒·2秒', 'max_level': 9},

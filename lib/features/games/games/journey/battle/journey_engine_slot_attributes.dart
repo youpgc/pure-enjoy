@@ -23,7 +23,7 @@ extension JourneySlotAttributes on JourneyWeaponMixin {
           : slotValue(code, perLevelFallback);
 
   /// 维度每级效果结算：属性维度即时应用到战斗字段；
-  /// 特效维度击退/吸血/穿刺破甲在命中时读 slotLevel 结算，灼烧由驻留判定读取。
+  /// 特效维度击退/汲取/穿刺破甲在命中时读 slotLevel 结算，灼烧由驻留判定读取。
   void applySlotEffect(String code, int delta) {
     switch (code) {
       case 'radius': // 臂展：首级初始值/后续每级增量（后台可配）
