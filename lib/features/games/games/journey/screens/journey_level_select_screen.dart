@@ -129,25 +129,27 @@ class _JourneyLevelSelectScreenState extends State<JourneyLevelSelectScreen> {
   // ---- 主线：区域折叠面板 ----
 
   Widget _mainList(JourneyConfigSnapshot config) {
-    return ListView.builder(
+    // 一次构建全部区域：ListView 系（含 children 形式）只挂载视口与缓存区
+    // 内的子项，远处区域 header 未构建、定位键为空会让 postFrame 的
+    // Scrollable.ensureVisible 跳过，自动滚动失效。SingleChildScrollView
+    // 的视口直接持有完整 Column，全部 header 首帧即挂载。区域数有限，
+    // 只有展开区域构建关卡卡片，全量挂载开销可控。
+    final farthest = _progress.farthestLevelNo;
+    final children = <Widget>[];
+    for (final region in config.regions) {
+      final levels = config.levelsOfRegion(region.code);
+      final expanded = _expanded.contains(region.code);
+      final cleared = levels.where((l) => l.levelNo <= farthest).length;
+      children.add(_regionHeader(region, levels.length, cleared, expanded));
+      if (expanded) children.addAll(levels.map(_buildLevelCard));
+      children.add(const SizedBox(height: 12));
+    }
+    return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
-      itemCount: config.regions.length,
-      itemBuilder: (ctx, i) {
-        final region = config.regions[i];
-        final levels = config.levelsOfRegion(region.code);
-        final expanded = _expanded.contains(region.code);
-        final cleared = levels
-            .where((l) => l.levelNo <= _progress.farthestLevelNo)
-            .length;
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
-            _regionHeader(region, levels.length, cleared, expanded),
-            if (expanded) ...levels.map(_buildLevelCard),
-            const SizedBox(height: 12),
-          ],
-        );
-      },
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: children,
+      ),
     );
   }
 
