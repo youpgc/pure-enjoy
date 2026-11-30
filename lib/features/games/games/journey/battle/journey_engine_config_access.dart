@@ -58,4 +58,38 @@ extension JourneyConfigAccess on JourneyFlameGame {
     final v = config?.upgradeCardMap()[code]?.value ?? 0;
     return v > 0 ? v : fallback;
   }
+
+  /// 对局怪物上限：每日/无尽按全场存活数口径；关卡的该值退化为熔断值
+  /// （只统计玩家附近活跃怪，见 spawnCapReached），不参与常规停刷。
+  /// journey_globals.monster_cap 仅作构造期兜底。
+  int get effectiveMonsterCap {
+    final String key;
+    final double fallback;
+    if (level.kind == 'daily') {
+      key = 'daily_monster_cap';
+      fallback = kJourneyDailyMonsterCap.toDouble();
+    } else if (level.kind == 'endless') {
+      key = 'endless_monster_cap';
+      fallback = kJourneyEndlessMonsterCap.toDouble();
+    } else {
+      key = 'story_monster_cap';
+      fallback = kJourneyStoryMonsterCap.toDouble();
+    }
+    final v = battleNum('spawn', key, fallback);
+    return (v > 0 ? v : fallback).round().clamp(10, 500);
+  }
+
+  /// 玩家附近刷怪上限：仅关卡模式参与刷怪门控。
+  int get localSpawnCap {
+    final fallback = kJourneyLocalSpawnCap.toDouble();
+    final v = battleNum('spawn', 'local_spawn_cap', fallback);
+    return (v > 0 ? v : fallback).round().clamp(10, 300);
+  }
+
+  /// 玩家附近刷怪计数半径：仅关卡模式参与刷怪门控。
+  double get localSpawnRadius {
+    const fallback = kJourneyLocalSpawnRadius;
+    final v = battleNum('spawn', 'local_spawn_radius', fallback);
+    return (v > 0 ? v : fallback).clamp(400.0, 3000.0);
+  }
 }

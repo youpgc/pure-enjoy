@@ -491,6 +491,25 @@ const double kJourneySpawnLoopEliteRatio = 0.18;
 /// 镜像）：时间轴精英波刷完后按该周期复刷。
 const double kJourneyEliteWaveRepeatSec = 45;
 
+/// 关卡周边活跃怪熔断值（journey_battle_params.spawn.story_monster_cap 镜像）：
+/// 玩家计数半径内活跃怪达到该值才熔断，常规停刷由附近刷怪上限负责。
+const int kJourneyStoryMonsterCap = 320;
+
+/// 每日游历同屏怪物上限（journey_battle_params.spawn.daily_monster_cap 镜像）。
+const int kJourneyDailyMonsterCap = 120;
+
+/// 无尽妖潮同屏怪物上限（journey_battle_params.spawn.endless_monster_cap 镜像）。
+const int kJourneyEndlessMonsterCap = 120;
+
+/// 玩家附近刷怪上限（journey_battle_params.spawn.local_spawn_cap 镜像）：
+/// 仅关卡模式生效：计数半径内非妖王怪达到该值即停刷，沿途冻结怪
+/// 不占用当前位置的补怪额度。
+const int kJourneyLocalSpawnCap = 140;
+
+/// 局部刷怪计数半径（journey_battle_params.spawn.local_spawn_radius 镜像）：
+/// 与离屏冻结距离对齐，半径内活跃怪计入局部上限。
+const double kJourneyLocalSpawnRadius = 1400;
+
 /// 妖王天赋点掉率（journey_globals.talent_drop_rate 镜像，0~1；
 /// 末场伏诛判定命中后全账号共享天赋点池 +1；点池不设上限）。
 const double kJourneyTalentDropRate = 0.10;

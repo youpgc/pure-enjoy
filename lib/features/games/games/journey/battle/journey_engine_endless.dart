@@ -116,7 +116,7 @@ void journeyEndlessTick(JourneyFlameGame game, double dt) {
   final spreadSec = game.battleNum('endless', 'wave_spread_sec', 18.0);
   final interval = (spreadSec / count).clamp(0.12, 0.35);
   if (game._endlessTimer < interval) return;
-  if (game.monsters.length >= game.monsterCap) return;
+  if (game.monsters.length >= game.effectiveMonsterCap) return;
   final spawned = game._endlessSpawned;
   final isElite = elite > 0 && spawned >= count - elite;
   // 妖王全部走妖潮补位降临 tick；本段只铺普通段/护卫小怪。

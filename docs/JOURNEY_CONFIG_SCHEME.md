@@ -119,9 +119,9 @@ mult = 1 + 对局分钟 × 0.30(时间斜率) + 关卡难度 × 0.04，钳 ≤ 6
 
 | 参数 | 现值 | 说明 |
 |---|---|---|
-| monster_cap | 120 | 场上怪物上限 |
+| monster_cap | 120 | 构造期兜底；对局中每日/无尽取 spawn 组上限、关卡走局部刷怪门控（见 §1.1） |
 | initial_pack_size | 24 | 开局铺场只数 |
-| spawn_den_ratio | 0.70 | 刷怪点落入妖穴热区比例 |
+| spawn_den_ratio | 0.35 | 刷怪点落入妖穴热区比例 |
 | buff_time_slope | 0.30 | 强度每分钟斜率 |
 | buff_level_mult | 0.04 | 每难度点强度增量 |
 | buff_mult_cap | 6.00 | 强度乘区上限 |
@@ -153,6 +153,18 @@ mult = 1 + 对局分钟 × 0.30(时间斜率) + 关卡难度 × 0.04，钳 ≤ 6
 | elite_rate_cap | ⏳0.60 | 精英率上限（pending⑧ 补列） |
 | armor_curve_k | ⏳80 | pending SQL ② 新增列 |
 | monster_armor_reduction_cap | ⏳0.72 | pending SQL ② 新增列 |
+
+### 1.1 分模式刷怪上限与关卡局部计数（journey_battle_params.spawn，后台「西行配置 → 战斗参数 → 刷怪生态」逐键可改）
+
+关卡保留随关号增长的大地图，角落冻结怪继续留在原地供玩家走到时遭遇。刷怪门控按模式分流：每日游历与无尽妖潮地图固定，按全场存活数停刷；关卡改按玩家附近活跃怪实时计数（半径 local_spawn_radius），总量参数 story_monster_cap 退化为周边活跃数熔断值，不参与常规停刷——沿途冻结怪不再阻断当前位置补怪。
+
+| 键 | 默认 | 语义 |
+|---|---|---|
+| story_monster_cap | 320 | 关卡周边活跃怪熔断值（非常规停刷阈值）；每日/无尽分别由下列两键控制 |
+| daily_monster_cap | 120 | 每日游历全场存活上限 |
+| endless_monster_cap | 120 | 无尽妖潮全场存活上限 |
+| local_spawn_cap | 140 | 关卡玩家附近活跃怪上限；半径内非妖王怪达到该数即停刷 |
+| local_spawn_radius | 1400 | 关卡局部计数半径，与离屏冻结距离对齐 |
 
 ---
 

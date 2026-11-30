@@ -58,6 +58,7 @@ part 'journey_engine_damage.dart';
 part 'journey_engine_shield.dart';
 part 'journey_engine_execute.dart';
 part 'journey_engine_spawns.dart';
+part 'journey_engine_spawn_gate.dart';
 part 'journey_engine_spawns_elite.dart';
 part 'journey_engine_spawns_pool.dart';
 part 'journey_engine_endless.dart';
@@ -103,8 +104,8 @@ class JourneyFlameGame extends FlameGame
   /// 空配置 → 引擎走兜底全向刷怪。
   final JourneyLevelRuntime runtime;
 
-  /// 同屏怪物实体上限：由远端配置（journey_globals.monster_cap）下发，
-  /// 兜底 120 仅为配置未就绪时的模拟值。
+  /// 同屏怪物实体上限的构造期兜底：由 journey_globals.monster_cap 下发，
+  /// 对局中每日/无尽取 spawn 组上限、关卡改走玩家附近活跃怪门控。
   final int monsterCap;
 
   /// 平铺大地图边长：全向可走，规模随关号递增（配置化随 SQL 批次落地）；
