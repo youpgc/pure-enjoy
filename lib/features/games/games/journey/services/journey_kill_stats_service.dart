@@ -33,6 +33,10 @@ abstract final class JourneyKillStatsService {
       final result = await ApiClient.get(
         'journey_kill_stats',
         select: 'monster_code,kills',
+        // 取消 ApiClient 默认 limit=10：图鉴需按用户全量击杀记录判定解锁，
+        // 只取 10 条会把大量已击败妖王/怪物误判为未解锁。
+        limit: null,
+        order: 'last_kill_at.desc',
         note: 'journey:kill_stats',
       );
       if (!result.isSuccess) return const <String, int>{};
