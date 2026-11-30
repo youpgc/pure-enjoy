@@ -59,9 +59,9 @@ extension JourneyConfigAccess on JourneyFlameGame {
     return v > 0 ? v : fallback;
   }
 
-  /// 对局怪物上限：每日/无尽按全场存活数口径；关卡的该值退化为熔断值
-  /// （只统计玩家附近活跃怪，见 spawnCapReached），不参与常规停刷。
-  /// journey_globals.monster_cap 仅作构造期兜底。
+  /// 对局怪物上限：每日/无尽为固定地图的全场存活上限；关卡以首关地图
+  /// 为基准按面积放大，让大地图各关的怪物密度与首关接近，并封顶限制
+  /// 实体数。journey_globals.monster_cap 仅作构造期兜底。
   int get effectiveMonsterCap {
     final String key;
     final double fallback;
@@ -76,7 +76,18 @@ extension JourneyConfigAccess on JourneyFlameGame {
       fallback = kJourneyStoryMonsterCap.toDouble();
     }
     final v = battleNum('spawn', key, fallback);
-    return (v > 0 ? v : fallback).round().clamp(10, 500);
+    final base = (v > 0 ? v : fallback).round().clamp(10, 500);
+    if (level.kind == 'daily' || level.kind == 'endless') return base;
+    final ratio = worldSize / kJourneyStoryCapWorldBase;
+    final scaled = (base * ratio * ratio).round();
+    return scaled.clamp(base, kJourneyStoryCapCeiling);
+  }
+
+  /// 关卡全图落点比例：0=全部落玩家环带，1=全部全图均匀。
+  double get storyFarSpawnRatio {
+    const fallback = kJourneyStoryFarSpawnRatio;
+    final v = battleNum('spawn', 'story_far_spawn_ratio', fallback);
+    return v.clamp(0.0, 1.0);
   }
 
   /// 玩家附近刷怪上限：仅关卡模式参与刷怪门控。

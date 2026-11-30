@@ -110,6 +110,19 @@ class JourneyMonsterComponent extends PositionComponent
   bool isDead = false;
   bool _aggro = false;
 
+  /// 组件树挂载意图：远怪从 world 摘下后保留本字段标记，
+  /// 玩家靠近时按此挂回。与 Flame 的 isMounted 区分——摘挂有延迟，
+  /// 调度按意图推进，避免同帧重复 add/remove。
+  bool worldAttached = true;
+
+  /// 是否允许休眠摘除：妖王（领地/技能/大血条）、假身（限时消散）、
+  /// 寻猎中（聚妖幡/全图追猎需持续接战）的怪必须常驻组件树。
+  bool get canSleepCull =>
+      !model.isBoss &&
+      !isDecoy &&
+      lureTimer <= 0 &&
+      !autoHuntApplies(game, this);
+
   /// 环绕扇叶命中豁免：每个扇叶对同一怪独立计时，互不共享。
   /// 扇叶命中后，其伤害与命中附着的吸血/淬毒/乾坤等效果在同一窗口内不再结算；
   /// 击退物理位移由按目标的 [knockbackCd] 单独节流。
@@ -168,25 +181,6 @@ class JourneyMonsterComponent extends PositionComponent
   /// 经验/功德/掉落，且到时自动消散。
   bool isDecoy = false;
   double decoyLife = 0;
-
-  /// 妖王技能专属的战斗中回血（劲节十八公·根须汲取）：交战态按最大
-  /// 生命比例持续回复，区别于通用脱战回血；数值走逐怪 combat_regen。
-  void regenInCombat(double dt) {
-    if (!model.isBoss || !model.hasAbility('root_bind') || hp >= maxHp) {
-      return;
-    }
-    final rate = game.monsterParam(model.code, 'combat_regen', 0.03);
-    if (rate <= 0) return;
-    hp = math.min(maxHp, hp + maxHp * rate * dt);
-  }
-
-  /// 受击写入护罩：按接触伤害×倍数授予，总量不超 maxHp 比例。
-  void grantWard(double ratio) {
-    if (!model.isBoss || ratio <= 0) return;
-    final add = _contactDamage * ratio;
-    final cap = maxHp * game.battleNum('boss', 'ward_cap', 0.35);
-    ward = math.min(cap, ward + add);
-  }
 
   /// 无尽妖潮所属波次（除尽推进制：该波怪全灭才刷下一波）。
   int endlessWave = 0;
@@ -252,24 +246,7 @@ class JourneyMonsterComponent extends PositionComponent
     } else {
       _hpBarFade = 0;
     }
-    // 冲撞相位切换的视觉过渡：蓄力预警圈淡出、突进残影淡入淡出。
-    // 仅推进展示计时，不参与状态机判定，暂停时随引擎冻结。
-    if (model.isBoss) {
-      if (_chargePhase == 1) {
-        _warningFade = 1;
-        _dashFade = 0;
-        _warningPhase = 0.5 + 0.5 * math.sin(_chargeTimer * 26);
-      } else {
-        if (_warningFade > 0) {
-          _warningFade = math.max(0, _warningFade - dt / 0.18);
-        }
-        if (_chargePhase == 2) {
-          _dashFade = math.min(1, _dashFade + dt / 0.12);
-        } else if (_dashFade > 0) {
-          _dashFade = math.max(0, _dashFade - dt / 0.18);
-        }
-      }
-    }
+    tickChargeVisual(dt);
     bladeHitCds.tickBladeHits(dt);
     if (knockbackCd > 0) knockbackCd = math.max(0.0, knockbackCd - dt);
     for (var i = 0; i < attackUnitCds.length; i++) {
@@ -344,7 +321,7 @@ class JourneyMonsterComponent extends PositionComponent
     // 假身沿用本体模型但只是承伤分身：不施法、不冲撞、不回血，
     // 否则变化术假身会递归召出更多假身，造成指数增殖。
     if (model.isBoss && !isDecoy) {
-      _updateCharge(dt, dist, toPlayer, rooted: rooted);
+      tickChargeState(dt, dist, toPlayer, rooted: rooted);
       // 妖王周期能力（追击态才走，定身中不放）
       if (_aggro && !rooted && model.effectiveAbilityKeys.isNotEmpty) {
         tickBossAbility(dt, dist);
@@ -398,107 +375,11 @@ class JourneyMonsterComponent extends PositionComponent
     clampMonsterToWorld(this, game.worldSize);
   }
 
-  /// 妖王冲撞状态机：追击近距触发→蓄力预警→锁定方向突进
-  /// （速度乘区与玩家移速同档，走位需预判；撞墙由世界边界钳制）
-  /// →收招缓速→冷却。各时序与距离走 boss 组参数，缺省沿用内置口径。
-  void _updateCharge(double dt, double dist, Vector2 toPlayer,
-      {required bool rooted}) {
-    if (_chargeCd > 0) {
-      _chargeCd -= dt;
-    }
-    switch (_chargePhase) {
-      case 0:
-        // 追击态近距触发（定身中不触发）
-        if (_aggro &&
-            !rooted &&
-            _chargeCd <= 0 &&
-            skillGcdReady &&
-            dist < game.battleNum('boss', 'charge_trigger_dist', 340)) {
-          _chargePhase = 1;
-          _chargeTimer = game.battleNum('boss', 'charge_windup_sec', 0.7);
-          // 冲撞起手占公共冷却，避免紧接着又放周期能力形成连刀
-          startSkillGcd();
-        }
-        break;
-      case 1:
-        // 蓄力：原地不动（渲染红色预警圈闪烁）
-        _chargeTimer -= dt;
-        if (_chargeTimer <= 0) {
-          _chargeDir = dist > 1 ? toPlayer.normalized() : Vector2(1, 0);
-          _chargePhase = 2;
-          _chargeTimer = game.battleNum('boss', 'charge_dash_sec', 0.55);
-          _chargeHit = false;
-        }
-        break;
-      case 2:
-        // 突进：方向锁定，速度乘区与玩家移速同档；定身期间位移跳过
-        //（幌金绳对妖王突进同样生效），突进时长照常消耗（root 中即原地停摆）
-        _chargeTimer -= dt;
-        if (!rooted) {
-          position += _chargeDir *
-              cappedMonsterSpeed(this) *
-              game.battleNum('boss', 'charge_speed_mult', 4.5) *
-              dt;
-        }
-        if (_chargeTimer <= 0) {
-          _chargePhase = 3;
-          _chargeTimer = game.battleNum('boss', 'charge_recover_sec', 1.0);
-        }
-        break;
-      case 3:
-        // 收招：缓速归位追击
-        _chargeTimer -= dt;
-        if (_chargeTimer <= 0) {
-          _chargePhase = 0;
-          // 金翅迅影（大鹏）：冲撞冷却减半（params.charge_cd 可调）
-          _chargeCd = game.monsterParam(model.code, 'charge_cd',
-              model.hasAbility('roc_speed') ? 2.0 : 4.0);
-        }
-        break;
-    }
-  }
-
   @override
   void render(Canvas canvas) {
     // 可见剔除：屏外怪不绘制本体/状态环/血条，留出体型边距避免边缘闪现。
     if (!isVisibleToCamera(radius * 4)) return;
-    // 局部坐标绘制（画布已平移到本组件位置），禁止叠加 position。
-    final isBoss = model.isBoss;
-    // 精灵优先（monster_<code>.svg，64 视箱）；失败回落几何占位；
-    // 妖王渲染倍数高于普通怪，体型压制感明显
-    final pic = JourneySprites.get(JourneySprites.monster(model.code));
-    if (pic != null) {
-      final size = radius * (isBoss ? 3.6 : 3.0);
-      JourneySprites.draw(
-        canvas,
-        pic,
-        dstRect: Rect.fromCenter(
-          center: Offset(0, radius * 0.35),
-          width: size,
-          height: size,
-        ),
-        srcWidth: 64,
-        srcHeight: 64,
-      );
-    } else {
-      final isElite = model.isElite;
-      final body = isBoss
-          ? const Color(0xFF8E2F3C)
-          : isElite
-              ? const Color(0xFFA85C3A)
-              : const Color(0xFF8A4A4A);
-      canvas.drawCircle(Offset.zero, radius, Paint()..color = body);
-      canvas.drawCircle(
-        Offset.zero,
-        radius,
-        Paint()
-          ..color = isBoss
-              ? const Color(0xFFE8C470)
-              : const Color(0xFFFFFFFF).withValues(alpha: 0.35)
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = isBoss ? 2.4 : 1.2,
-      );
-    }
+    drawMonsterBody(canvas);
     // 持续减益在怪物身上画状态环（灼烧/定身/虚弱/减速/寻猎/血怒），
     // 冲撞预警与残影、血条淡入统一由视觉 part 绘制，不写回战斗状态。
     drawStatusRings(canvas);

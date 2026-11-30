@@ -5,9 +5,10 @@ part of 'journey_flame_game.dart';
 ///   每 spawn_interval_ms 刷 count 只 monster_code，该波乘 buff_mult）；
 /// - 波次关精英供给：循环层按比例混入生态精英，时间轴精英波按周期复刷；
 /// - 无波次配置回落全向兜底刷怪（探索沿途持续遭遇）；
-/// - 关卡刷怪门控按玩家附近活跃怪计数，沿途冻结怪留在原地不阻断当前
-///   位置补怪；每日/无尽仍按全场存活数门控；
-/// - 生成点感知密度热区：妖穴（demon_den）内按比例集中刷怪、安全谷排除；
+/// - 关卡刷怪按全图比例分流落点，玩家附近满时改落远处，让大地图各处
+///   都有怪可遇；三模式统一按全场存活数停刷（关卡上限随地图边长放大）；
+/// - 生成点：关卡走全图分流不聚妖穴，每日保留妖穴（demon_den）热区集中；
+///   随机落点统一排除安全谷（safe_valley）；
 /// - 妖王据点延迟降临 + 周边守卫群，降临后罗盘指引玩家前往。
 mixin JourneySpawnMixin {
   double _spawnTimer = 0;
@@ -142,18 +143,22 @@ mixin JourneySpawnMixin {
     return allDone;
   }
 
-  /// 生成点：感知密度热区——妖穴内按比例集中，安全谷排除；
-  /// 无热区时回落玩家活动环带。
+  /// 生成点：关卡走全图/玩家环带分流、不聚妖穴；每日按妖穴热区集中，
+  /// 无热区时回落玩家环带。两模式均排除安全谷。
   Vector2 _spawnPosition(JourneyFlameGame game) {
     final size = game.worldSize;
     final dens = game.runtime.heatZones
         .where((z) => z.kind == 'demon_den')
         .toList();
-    final safe = game.runtime.heatZones
-        .where((z) => z.kind == 'safe_valley')
-        .toList();
+    // 附近计数只判定一次：安全谷重采样只换落点方位，不重复全量遍历怪物。
+    final nearbyFull = _isDaily(game) ? null : _nearbySpawnFull(game);
 
     Vector2 pick() {
+      // 关卡走全图/玩家环带分流：全图占 story_far_spawn_ratio，玩家附近
+      // 已满时强制全图；不再聚妖穴。每日沿用妖穴热区 + 玩家环带口径。
+      if (!_isDaily(game)) {
+        return storySpawnPosition(game, nearbyFull: nearbyFull);
+      }
       // 妖穴集中概率走 journey_globals.spawn_den_ratio（0~1，后台可调；
       // 调低=玩家沿途遭遇更均匀）
       final denRatio = game.config?.spawnDenRatio ?? kJourneySpawnDenRatio;
@@ -176,23 +181,16 @@ mixin JourneySpawnMixin {
       );
     }
 
-    var pos = pick();
-    for (var retry = 0; retry < 3; retry++) {
-      final inSafe = safe.any((z) =>
-          (pos - Vector2(z.x, z.y)).length <= z.radius);
-      if (!inSafe) break;
-      pos = pick();
-    }
-    return pos;
+    return avoidSafeValley(game, pick);
   }
 
   void spawnMonster(JourneyFlameGame game, JourneyMonsterModel model) {
     spawnMonsterAt(game, model, buffMult: game.buffMult, position: null);
   }
 
-  /// 统一落怪入口：[position] 为 null 时按 [spreadAllMap] 选落点——
-  /// true=全图均匀取样（无尽铺怪，避免环带 clamp 堆积边缘）；
-  /// false=玩家活动环带（开局铺场/兜底刷怪）。
+  /// 统一落怪入口：[position] 为 null 时按模式选落点——
+  /// spreadAllMap=true=全图均匀取样；否则每日/无尽走玩家活动环带，
+  /// 关卡走全图/周边分流（附近满时强制落远处）。随机落点统一排除安全谷。
   void spawnMonsterAt(
     JourneyFlameGame game,
     JourneyMonsterModel model, {
@@ -203,9 +201,16 @@ mixin JourneySpawnMixin {
     bool spreadAllMap = false,
   }) {
     var pos = position;
-    pos ??= spreadAllMap
-        ? randomMapPosition(game)
-        : _aroundPlayerPosition(game);
+    // 关卡的附近计数在整次落点取样中只判定一次，避免谷内重采样反复遍历
+    // 整张怪物列表；分流随机仍在每次取样时重新进行。
+    final nearbyFull = (!spreadAllMap && !_isEndless(game) && !_isDaily(game))
+        ? _nearbySpawnFull(game)
+        : null;
+    pos ??= avoidSafeValley(game, () {
+      if (spreadAllMap) return randomMapPosition(game);
+      if (_isEndless(game) || _isDaily(game)) return _aroundPlayerPosition(game);
+      return storySpawnPosition(game, nearbyFull: nearbyFull);
+    });
     final comp = JourneyMonsterComponent(
       game: game,
       model: model,
@@ -218,18 +223,26 @@ mixin JourneySpawnMixin {
     game.world.add(comp);
   }
 
-  /// 开局铺场：进局立即在玩家周围布置一圈怪（500~1200 环带随机方位），
-  /// 避免新手期「走好远才见到怪」的空旷感。数量走 journey_globals.
+  /// 开局铺场：进局立即铺场，避免空旷感。每日/无尽在玩家环带布置，
+  /// 关卡全图均匀布置，让大地图开局就有可遇之怪。数量走 journey_globals.
   /// initial_pack_size（缺省 24，0=关闭）；波次关不再跳过（循环层负责
   /// 持续补怪，铺场只解决开局空场）。
   void seedInitialPack(JourneyFlameGame game) {
     final count = game.config?.initialPackSize ?? 24;
     if (count <= 0) return;
+    final story = !_isEndless(game) && !_isDaily(game);
     for (var i = 0; i < count; i++) {
       if (game.monsters.length >= game.effectiveMonsterCap) return;
       final pick = _pickMonster(game, allowElite: false);
       if (pick == null) return;
-      spawnMonster(game, pick);
+      spawnMonsterAt(
+        game,
+        pick,
+        buffMult: game.buffMult,
+        position: avoidSafeValley(game, () => story
+            ? _uniformMapPosition(game, kJourneyStoryFarEdgeMargin)
+            : _aroundPlayerPosition(game)),
+      );
     }
   }
 
@@ -267,12 +280,12 @@ mixin JourneySpawnMixin {
         game,
         guards[game.rng.nextInt(guards.length)],
         buffMult: game.buffMult,
-        position: Vector2(
-          (bossPos.x + math.cos(gAngle) * gDist)
-              .clamp(60.0, game.worldSize - 60),
-          (bossPos.y + math.sin(gAngle) * gDist)
-              .clamp(60.0, game.worldSize - 60),
-        ),
+        position: avoidSafeValley(game, () => Vector2(
+              (bossPos.x + math.cos(gAngle) * gDist)
+                  .clamp(60.0, game.worldSize - 60),
+              (bossPos.y + math.sin(gAngle) * gDist)
+                  .clamp(60.0, game.worldSize - 60),
+            )),
       );
     }
   }

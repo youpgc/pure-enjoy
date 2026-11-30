@@ -346,11 +346,12 @@ class JourneyPlayerComponent extends PositionComponent {
 
   /// 怪物占位：玩家进入怪物接触圈时只推回自身，不挤开怪物（接触边界
   /// 保留重叠量供节拍伤害结算）。多怪叠压时两轮解算，沿法线自然滑动；
-  /// 冲撞突进中的妖王不在此阻挡，由冲撞击退统一处理。
+  /// 冲撞突进中的妖王不在此阻挡，由冲撞击退统一处理。挂摘休眠的怪已不在
+  /// 组件树内，位置冻结在摘除瞬间，不参与占位，否则玩家会被看不见的怪挡住。
   void _blockByMonsters() {
     for (var pass = 0; pass < 2; pass++) {
       for (final m in game.monsters) {
-        if (m.isDead || m.isCharging) continue;
+        if (m.isDead || !m.worldAttached || m.isCharging) continue;
         final d = position - m.position;
         final minDist = m.radius + _radius - kJourneyContactOverlap;
         final len = d.length;

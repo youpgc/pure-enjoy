@@ -1,19 +1,64 @@
 part of 'journey_flame_game.dart';
 
-/// 刷怪辅助工具：落点取样、模式判定、上限门控与每日密度档。
+/// 刷怪辅助工具：落点取样、模式判定、上限门控与密度档。
 
 /// 全图均匀落点：在四边留白内的方形区域均匀取样，与玩家位置无关。
 /// 留白走 journey_battle_params.endless.spawn_edge_margin（缺省 80）；
 /// 消除「玩家环带 + 越界 clamp」把怪压到地图边缘的堆积。
 Vector2 randomMapPosition(JourneyFlameGame game) {
   final size = game.worldSize;
-  final margin =
-      game.battleNum('endless', 'spawn_edge_margin', 80).clamp(0.0, size / 2 - 1);
-  final span = size - 2 * margin;
+  final margin = game
+      .battleNum('endless', 'spawn_edge_margin', 80)
+      .clamp(0.0, size / 2 - 1);
+  return _uniformMapPosition(game, margin);
+}
+
+/// 方形全图均匀取样，留白由调用方给定，不读模式专属参数。
+Vector2 _uniformMapPosition(JourneyFlameGame game, double margin) {
+  final span = game.worldSize - 2 * margin;
   return Vector2(
     margin + game.rng.nextDouble() * span,
     margin + game.rng.nextDouble() * span,
   );
+}
+
+/// 安全谷排除：模型约定安全谷范围内不刷怪，所有随机落点统一经此过滤。
+/// 命中谷内时重新取样，最多三次；仍命中则从命中谷中心向八方推到谷外，
+/// 严格保证落点在谷外，同时避免大谷占比过高时的死循环。
+Vector2 avoidSafeValley(JourneyFlameGame game, Vector2 Function() pick) {
+  final safe = game.runtime.heatZones
+      .where((z) => z.kind == 'safe_valley')
+      .toList();
+  if (safe.isEmpty) return pick();
+  var pos = pick();
+  for (var retry = 0; retry < 3; retry++) {
+    final hit = _safeValleyHit(safe, pos);
+    if (hit == null) return pos;
+    pos = pick();
+  }
+  final hit = _safeValleyHit(safe, pos);
+  if (hit == null) return pos;
+  final size = game.worldSize;
+  for (var i = 0; i < 8; i++) {
+    final a = i * math.pi / 4;
+    final candidate = Vector2(
+      (hit.x + math.cos(a) * (hit.radius + 8)).clamp(0.0, size),
+      (hit.y + math.sin(a) * (hit.radius + 8)).clamp(0.0, size),
+    );
+    if (_safeValleyHit(safe, candidate) == null) return candidate;
+  }
+  return pos;
+}
+
+/// 落点命中的安全谷；用距离平方比较，避免每次重采样分配临时向量。
+JourneyHeatZoneModel? _safeValleyHit(
+    List<JourneyHeatZoneModel> safe, Vector2 pos) {
+  for (final z in safe) {
+    final dx = pos.x - z.x;
+    final dy = pos.y - z.y;
+    if (dx * dx + dy * dy <= z.radius * z.radius) return z;
+  }
+  return null;
 }
 
 /// 玩家活动环带落点：半径 420~1200 随机方位，越界钳制到图内。
@@ -28,35 +73,40 @@ Vector2 _aroundPlayerPosition(JourneyFlameGame game) {
   );
 }
 
+/// 关卡刷怪落点：按全图比例分流到均匀落点或玩家周边；玩家计数半径内
+/// 非妖王怪已满时强制走全图，避免继续在脚下与妖穴堆密。
+Vector2 storySpawnPosition(JourneyFlameGame game, {bool? nearbyFull}) {
+  if ((nearbyFull ?? _nearbySpawnFull(game)) ||
+      game.rng.nextDouble() < game.storyFarSpawnRatio) {
+    return _uniformMapPosition(game, kJourneyStoryFarEdgeMargin);
+  }
+  return _aroundPlayerPosition(game);
+}
+
+/// 玩家计数半径内非妖王存活怪是否已达附近上限。沿途挂摘休眠的怪不在树内
+/// 接战，不占用补怪额度；局部计数半径可被后台调到大于挂回半径，若不过滤
+/// 会把远处的休眠怪误算为附近已满，导致身边不再补怪。
+bool _nearbySpawnFull(JourneyFlameGame game) {
+  final pos = game.player.position;
+  final radiusSq = game.localSpawnRadius * game.localSpawnRadius;
+  var near = 0;
+  for (final m in game.monsters) {
+    if (m.isDead || !m.worldAttached || m.model.isBoss) continue;
+    final dx = m.position.x - pos.x;
+    final dy = m.position.y - pos.y;
+    if (dx * dx + dy * dy <= radiusSq) near++;
+  }
+  return near >= game.localSpawnCap;
+}
+
 /// 虚拟关模式判定（kind 约定见 JourneyLevelModel；level_no=0 不落主线）。
 bool _isEndless(JourneyFlameGame game) => game.level.kind == 'endless';
 bool _isDaily(JourneyFlameGame game) => game.level.kind == 'daily';
 
-/// 刷怪上限门控：
-/// - 每日/无尽：地图固定，按全场存活数上限停刷；
-/// - 关卡：大地图沿途冻结怪只留存不回收，若按全场数门控会被角落怪占满，
-///   导致玩家当前位置停刷。改按玩家附近活跃怪实时计数，总量参数退化为
-///   周边活跃数熔断值；不走网格快照，避免同帧批量刷怪突破局部上限。
-bool spawnCapReached(JourneyFlameGame game) {
-  if (_isEndless(game) || _isDaily(game)) {
-    return game.monsters.length >= game.effectiveMonsterCap;
-  }
-  final pos = game.player.position;
-  final radius = game.localSpawnRadius;
-  final radiusSq = radius * radius;
-  var nearCount = 0;
-  var activeCount = 0;
-  for (final m in game.monsters) {
-    if (m.isDead) continue;
-    final dx = m.position.x - pos.x;
-    final dy = m.position.y - pos.y;
-    if (dx * dx + dy * dy > radiusSq) continue;
-    activeCount++;
-    if (!m.model.isBoss) nearCount++;
-  }
-  return nearCount >= game.localSpawnCap ||
-      activeCount >= game.effectiveMonsterCap;
-}
+/// 刷怪上限门控：三模式统一按全场存活数停刷。关卡上限随地图面积放大，
+/// 全图均匀铺怪，玩家附近不再因局部计数满而停刷（局部满只改落点）。
+bool spawnCapReached(JourneyFlameGame game) =>
+    game.monsters.length >= game.effectiveMonsterCap;
 
 /// 每日游历密度档：按后台地图序列的里程碑里数分 0~4 档，档位越高刷怪
 /// 越密，让 300 秒单局的经验池足以支撑该图目标等级。图序列缺失时按

@@ -4,12 +4,14 @@ part of 'journey_flame_game.dart';
 extension JourneyWorldSetup on JourneyFlameGame {
   void setupWorld() {
     final size = worldSize;
-    final angle = rng.nextDouble() * math.pi * 2;
-    final dist = size * (0.32 + rng.nextDouble() * 0.13);
-    bossPos = Vector2(
-      (size / 2 + math.cos(angle) * dist).clamp(320.0, size - 320),
-      (size / 2 + math.sin(angle) * dist).clamp(320.0, size - 320),
-    );
+    bossPos = avoidSafeValley(this, () {
+      final angle = rng.nextDouble() * math.pi * 2;
+      final dist = size * (0.32 + rng.nextDouble() * 0.13);
+      return Vector2(
+        (size / 2 + math.cos(angle) * dist).clamp(320.0, size - 320),
+        (size / 2 + math.sin(angle) * dist).clamp(320.0, size - 320),
+      );
+    });
 
     // 使用 FlameGame 自带的 world/camera（自建会与 game.world/game.camera
     // 错位成两套坐标系：实体进默认世界、相机查错相机 → 实体全部不可见）。

@@ -318,7 +318,7 @@ Vector2 _endlessBossSpawnPos(JourneyFlameGame game) {
   Vector2? best;
   var bestScore = -1.0;
   for (var i = 0; i < 12; i++) {
-    final p = randomMapPosition(game);
+    final p = avoidSafeValley(game, () => randomMapPosition(game));
     var nearest = double.infinity;
     for (final a in anchors) {
       final d = (p - a).length;

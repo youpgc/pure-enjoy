@@ -26,6 +26,8 @@ part 'journey_engine_boss_skill_effects.dart';
 part 'journey_engine_boss_skills.dart';
 part 'journey_engine_boss_skills_new.dart';
 part 'journey_engine_monsters.dart';
+part 'journey_engine_monster_boss_state.dart';
+part 'journey_engine_monster_visuals.dart';
 part 'journey_engine_boss_arrival.dart';
 part 'journey_engine_boss_hud.dart';
 part 'journey_engine_config_access.dart';
@@ -62,6 +64,7 @@ part 'journey_engine_spawn_gate.dart';
 part 'journey_engine_spawns_elite.dart';
 part 'journey_engine_spawns_pool.dart';
 part 'journey_engine_endless.dart';
+part 'journey_engine_monster_sleep.dart';
 part 'journey_engine_interact.dart';
 part 'journey_engine_grid.dart';
 part 'journey_engine_exp.dart';
@@ -123,6 +126,9 @@ class JourneyFlameGame extends FlameGame
   late JourneyPlayerComponent player;
   final List<JourneyMonsterComponent> monsters = <JourneyMonsterComponent>[];
   final List<JourneyPickupComponent> pickups = <JourneyPickupComponent>[];
+
+  /// 远怪挂摘休眠调度计时（0.2 秒一轮，摊平批量摘挂）。
+  double _monsterSleepTimer = 0;
 
   late List<JourneyMonsterModel> pool;
   JourneyMonsterModel? bossModel;
@@ -488,6 +494,8 @@ class JourneyFlameGame extends FlameGame
     tickEndlessBossArrival(this, dt);
 
     updateSpawns(this, dt);
+    // 远怪挂摘：先按距离摘下/挂回组件树，再重建网格，确保网格只含在场怪
+    tickMonsterSleep(this, dt);
     // 空间哈希（节点12）：刷怪后每帧重建，供武器/接触伤害查询附近候选
     spatialGrid.rebuild(monsters);
     // 环绕武器先结算命中，并行法宝随后补刀，保证武器命中是主要伤害来源。

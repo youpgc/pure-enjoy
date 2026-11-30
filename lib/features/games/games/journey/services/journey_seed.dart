@@ -491,9 +491,23 @@ const double kJourneySpawnLoopEliteRatio = 0.18;
 /// 镜像）：时间轴精英波刷完后按该周期复刷。
 const double kJourneyEliteWaveRepeatSec = 45;
 
-/// 关卡周边活跃怪熔断值（journey_battle_params.spawn.story_monster_cap 镜像）：
-/// 玩家计数半径内活跃怪达到该值才熔断，常规停刷由附近刷怪上限负责。
+/// 关卡同屏总量基准（journey_battle_params.spawn.story_monster_cap 镜像）：
+/// 以首关地图面积为基准，运行时按面积放大，让各关怪物密度接近首关。
+/// 附近密度由玩家附近刷怪上限与全图落点比例共同控制。
 const int kJourneyStoryMonsterCap = 320;
+
+/// 关卡总量缩放的基准地图边长：与首关 worldSize 对齐。
+const double kJourneyStoryCapWorldBase = 3360;
+
+/// 关卡同屏总量封顶：限制大地图实体数与遍历开销。
+const int kJourneyStoryCapCeiling = 4000;
+
+/// 关卡全图落点比例（journey_battle_params.spawn.story_far_spawn_ratio
+/// 镜像）：命中的刷怪在全图均匀取点，其余落在玩家活动环带或妖穴热区。
+const double kJourneyStoryFarSpawnRatio = 0.6;
+
+/// 关卡全图落点的四边留白：与本模式开局铺场共用，独立于无尽边界参数。
+const double kJourneyStoryFarEdgeMargin = 80;
 
 /// 每日游历同屏怪物上限（journey_battle_params.spawn.daily_monster_cap 镜像）。
 const int kJourneyDailyMonsterCap = 120;

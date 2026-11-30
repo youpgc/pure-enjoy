@@ -10,7 +10,9 @@ class JourneySpatialGrid {
   final Map<int, List<JourneyMonsterComponent>> _cells =
       <int, List<JourneyMonsterComponent>>{};
 
-  /// 帧首重建：死亡怪不入格（消费方另有 isDead 过滤，双保险）。
+  /// 帧首重建：死亡怪与休眠摘除怪不入格（消费方另有 isDead 过滤，双保险）。
+  /// 休眠怪停在摘除瞬间的坐标、不推进 update，若留格内会被武器/接触判定
+  /// 误命中；其状态与标记仍由 monsters 列表承载，挂回后下一帧自动入格。
   /// 复用已有格桶列表，只清空不丢弃，避免每帧为每个桶新建列表；
   /// 世界坐标有限，桶数量收敛后不再分配。
   void rebuild(List<JourneyMonsterComponent> monsters) {
@@ -18,7 +20,7 @@ class JourneySpatialGrid {
       bucket.clear();
     }
     for (final m in monsters) {
-      if (m.isDead) continue;
+      if (m.isDead || !m.worldAttached) continue;
       (_cells[_keyOf(m.position)] ??= <JourneyMonsterComponent>[]).add(m);
     }
   }
