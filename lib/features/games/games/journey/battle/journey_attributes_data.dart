@@ -62,6 +62,7 @@ abstract final class JourneyAttributesData {
     'slow': '缚灵',
     'bloodlust': '嗜血',
     'desperation': '背水',
+    'supersonic': '超音',
     'qiankun': '乾坤',
     'poison': '淬毒',
   };
@@ -126,7 +127,8 @@ abstract final class JourneyAttributesData {
             ? 'Lv$pierceLv · 无视护甲 ${piercePct.toStringAsFixed(1)}%'
             : '未习得'
       ),
-      ('移动速度', '×${game.moveSpeedAmp.toStringAsFixed(2)}'),
+      ('移动速度', '${game.displayMoveSpeed.round()}'),
+      ('超音速增伤', '+${(game.supersonicAmp * 100).toStringAsFixed(1)}%'),
       ('拾取范围', '${game.player.pickupRange.round()}'),
       ('经验获取', '×${game.expAmp.toStringAsFixed(2)}'),
       ('暴击率', '${(game.critRate * 100).toStringAsFixed(1)}%'),

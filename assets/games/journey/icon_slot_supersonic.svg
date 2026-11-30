@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <!-- 超音速：奔跑人形配尾流三线，移速越快增伤越高 -->
+  <g fill="none" stroke="#E8C470" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M0.5 18 H4.5"/>
+    <path d="M1 14 H5"/>
+    <path d="M1.5 10 H5.5"/>
+    <path d="M14.007 5a2 2 0 1 0 4 0a2 2 0 1 0 -4 0"/>
+    <path d="M7 17l5 1l.75 -1.5"/>
+    <path d="M18 21v-4l-4 -3l1 -6"/>
+    <path d="M10 12v-3l5 -1l3 3l3 1"/>
+  </g>
+</svg>

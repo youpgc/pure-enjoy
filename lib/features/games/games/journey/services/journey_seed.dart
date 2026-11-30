@@ -457,6 +457,8 @@ const List<Map<String, dynamic>> kJourneySlotDefSeed =
   // 低血增益：每缺失 10% 血量升 1 档，到 10% 血量阈值封顶
   {'code': 'bloodlust', 'name': '嗜血', 'kind': 'attribute', 'effect_per_level': '低血攻速 +6%/档', 'max_level': 9, 'value_per_level': 0.06},
   {'code': 'desperation', 'name': '背水一战', 'kind': 'attribute', 'effect_per_level': '低血增伤 +3.3%/档', 'max_level': 9, 'value_per_level': 0.0333333333},
+  // 超音速：静态移速每超出基准 30 px/s 计一档，按等级增伤，自身不加移速
+  {'code': 'supersonic', 'name': '超音速', 'kind': 'attribute', 'effect_per_level': '高移速获得增伤', 'max_level': 9, 'value_per_level': 0.0333333333},
   // 命中特效：乾坤加盾（1~9 级 20~100 点）、淬毒（1~9 级 5%~30%/秒·5 秒）
   {'code': 'qiankun', 'name': '乾坤', 'kind': 'effect', 'effect_per_level': '命中获护盾 20~100', 'max_level': 9, 'value_per_level': 10},
   {'code': 'poison', 'name': '淬毒', 'kind': 'effect', 'effect_per_level': '命中中毒 5%~30%/秒·5秒', 'max_level': 9, 'value_per_level': 0.03125},

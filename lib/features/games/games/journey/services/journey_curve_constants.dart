@@ -255,6 +255,11 @@ const double kJourneyBloodlustAmpPerLv = 0.06;
 /// 背水一战每级增伤增量：9 级 × 10 档 = +300%。
 const double kJourneyDesperationAmpPerLv = 1 / 30;
 
+/// 超音速每级增伤增量：每超出一档移速按此比例增伤，与背水战同量级；
+/// 档距（supersonic_step_px，默认 30 px/s）与档数上限（supersonic_tier_cap，
+/// 默认 10）由 journey_battle_params.weapon 后台可配。
+const double kJourneySupersonicAmpPerLv = 1 / 30;
+
 /// 乾坤命中护盾：1 级基数，每级增量，9 级 = 100 点（上限=最大生命）。
 const double kJourneyQiankunShieldBase = 20;
 const double kJourneyQiankunShieldPerLv = 10;

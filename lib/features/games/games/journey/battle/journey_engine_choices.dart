@@ -97,16 +97,28 @@ double _slotDisplayValue(
             .clamp(0.0, 1.0)),
     _ => rule.cap,
   };
-  return raw.clamp(0.0, cap);
+  final clamped = raw.clamp(0.0, cap);
+  // 腾云槽存的是移速乘区比例，卡面按基础移速换算成 px/s 展示具体数值，
+  // 与属性面板 displayMoveSpeed 同源；基础移速读后台 player.base_speed。
+  if (rule.unit == _SlotUnit.moveSpeedPx) {
+    return clamped *
+        (cached?.battleNum(
+                'player', 'base_speed', JourneyPlayerComponent.baseSpeed) ??
+            JourneyPlayerComponent.baseSpeed);
+  }
+  return clamped;
 }
 
-/// 数值转文案：倍率类乘 100 取整，整数/分身取整，每秒数值保留 1 位小数。
+/// 数值转文案：倍率类乘 100 取整，整数/分身取整，每秒数值保留 1 位小数；
+/// 移速按 px/s 取整。
 String _formatSlotValue(double value, _SlotUnit unit) {
   switch (unit) {
     case _SlotUnit.percent:
       return '${(value * 100).round()}%';
     case _SlotUnit.perSecond:
       return '${value.toStringAsFixed(value == value.roundToDouble() ? 0 : 1)}/秒';
+    case _SlotUnit.moveSpeedPx:
+      return '${value.round()}';
     case _SlotUnit.intValue:
     case _SlotUnit.count:
       return '${value.round()}';

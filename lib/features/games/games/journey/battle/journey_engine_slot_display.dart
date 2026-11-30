@@ -8,7 +8,7 @@ part of 'journey_flame_game.dart';
 /// 暴伤按槽位增量展示（玩家已有 150% 基础暴伤且受角色/法宝加成，槽位
 /// 不决定最终倍率）；穿刺/汲取有起始基准且从 2 级起按增量累加（见引擎
 /// updateWeapons / _hitMonster），其余为整数或每秒数值直接按等级线性。
-enum _SlotUnit { percent, intValue, perSecond, count }
+enum _SlotUnit { percent, intValue, perSecond, count, moveSpeedPx }
 
 ({String brief, _SlotUnit unit, double base, double fallback, double cap})
     _slotDisplayRule(String code) {
@@ -52,7 +52,8 @@ enum _SlotUnit { percent, intValue, perSecond, count }
     case 'vitality':
       return (brief: '生命上限', unit: _SlotUnit.percent, base: 0, fallback: 0.05, cap: 0.60);
     case 'cloud':
-      return (brief: '移动速度', unit: _SlotUnit.percent, base: 0, fallback: 0.05, cap: double.infinity);
+      // 腾云槽引擎按移速乘区累加，卡面按基础移速换算成 px/s 展示具体数值
+      return (brief: '移动速度', unit: _SlotUnit.moveSpeedPx, base: 0, fallback: 0.05, cap: double.infinity);
     case 'ward':
       return (brief: '受击减伤', unit: _SlotUnit.percent, base: 0, fallback: 0.04, cap: 0.50);
     case 'reflect':
@@ -76,6 +77,8 @@ enum _SlotUnit { percent, intValue, perSecond, count }
       return (brief: '满血攻速', unit: _SlotUnit.percent, base: 0, fallback: kJourneyBloodlustAmpPerLv, cap: double.infinity);
     case 'desperation':
       return (brief: '满血增伤', unit: _SlotUnit.percent, base: 0, fallback: kJourneyDesperationAmpPerLv, cap: double.infinity);
+    case 'supersonic':
+      return (brief: '高移速获得增伤', unit: _SlotUnit.percent, base: 0, fallback: kJourneySupersonicAmpPerLv, cap: double.infinity);
     case 'qiankun':
       return (
         brief: '命中护盾',

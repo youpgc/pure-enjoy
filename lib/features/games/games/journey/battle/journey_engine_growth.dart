@@ -24,13 +24,15 @@ extension JourneyGrowth on JourneyFlameGame {
   ///   钳 ≤+200%）；
   /// - 紫金宝葫叠层 3%/层（jinjiao 特殊能力，击杀精英/妖王 +1 层）；
   /// - 三头六臂（nezha 特殊能力）增益窗口 +40%；
-  /// - 背水一战维度槽：随缺失生命档位提升，满级低血 +300%。
+  /// - 背水一战维度槽：随缺失生命档位提升，满级低血 +300%；
+  /// - 超音速维度槽：按静态移速超出基准的档数提升，不改变移速本身。
   double get damageAmpTotal =>
       attackAmp +
       (damageAmp - 1.0).clamp(0.0, battleNum('damage', 'amp_cap', 2.0)) +
       battleNum('ability', 'jinjiao_per_stack', 0.03) * _jinjiaoStacks +
       (_nezhaWindow > 0 ? battleNum('ability', 'nezha_amp', 0.4) : 0) +
-      desperationAmp;
+      desperationAmp +
+      supersonicAmp;
 
   /// 单次命中基数 = 基础值 ×(1+增伤Σ%)。环绕命中、触发法宝、参照物
   /// 扫掠与属性面板共用此口径（火眼金睛对精英/妖王的条件增伤在
