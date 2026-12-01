@@ -66,6 +66,7 @@ mixin JourneyDamageTickMixin {
         strongestM.takeDamage(
           afterArmor *
               game.weaponParam('fanshang_thorns', 'thorns', 0.30) *
+              game.phantomAttackFactor *
               game.extraAmpFactor,
         );
         // GameAudio.instance.journeyTrigger();
@@ -158,6 +159,7 @@ extension JourneyBossCharge on JourneyFlameGame {
       boss.takeDamage(
         afterArmor *
             weaponParam('fanshang_thorns', 'thorns', 0.30) *
+            phantomAttackFactor *
             extraAmpFactor,
       );
       // GameAudio.instance.journeyTrigger();

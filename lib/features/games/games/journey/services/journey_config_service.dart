@@ -51,6 +51,24 @@ class JourneyConfigService {
         .toList();
   }
 
+  /// 幻影对手完整名称：优先取怪物配置的 name，离线回落内置怪物种子。
+  String phantomOpponentName(String code) {
+    if (code.isEmpty) return '-';
+    final snapshot = _memory;
+    if (snapshot != null) {
+      for (final m in snapshot.monsters) {
+        if (m.code == code && m.name.isNotEmpty) return m.name;
+      }
+    }
+    for (final row in kJourneyMonsterSeed) {
+      if (row['code'] == code) {
+        final name = row['name'] as String?;
+        if (name != null && name.isNotEmpty) return name;
+      }
+    }
+    return code;
+  }
+
   /// 幻影场次：远端快照优先，远端缺行时回落内置种子。
   /// 离线或 DDL 未就绪时仍能刷护卫、发奖励、推进层序；引擎与结算共用
   /// 同一回查口径，避免「场次能打但结算不发奖」的分叉。

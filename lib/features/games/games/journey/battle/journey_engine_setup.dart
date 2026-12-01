@@ -6,7 +6,10 @@ extension JourneyWorldSetup on JourneyFlameGame {
     final size = worldSize;
     bossPos = avoidSafeValley(this, () {
       final angle = rng.nextDouble() * math.pi * 2;
-      final dist = size * (0.32 + rng.nextDouble() * 0.13);
+      // 试炼幻影采用固定落点距离，其余模式沿地图比例取据点。
+      final dist = _isPhantom(this)
+          ? battleNum('phantom', 'boss_start_dist', kJourneyPhantomBossDist)
+          : size * (0.32 + rng.nextDouble() * 0.13);
       return Vector2(
         (size / 2 + math.cos(angle) * dist).clamp(320.0, size - 320),
         (size / 2 + math.sin(angle) * dist).clamp(320.0, size - 320),

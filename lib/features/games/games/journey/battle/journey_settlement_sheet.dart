@@ -114,11 +114,11 @@ class JourneySettlementSheet extends StatelessWidget {
                   if (firstClear)
                     _row('首通天赋点', '+1'),
                   if (phantomMerit > 0)
-                    _row('幻影通关功德', '+$phantomMerit'),
+                    _row('试炼通关功德', '+$phantomMerit'),
                   if (phantomTalent > 0)
-                    _row('幻影天赋点', '+$phantomTalent'),
+                    _row('试炼天赋点', '+$phantomTalent'),
                   if (phantomAchievement.isNotEmpty)
-                    _row('幻影成就', '已解锁'),
+                    _row('试炼成就', '已解锁'),
                   const Divider(color: JourneyTheme.panelStroke, height: 18),
                   _row(
                     '实际入账功德',

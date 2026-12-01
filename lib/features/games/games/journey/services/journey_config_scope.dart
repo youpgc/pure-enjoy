@@ -98,7 +98,7 @@ extension JourneyConfigScopeTables on JourneyConfigScope {
           ...base,
           JourneyConfigTable.dailyMaps,
         },
-      // 试炼幻影选场/进场自选：场次编排 + 怪物池 + 维度槽定义 + 法宝列表。
+      // 试炼幻影选场/进场自选：场次编排 + 怪物池 + 维度槽定义 + 法宝列表 + 入场参数。
       JourneyConfigScope.phantom => <JourneyConfigTable>{
           ...base,
           JourneyConfigTable.phantomStages,
@@ -106,6 +106,7 @@ extension JourneyConfigScopeTables on JourneyConfigScope {
           JourneyConfigTable.weaponSlots,
           JourneyConfigTable.weapons,
           JourneyConfigTable.slotExclusiveGroups,
+          JourneyConfigTable.battleParams,
         },
       JourneyConfigScope.character => <JourneyConfigTable>{
           ...base,

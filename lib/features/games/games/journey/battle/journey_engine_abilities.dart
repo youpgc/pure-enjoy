@@ -302,6 +302,7 @@ extension JourneyNewSlotTick on JourneyFlameGame {
           p.fenghuoTick = 0;
           final burn = weaponParam('fenghuo_lun', 'burn', 0.5) *
               (weaponArm?.damage ?? 10) *
+              phantomAttackFactor *
               extraAmpFactor;
           seed.igniteFenghuo(
             burn,
@@ -321,6 +322,7 @@ extension JourneyNewSlotTick on JourneyFlameGame {
       final maxGen = weaponParam('fenghuo_lun', 'spread_generations', 2).round();
       final baseBurn = weaponParam('fenghuo_lun', 'burn', 0.5) *
           (weaponArm?.damage ?? 10) *
+          phantomAttackFactor *
           extraAmpFactor;
       final seconds = weaponParam('fenghuo_lun', 'seconds', 3.0);
       final sources =

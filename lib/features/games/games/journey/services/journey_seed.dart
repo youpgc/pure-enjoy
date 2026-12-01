@@ -299,9 +299,8 @@ const List<Map<String, dynamic>> kJourneyMonsterSeed = <Map<String, dynamic>>[
   {'code': 'bichen_dawang', 'name': '辟尘大王', 'ai_tier': 'elite', 'base_hp': 5400, 'base_speed': 56, 'contact_damage': 36, 'size_scale': 2.0, 'exp_drop': 180},
   // 原著妖卒
   {'code': 'xiao_zuanfeng', 'name': '小钻风', 'ai_tier': 'normal', 'base_hp': 2000, 'base_speed': 70, 'contact_damage': 26, 'size_scale': 1.2, 'exp_drop': 40},
-  // 试炼幻影神佛（与 journey_phantom_stages.phantom_code 一一对应；数值取线上 journey_monsters，
-  // 远端配置缺失时兜底仍可完成幻影关，不因 Boss 解析不到而卡死进度）。
-  {'code': 'guanyin', 'name': '观音菩萨', 'sprite_key': 'guanyin', 'ai_tier': 'boss', 'base_hp': 234000, 'base_speed': 58, 'contact_damage': 90, 'size_scale': 2.5, 'exp_drop': 1940, 'merit_drop': 355},
+  // 试炼幻影 Boss 兜底种子（与场次 phantom_code 同键；远端缺表时可解析对手）。
+  {'code': 'guanyin', 'name': '南海观世音菩萨', 'sprite_key': 'guanyin', 'ai_tier': 'boss', 'base_hp': 234000, 'base_speed': 58, 'contact_damage': 90, 'size_scale': 2.5, 'exp_drop': 1940, 'merit_drop': 355},
   {'code': 'nezha', 'name': '哪吒', 'sprite_key': 'nezha', 'ai_tier': 'boss', 'base_hp': 204000, 'base_speed': 64, 'contact_damage': 84, 'size_scale': 2.2, 'exp_drop': 1690, 'merit_drop': 310},
   {'code': 'erlang_shen', 'name': '二郎神', 'sprite_key': 'erlang_shen', 'ai_tier': 'boss', 'base_hp': 210000, 'base_speed': 62, 'contact_damage': 88, 'size_scale': 2.5, 'exp_drop': 1740, 'merit_drop': 320},
   {'code': 'tieshan_gongzhu', 'name': '铁扇公主', 'sprite_key': 'tieshan_gongzhu', 'ai_tier': 'boss', 'base_hp': 216000, 'base_speed': 56, 'contact_damage': 90, 'size_scale': 2.4, 'exp_drop': 1790, 'merit_drop': 330},
@@ -482,9 +481,7 @@ const List<Map<String, dynamic>> kJourneySlotDefSeed =
   {'code': 'poison', 'name': '淬毒', 'kind': 'effect', 'base_value': 0.05, 'effect_per_level': '命中中毒 5%~30%/秒·5秒', 'max_level': 9, 'value_per_level': 0.03125},
 ];
 
-/// 试炼幻影阵容：神佛/道祖等正派仙尊不进常规妖王池，只作为试炼幻影关卡
-/// 的对手与备选新角色候选。此处集中登记，供无尽妖潮排除、图鉴档位标注、
-/// 关卡编排共用；与 journey_monsters 的 code 同键空间。
+/// 试炼幻影专属 Boss code 集合：不进常规妖王池，供无尽妖潮排除与图鉴标注。
 const Set<String> kJourneyPhantomBossCodes = <String>{
   'zhenyuanzi',
   'erlang_shen',
@@ -608,6 +605,17 @@ const int kJourneyBossRespawnCdSec = 10;
 /// 归零后在原位替换为真身；0=关闭预告、按直接降临处理。
 const double kJourneyBossArrivalPhantomSec = 5.0;
 
+/// 试炼幻影入场成型参数（journey_battle_params.phantom 可覆盖）：
+/// 角色等级 = 场次挑战难度 × 等级系数，钳到角色等级上限；
+/// 维度槽等级 = ceil(场次挑战难度 ÷ 槽等级除数)，各槽再钳到自身上限。
+const double kJourneyPhantomLevelPerDifficulty = 1.0;
+const double kJourneyPhantomSlotDivisor = 8.0;
+
+/// 试炼幻影场地边长、妖王落点距出生点的距离、降临倒计时（秒）。
+const double kJourneyPhantomArenaSize = 1600.0;
+const double kJourneyPhantomBossDist = 480.0;
+const double kJourneyPhantomBossSpawnDelaySec = 10.0;
+
 /// 前期发育保护期（秒；journey_globals.early_game_protect_sec 可覆盖）：
 /// 期间只刷普通怪，留出发育窗口。
 const int kJourneyEarlyGameProtectSec = 60;
@@ -710,22 +718,21 @@ const List<Map<String, dynamic>> kJourneyDailyMapSeed = <Map<String, dynamic>>[
   {'code': 'huoyanshan', 'name': '火焰山', 'theme_color': '#D4593F', 'milestone_li': 2600, 'description': '八百里火焰，寸草不生', 'sort': 5},
 ];
 
-/// 试炼幻影场次兜底种子（journey_phantom_stages）：一神佛一场，tier=1..11
-/// 决定每日解锁顺序；难度/自选数量/护卫重召/强度/奖励逐场递增。
-/// 与 kJourneyPhantomBossCodes 同 code 键空间（journey_monsters）。
+/// 试炼幻影场次兜底种子（journey_phantom_stages，tier=1..11）：
+/// 逐场配置难度、自选、护卫、强度与奖励；tier 决定解锁顺序。
 const List<Map<String, dynamic>> kJourneyPhantomStageSeed =
     <Map<String, dynamic>>[
-  {'code': 'phantom_guanyin', 'name': '观音幻影', 'description': '南海潮音，净瓶甘露', 'tier': 1, 'phantom_code': 'guanyin', 'enabled': true, 'monster_pool': '', 'guard_count': 8, 'guard_elite_count': 0, 'guard_recall_count': 1, 'guard_recall_size': 6, 'guard_recall_cd_sec': 2, 'attr_boost_pct': 0.40, 'slot_pick_count': 3, 'weapon_pick_count': 2, 'difficulty': 20, 'buff_mult': 1.0, 'reward_merit': 2000, 'reward_talent': 1, 'achievement_code': '', 'duration_target_sec': 600, 'sort_order': 1},
-  {'code': 'phantom_nezha', 'name': '哪吒幻影', 'description': '莲花化身，三头六臂', 'tier': 2, 'phantom_code': 'nezha', 'enabled': true, 'monster_pool': '', 'guard_count': 10, 'guard_elite_count': 1, 'guard_recall_count': 1, 'guard_recall_size': 8, 'guard_recall_cd_sec': 2, 'attr_boost_pct': 0.48, 'slot_pick_count': 3, 'weapon_pick_count': 2, 'difficulty': 25, 'buff_mult': 1.1, 'reward_merit': 2400, 'reward_talent': 1, 'achievement_code': '', 'duration_target_sec': 600, 'sort_order': 2},
-  {'code': 'phantom_erlang', 'name': '二郎幻影', 'description': '天眼照妖，梅山七圣', 'tier': 3, 'phantom_code': 'erlang_shen', 'enabled': true, 'monster_pool': '', 'guard_count': 12, 'guard_elite_count': 1, 'guard_recall_count': 2, 'guard_recall_size': 8, 'guard_recall_cd_sec': 2, 'attr_boost_pct': 0.56, 'slot_pick_count': 4, 'weapon_pick_count': 2, 'difficulty': 30, 'buff_mult': 1.2, 'reward_merit': 2800, 'reward_talent': 1, 'achievement_code': '', 'duration_target_sec': 600, 'sort_order': 3},
-  {'code': 'phantom_tieshan', 'name': '铁扇幻影', 'description': '芭蕉扇起，八百里熄火', 'tier': 4, 'phantom_code': 'tieshan_gongzhu', 'enabled': true, 'monster_pool': '', 'guard_count': 12, 'guard_elite_count': 1, 'guard_recall_count': 2, 'guard_recall_size': 10, 'guard_recall_cd_sec': 2, 'attr_boost_pct': 0.64, 'slot_pick_count': 4, 'weapon_pick_count': 3, 'difficulty': 35, 'buff_mult': 1.3, 'reward_merit': 3200, 'reward_talent': 1, 'achievement_code': '', 'duration_target_sec': 600, 'sort_order': 4},
-  {'code': 'phantom_zhenyuanzi', 'name': '镇元幻影', 'description': '五庄观主，袖里乾坤', 'tier': 5, 'phantom_code': 'zhenyuanzi', 'enabled': true, 'monster_pool': '', 'guard_count': 14, 'guard_elite_count': 2, 'guard_recall_count': 2, 'guard_recall_size': 10, 'guard_recall_cd_sec': 2, 'attr_boost_pct': 0.72, 'slot_pick_count': 4, 'weapon_pick_count': 3, 'difficulty': 40, 'buff_mult': 1.4, 'reward_merit': 3600, 'reward_talent': 1, 'achievement_code': '', 'duration_target_sec': 600, 'sort_order': 5},
-  {'code': 'phantom_pansi', 'name': '盘丝幻影', 'description': '盘丝洞主，情丝千缕', 'tier': 6, 'phantom_code': 'pansi_dawang', 'enabled': true, 'monster_pool': '', 'guard_count': 14, 'guard_elite_count': 2, 'guard_recall_count': 2, 'guard_recall_size': 12, 'guard_recall_cd_sec': 2, 'attr_boost_pct': 0.80, 'slot_pick_count': 5, 'weapon_pick_count': 3, 'difficulty': 45, 'buff_mult': 1.5, 'reward_merit': 4000, 'reward_talent': 1, 'achievement_code': '', 'duration_target_sec': 600, 'sort_order': 6},
-  {'code': 'phantom_qingshi', 'name': '青狮幻影', 'description': '狮驼岭主，一口吞天', 'tier': 7, 'phantom_code': 'qing_shi_jing', 'enabled': true, 'monster_pool': '', 'guard_count': 16, 'guard_elite_count': 2, 'guard_recall_count': 3, 'guard_recall_size': 12, 'guard_recall_cd_sec': 2, 'attr_boost_pct': 0.88, 'slot_pick_count': 5, 'weapon_pick_count': 3, 'difficulty': 50, 'buff_mult': 1.6, 'reward_merit': 4400, 'reward_talent': 1, 'achievement_code': '', 'duration_target_sec': 600, 'sort_order': 7},
-  {'code': 'phantom_baixiang', 'name': '白象幻影', 'description': '狮驼岭主，象鼻绞山', 'tier': 8, 'phantom_code': 'bai_xiang_jing', 'enabled': true, 'monster_pool': '', 'guard_count': 16, 'guard_elite_count': 2, 'guard_recall_count': 3, 'guard_recall_size': 12, 'guard_recall_cd_sec': 2, 'attr_boost_pct': 0.96, 'slot_pick_count': 5, 'weapon_pick_count': 4, 'difficulty': 55, 'buff_mult': 1.7, 'reward_merit': 4800, 'reward_talent': 1, 'achievement_code': '', 'duration_target_sec': 600, 'sort_order': 8},
-  {'code': 'phantom_diyu', 'name': '地府幻影', 'description': '幽冥教主，生死簿上', 'tier': 9, 'phantom_code': 'diyu_guwang', 'enabled': true, 'monster_pool': '', 'guard_count': 18, 'guard_elite_count': 3, 'guard_recall_count': 3, 'guard_recall_size': 14, 'guard_recall_cd_sec': 2, 'attr_boost_pct': 1.04, 'slot_pick_count': 6, 'weapon_pick_count': 4, 'difficulty': 60, 'buff_mult': 1.8, 'reward_merit': 5200, 'reward_talent': 1, 'achievement_code': '', 'duration_target_sec': 600, 'sort_order': 9},
-  {'code': 'phantom_laojun', 'name': '老君幻影', 'description': '兜率宫主，金刚琢下', 'tier': 10, 'phantom_code': 'taishang_laojun', 'enabled': true, 'monster_pool': '', 'guard_count': 18, 'guard_elite_count': 3, 'guard_recall_count': 3, 'guard_recall_size': 14, 'guard_recall_cd_sec': 2, 'attr_boost_pct': 1.12, 'slot_pick_count': 6, 'weapon_pick_count': 4, 'difficulty': 65, 'buff_mult': 1.9, 'reward_merit': 5600, 'reward_talent': 1, 'achievement_code': '', 'duration_target_sec': 600, 'sort_order': 10},
-  {'code': 'phantom_rulai', 'name': '如来幻影', 'description': '灵山之主，五指山下', 'tier': 11, 'phantom_code': 'rulai', 'enabled': true, 'monster_pool': '', 'guard_count': 20, 'guard_elite_count': 3, 'guard_recall_count': 4, 'guard_recall_size': 16, 'guard_recall_cd_sec': 2, 'attr_boost_pct': 1.20, 'slot_pick_count': 6, 'weapon_pick_count': 5, 'difficulty': 70, 'buff_mult': 2.0, 'reward_merit': 6000, 'reward_talent': 2, 'achievement_code': '', 'duration_target_sec': 600, 'sort_order': 11},
+  {'code': 'phantom_guanyin', 'name': '观音幻影', 'description': '南海潮音，净瓶甘露', 'tier': 1, 'phantom_code': 'guanyin', 'enabled': true, 'monster_pool': '', 'guard_count': 8, 'guard_elite_count': 0, 'guard_recall_count': 1, 'guard_recall_size': 6, 'guard_recall_cd_sec': 2, 'attr_boost_pct': 0.40, 'slot_pick_count': 3, 'weapon_pick_count': 2, 'difficulty': 20, 'buff_mult': 1.0, 'reward_merit': 2000, 'reward_talent': 1, 'achievement_code': '', 'sort_order': 1},
+  {'code': 'phantom_nezha', 'name': '哪吒幻影', 'description': '莲花化身，三头六臂', 'tier': 2, 'phantom_code': 'nezha', 'enabled': true, 'monster_pool': '', 'guard_count': 10, 'guard_elite_count': 1, 'guard_recall_count': 1, 'guard_recall_size': 8, 'guard_recall_cd_sec': 2, 'attr_boost_pct': 0.48, 'slot_pick_count': 3, 'weapon_pick_count': 2, 'difficulty': 25, 'buff_mult': 1.1, 'reward_merit': 2400, 'reward_talent': 1, 'achievement_code': '', 'sort_order': 2},
+  {'code': 'phantom_erlang', 'name': '二郎幻影', 'description': '天眼照妖，梅山七圣', 'tier': 3, 'phantom_code': 'erlang_shen', 'enabled': true, 'monster_pool': '', 'guard_count': 12, 'guard_elite_count': 1, 'guard_recall_count': 2, 'guard_recall_size': 8, 'guard_recall_cd_sec': 2, 'attr_boost_pct': 0.56, 'slot_pick_count': 4, 'weapon_pick_count': 2, 'difficulty': 30, 'buff_mult': 1.2, 'reward_merit': 2800, 'reward_talent': 1, 'achievement_code': '', 'sort_order': 3},
+  {'code': 'phantom_tieshan', 'name': '铁扇幻影', 'description': '芭蕉扇起，八百里熄火', 'tier': 4, 'phantom_code': 'tieshan_gongzhu', 'enabled': true, 'monster_pool': '', 'guard_count': 12, 'guard_elite_count': 1, 'guard_recall_count': 2, 'guard_recall_size': 10, 'guard_recall_cd_sec': 2, 'attr_boost_pct': 0.64, 'slot_pick_count': 4, 'weapon_pick_count': 3, 'difficulty': 35, 'buff_mult': 1.3, 'reward_merit': 3200, 'reward_talent': 1, 'achievement_code': '', 'sort_order': 4},
+  {'code': 'phantom_zhenyuanzi', 'name': '镇元幻影', 'description': '五庄观主，袖里乾坤', 'tier': 5, 'phantom_code': 'zhenyuanzi', 'enabled': true, 'monster_pool': '', 'guard_count': 14, 'guard_elite_count': 2, 'guard_recall_count': 2, 'guard_recall_size': 10, 'guard_recall_cd_sec': 2, 'attr_boost_pct': 0.72, 'slot_pick_count': 4, 'weapon_pick_count': 3, 'difficulty': 40, 'buff_mult': 1.4, 'reward_merit': 3600, 'reward_talent': 1, 'achievement_code': '', 'sort_order': 5},
+  {'code': 'phantom_pansi', 'name': '盘丝幻影', 'description': '盘丝洞主，情丝千缕', 'tier': 6, 'phantom_code': 'pansi_dawang', 'enabled': true, 'monster_pool': '', 'guard_count': 14, 'guard_elite_count': 2, 'guard_recall_count': 2, 'guard_recall_size': 12, 'guard_recall_cd_sec': 2, 'attr_boost_pct': 0.80, 'slot_pick_count': 5, 'weapon_pick_count': 3, 'difficulty': 45, 'buff_mult': 1.5, 'reward_merit': 4000, 'reward_talent': 1, 'achievement_code': '', 'sort_order': 6},
+  {'code': 'phantom_qingshi', 'name': '青狮幻影', 'description': '狮驼岭主，一口吞天', 'tier': 7, 'phantom_code': 'qing_shi_jing', 'enabled': true, 'monster_pool': '', 'guard_count': 16, 'guard_elite_count': 2, 'guard_recall_count': 3, 'guard_recall_size': 12, 'guard_recall_cd_sec': 2, 'attr_boost_pct': 0.88, 'slot_pick_count': 5, 'weapon_pick_count': 3, 'difficulty': 50, 'buff_mult': 1.6, 'reward_merit': 4400, 'reward_talent': 1, 'achievement_code': '', 'sort_order': 7},
+  {'code': 'phantom_baixiang', 'name': '白象幻影', 'description': '狮驼岭主，象鼻绞山', 'tier': 8, 'phantom_code': 'bai_xiang_jing', 'enabled': true, 'monster_pool': '', 'guard_count': 16, 'guard_elite_count': 2, 'guard_recall_count': 3, 'guard_recall_size': 12, 'guard_recall_cd_sec': 2, 'attr_boost_pct': 0.96, 'slot_pick_count': 5, 'weapon_pick_count': 4, 'difficulty': 55, 'buff_mult': 1.7, 'reward_merit': 4800, 'reward_talent': 1, 'achievement_code': '', 'sort_order': 8},
+  {'code': 'phantom_diyu', 'name': '地府幻影', 'description': '幽冥教主，生死簿上', 'tier': 9, 'phantom_code': 'diyu_guwang', 'enabled': true, 'monster_pool': '', 'guard_count': 18, 'guard_elite_count': 3, 'guard_recall_count': 3, 'guard_recall_size': 14, 'guard_recall_cd_sec': 2, 'attr_boost_pct': 1.04, 'slot_pick_count': 6, 'weapon_pick_count': 4, 'difficulty': 60, 'buff_mult': 1.8, 'reward_merit': 5200, 'reward_talent': 1, 'achievement_code': '', 'sort_order': 9},
+  {'code': 'phantom_laojun', 'name': '老君幻影', 'description': '兜率宫主，金刚琢下', 'tier': 10, 'phantom_code': 'taishang_laojun', 'enabled': true, 'monster_pool': '', 'guard_count': 18, 'guard_elite_count': 3, 'guard_recall_count': 3, 'guard_recall_size': 14, 'guard_recall_cd_sec': 2, 'attr_boost_pct': 1.12, 'slot_pick_count': 6, 'weapon_pick_count': 4, 'difficulty': 65, 'buff_mult': 1.9, 'reward_merit': 5600, 'reward_talent': 1, 'achievement_code': '', 'sort_order': 10},
+  {'code': 'phantom_rulai', 'name': '如来幻影', 'description': '灵山之主，五指山下', 'tier': 11, 'phantom_code': 'rulai', 'enabled': true, 'monster_pool': '', 'guard_count': 20, 'guard_elite_count': 3, 'guard_recall_count': 4, 'guard_recall_size': 16, 'guard_recall_cd_sec': 2, 'attr_boost_pct': 1.20, 'slot_pick_count': 6, 'weapon_pick_count': 5, 'difficulty': 70, 'buff_mult': 2.0, 'reward_merit': 6000, 'reward_talent': 2, 'achievement_code': '', 'sort_order': 11},
 ];
 
 /// 维度槽互斥组兜底种子（journey_slot_exclusive_groups）：配置表未就绪时

@@ -335,13 +335,13 @@ class _JourneyHubScreenState extends State<JourneyHubScreen> {
     );
   }
 
-  // ---- 底部：名牌 + 开始西行（按钮距屏底 100px） ----
+  // ---- 底部：名牌 + 按钮组（沉底，距屏底 24px） ----
 
   Widget _bottomPanel() {
     final character = _currentCharacter;
     final weaponName = _weaponNameOf(character.weaponCode);
     return Container(
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 100),
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
       decoration: BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.topCenter,
@@ -372,9 +372,9 @@ class _JourneyHubScreenState extends State<JourneyHubScreen> {
             style: JourneyTheme.caption,
             textAlign: TextAlign.center,
           ),
-          // 按钮组整体下沉一行高度（12 + 44 按钮 + 8 行距）后再排布。
-          const SizedBox(height: 64),
-          // 试炼幻影：独占一行置于模式行上方（一神佛一场，逐层跨天递增）
+          // 按钮组与舞台之间保留一行间距，不硬塞下沉空白挤占舞台高度。
+          const SizedBox(height: 12),
+          // 试炼幻影入口：独占一行置于模式行上方。
           SizedBox(
             width: double.infinity,
             child: JourneyButton(
@@ -461,7 +461,7 @@ class _JourneyHubScreenState extends State<JourneyHubScreen> {
   // ---- 模式直入（hub 快捷入口；口径与关卡选择页一致）----
 
   /// 每日游历按钮文案（已游历置灰提示）。
-  String get _dailyLabel => _dailyPlayed ? '已游历·明日再来' : '每日游历';
+  String get _dailyLabel => _dailyPlayed ? '今日已游历' : '每日游历';
 
   void _startEndless() {
     final config = _config;

@@ -14,9 +14,8 @@ part of 'journey_flame_game.dart';
 /// - 除尽推进不变：本波怪全灭且妖王配额耗尽才进下一波；末波（99）
 ///   清空→「妖潮无尽·功成」可结算。
 
-/// 试炼幻影（神佛/道祖）不进常规无尽妖潮随机池，名单见
-/// [kJourneyPhantomBossCodes]。关卡或波次显式配置 boss_code 指定时
-/// 仍按配置降临，不受此表限制。
+/// 试炼幻影 Boss 不进常规无尽妖潮随机池，名单见 [kJourneyPhantomBossCodes]；
+/// 关卡或波次显式指定时仍按配置降临。
 const Set<String> kJourneyEndlessEggBossCodes = kJourneyPhantomBossCodes;
 
 void journeyEndlessTick(JourneyFlameGame game, double dt) {

@@ -9,11 +9,8 @@ import '../widgets/journey_loading.dart';
 import '../widgets/journey_load_error.dart';
 import 'journey_phantom_loadout_screen.dart';
 
-/// 试炼幻影·选场页（hub「试炼幻影」入口直达）。
-///
-/// 11 场一神佛一场，按层序编排；每天可挑战一层，通关后次日开放下一层，
-/// 通满自动回第 1 层并进入下一周目（强度递增由引擎按周目叠加）。场次列表、
-/// 奖励与属性提升全部来自后台 journey_phantom_stages，离线回落内置种子。
+/// 试炼幻影选场页：按层序展示场次，每日一层，通关后开启下一轮。
+/// 场次、奖励与属性提升来自后台配置，缺表时回落内置种子。
 class JourneyPhantomScreen extends StatefulWidget {
   const JourneyPhantomScreen({super.key});
 
@@ -96,22 +93,20 @@ class _JourneyPhantomScreenState extends State<JourneyPhantomScreen> {
                         color: JourneyTheme.gold, size: 22),
                     SizedBox(width: 8),
                     Expanded(
-                      child: Text('神佛幻影 · 逐层试炼',
+                      child: Text('试炼幻影',
                           style: JourneyTheme.titleLg),
                     ),
                   ],
                 ),
                 const SizedBox(height: 10),
                 const Text(
-                  '一神佛一场，按层序挑战。每日可通关一层，次日开放下一层；'
-                  '通满 11 层自动回到第 1 层，幻影强度随周目递增。',
+                  '每天挑战一层，通关后开启下一轮，对手更强、奖励也更丰厚。',
                   style: JourneyTheme.body,
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  '当前第 $_cycle 周目 · 已通过 $_cleared / ${stages.length} 层'
-                  '\n今日下一层：第 $nextTier 层'
-                  '${_clearedToday ? '（今日已通关，明日再来）' : ''}',
+                  '第 $_cycle 轮 · 已通关 $_cleared / ${stages.length} 层'
+                  '\n${_clearedToday ? '今日挑战已完成' : '今日可挑战：第 $nextTier 层'}',
                   style: JourneyTheme.caption,
                 ),
               ],
@@ -120,7 +115,7 @@ class _JourneyPhantomScreenState extends State<JourneyPhantomScreen> {
           const SizedBox(height: 12),
           if (stages.isEmpty)
             const JourneyPanel(
-              child: Text('暂无幻影场次', style: JourneyTheme.body),
+              child: Text('试炼暂未开放', style: JourneyTheme.body),
             )
           else
             for (final stage in stages)
@@ -137,7 +132,7 @@ class _JourneyPhantomScreenState extends State<JourneyPhantomScreen> {
     final passed = stage.tier <= _cleared;
     final isNext = stage.tier == nextTier && !_clearedToday;
     final locked = !passed && !isNext;
-    final status = passed ? '已通过' : isNext ? '可挑战' : '未解锁';
+    final status = passed ? '已通关' : isNext ? '可挑战' : '未解锁';
     final statusColor = passed
         ? JourneyTheme.jade
         : isNext
@@ -168,20 +163,21 @@ class _JourneyPhantomScreenState extends State<JourneyPhantomScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
                 Text(
-                  stage.name,
+                  JourneyConfigService.instance
+                      .phantomOpponentName(stage.phantomCode),
                   style: JourneyTheme.title.copyWith(
                     color: locked ? JourneyTheme.textFaint : null,
                   ),
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  '难度 ${stage.difficulty} · 属性提升 +${(stage.attrBoostPct * 100).round()}%'
-                  ' · 维度槽 ${stage.slotPickCount} / 法宝 ${stage.weaponPickCount}',
+                  '挑战难度 ${stage.difficulty} · 属性加成 +${(stage.attrBoostPct * 100).round()}%'
+                  ' · 可选槽位 ${stage.slotPickCount} · 可选法宝 ${stage.weaponPickCount}',
                   style: JourneyTheme.caption,
                 ),
                 Text(
-                  '通关：功德 ${stage.rewardMerit} · 天赋点 ${stage.rewardTalent}'
-                  '${stage.achievementCode.isNotEmpty ? ' · 成就' : ''}',
+                  '通关可得：功德 ${stage.rewardMerit} · 天赋点 ${stage.rewardTalent}'
+                  '${stage.achievementCode.isNotEmpty ? ' · 成就奖励' : ''}',
                   style: JourneyTheme.caption,
                 ),
               ],
@@ -189,7 +185,7 @@ class _JourneyPhantomScreenState extends State<JourneyPhantomScreen> {
           ),
           const SizedBox(width: 8),
           if (isNext)
-            JourneyButton(text: '挑 战', onTap: () => _openLoadout(stage))
+            JourneyButton(text: '开始挑战', onTap: () => _openLoadout(stage))
           else
             Text(status, style: JourneyTheme.faint.copyWith(color: statusColor)),
         ],

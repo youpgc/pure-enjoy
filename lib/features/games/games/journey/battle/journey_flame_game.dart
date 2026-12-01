@@ -124,9 +124,12 @@ class JourneyFlameGame extends FlameGame
   bool _phantomRecallArmed = false;
 
   /// 平铺大地图边长：全向可走，规模随关号递增（配置化随 SQL 批次落地）；
-  /// 无尽妖潮用小地图（2000）保持遭遇密度。
-  double get worldSize =>
-      _isEndless(this) ? 2000 : 3200 + level.levelNo * 160.0;
+  /// 无尽妖潮用小地图（2000）保持遭遇密度，试炼幻影用独立小场地。
+  double get worldSize => _isPhantom(this)
+      ? battleNum('phantom', 'arena_size', kJourneyPhantomArenaSize)
+      : _isEndless(this)
+          ? 2000
+          : 3200 + level.levelNo * 160.0;
 
   /// 妖王据点坐标（开局确定性生成，远离出生点）。
   late final Vector2 bossPos;
@@ -370,6 +373,9 @@ class JourneyFlameGame extends FlameGame
   /// 对所有伤害通道通用（含绕开命中链的毒/灼烧/领域/反震/荆棘）。
   /// 与武器增伤（damageAmp）分轨：武器增伤只加成武器伤害，额外增伤加成全部。
   double extraAmp = 0;
+
+  /// 试炼幻影进场攻击加成：成型后写入，按最终属性等比放大攻击基数。
+  double phantomAttackBoost = 0;
   @override
   double moveSpeedAmp = 1.0;
 
@@ -415,15 +421,17 @@ class JourneyFlameGame extends FlameGame
     await JourneyFxTextures.ensureInitialized();
     setupWorld();
 
-    // 妖王首次降临延迟：留出发育窗口；每日游历/无尽妖潮无据点妖王，
-    // 不进入计时。到点在 update 内生成守卫群并播「妖王降临」横幅。
+    // 妖王首次降临倒计时：试炼幻影用自己的降临延迟，末段沿用降临幻影预告；
+    // 其余模式按全局延迟留出发育窗口。
     _bossSpawnCountdown = bossModel == null
         ? 0
-        : (config?.bossSpawnDelaySec ?? kJourneyBossSpawnDelaySec).toDouble();
-    // 试炼幻影按场次布置护卫群（不做常规兜底刷怪）；其余模式照常铺场。
-    if (_isPhantom(this)) {
-      seedPhantomGuards();
-    } else {
+        : (_isPhantom(this)
+            ? battleNum('phantom', 'boss_spawn_delay_sec',
+                kJourneyPhantomBossSpawnDelaySec)
+            : (config?.bossSpawnDelaySec ?? kJourneyBossSpawnDelaySec))
+            .toDouble();
+    // 其余模式照常铺场；试炼幻影护卫在入场成型后布置，强度按成型等级结算。
+    if (!_isPhantom(this)) {
       seedInitialPack(this);
     }
     // 面包屑铜钱：沿出生点→据点直线均匀撒 6 枚（无妖章回落随机方向）
@@ -440,8 +448,13 @@ class JourneyFlameGame extends FlameGame
     _buildStarterArm();
     _applyCharacterKit();
     _applyLoadout();
-    // 试炼幻影：按场次属性提升与进场自选注入（预置槽/法宝）。
+    // 试炼幻影：按场次属性提升与进场自选注入（预置槽/法宝），再按难度补齐等级。
     applyPhantomLoadout();
+    applyPhantomMaturity();
+    // 护卫在成型后铺场，血量按成型等级结算，与降临幻影强度同源。
+    if (_isPhantom(this)) {
+      seedPhantomGuards();
+    }
     // 并行攻击单位在环绕臂与局外注入完成后构建（数值依赖 _charLv 与 config）。
     attackUnits?.rebuild();
 

@@ -199,6 +199,7 @@ class JourneyAttackUnits extends Component {
   /// 乘算，不做乘法叠乘；只是把环绕 damage 替换为该单位分级伤害。
   double damageOf(JourneyAttackUnit unit) =>
       (unit.damage + game.attackBonus + game.character.baseAttack) *
+      game.phantomAttackFactor *
       (1 + game.damageAmpTotal + game.extraAmpTotal);
 
   /// 返回是否真正命中（被冷却/死亡拦截时返回 false），供弹体决定是否消耗穿透。
@@ -221,8 +222,9 @@ class JourneyAttackUnits extends Component {
       allowSignature: false,
       allowKnockback: false,
       allowLifesteal: false,
-      // 火眼金睛按增伤Σ%的一项结算，基数取该弹道自身未增伤基础值。
-      conditionBase: unit.damage + game.attackBonus + game.character.baseAttack,
+      // 火眼金睛按增伤Σ%的一项结算，基数取该弹道自身未增伤基础值（含进场攻击倍率）。
+      conditionBase: (unit.damage + game.attackBonus + game.character.baseAttack) *
+          game.phantomAttackFactor,
     );
     // 弹道轨命中点燃：按伤害比例的百分比型灼烧，经护甲；独立 source key
     // 不覆盖环绕驻留灼烧来源。
@@ -237,6 +239,7 @@ class JourneyAttackUnits extends Component {
       JourneyAttackUnit unit, JourneyMonsterComponent m) {
     if (unit.starterEffect != 'burn' || m.isDead) return;
     final base = (unit.damage + game.attackBonus + game.character.baseAttack) *
+        game.phantomAttackFactor *
         game.extraAmpFactor;
     m.ignite(
       source: 'attack_${unit.code}',
@@ -259,7 +262,10 @@ class JourneyAttackUnits extends Component {
     double mult = 1,
   }) {
     if (m.isDead) return;
-    final dmg = math.max(0.0, unit.valueNum) * mult * game.extraAmpFactor;
+    final dmg = math.max(0.0, unit.valueNum) *
+        mult *
+        game.phantomAttackFactor *
+        game.extraAmpFactor;
     if (dmg <= 0) return;
     m.takeDamage(dmg, armorIgnore: 1);
     // 领域灼烧：灼烧是固定伤害、只随升级提升，按领域自身每秒伤害基准
@@ -271,6 +277,7 @@ class JourneyAttackUnits extends Component {
         source: 'field_${unit.code}',
         burnDps: math.max(0.0, unit.valueNum) *
             game.battleNum('weapon', 'attack_burn_ratio', 0.25) *
+            game.phantomAttackFactor *
             game.extraAmpFactor,
         seconds: game.battleNum('weapon', 'attack_burn_sec', 2.0),
         trueDamage: true,

@@ -82,9 +82,10 @@ abstract final class JourneyAttributesData {
       // 基础攻击力只展示最终总值，分项来源不对外呈现
       (
         '基础攻击力',
-        (game.character.baseAttack +
-                game.levelAttackTotal +
-                game.cardAttackTotal)
+        ((game.character.baseAttack +
+                    game.levelAttackTotal +
+                    game.cardAttackTotal) *
+                game.phantomAttackFactor)
             .toStringAsFixed(0)
       ),
       ('境界', game.realmTitle),

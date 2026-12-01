@@ -159,6 +159,7 @@ mixin JourneyBurnMixin on PositionComponent {
             (honghaier
                 ? game.battleNum('ability', 'honghaier_burn_mult', 2.0)
                 : 1.0) *
+            game.phantomAttackFactor *
             game.extraAmpFactor,
         seconds: honghaier
             ? game.battleNum('ability', 'honghaier_burn_sec', 4)

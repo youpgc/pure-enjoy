@@ -1,9 +1,7 @@
 part of 'journey_flame_game.dart';
 
-/// 试炼幻影模式引擎：独立模式（与 81 难主线无关），一神佛一场的后台可配
-/// 编排。进场按场次注入属性提升与自选槽/法宝；场上只刷一批护卫与一只幻影
-/// 本体，不做波次刷新；护卫全灭且仍有重召次数时，幻影延迟召来新护卫群。
-/// 幻影与护卫强度随场次 difficulty 与周目系数递增。
+/// 试炼幻影模式引擎：按场次配置注入属性与自选，场上只刷一批护卫和 Boss，
+/// 不做波次刷新；护卫清空后按剩余次数延迟补充。强度随场次与周目递增。
 extension JourneyPhantomEngine on JourneyFlameGame {
   /// 初始化幻影场次：回查配置、结算强度系数、挂载重召状态。
   /// 在 onLoad 的武器臂构建前调用，确保自选槽/法宝注入顺序正确。
@@ -33,19 +31,11 @@ extension JourneyPhantomEngine on JourneyFlameGame {
   double get phantomGuardBuff =>
       levelMult * (phantomStage?.buffMult ?? 1.0) * phantomCycleFactor;
 
-  /// 进场自选注入：属性提升 + 预置维度槽/被动法宝/特效法宝。
+  /// 进场自选注入：预置维度槽/被动法宝/特效法宝。
   /// 在 _applyLoadout 之后调用，复用习得/入槽原语，不触碰升级计数。
   void applyPhantomLoadout() {
     if (!_isPhantom(this)) return;
     final lo = loadout;
-    final boost = phantomStage?.attrBoostPct ?? 0;
-    if (boost > 0) {
-      // 属性提升按当前基础等比例放大：生命/护甲走实体，攻击/增伤走乘区。
-      player.maxHp = player.maxHp * (1 + boost);
-      player.hp = player.hp * (1 + boost);
-      player.armor = player.armor * (1 + boost);
-      attackAmp += boost;
-    }
     for (final code in lo.presetSlots) {
       if (weaponSlots.length < 6) learnSlot(code);
     }
@@ -53,6 +43,58 @@ extension JourneyPhantomEngine on JourneyFlameGame {
       if (passiveSlotCodes.length < 6) _grantPassiveWeapon(code);
     }
     effectWeapons.addAll(lo.presetEffects);
+  }
+
+  /// 入场成型：按场次挑战难度补齐角色等级与维度槽等级，复用常规升级链路
+  /// 结算攻击、生命、境界与法宝品阶，不产生选卡或暂停。
+  void applyPhantomMaturity() {
+    if (!_isPhantom(this)) return;
+    final difficulty = phantomStage?.difficulty ?? level.difficulty;
+    final perDifficulty = battleNum('phantom', 'level_per_difficulty',
+        kJourneyPhantomLevelPerDifficulty);
+    final divisor =
+        battleNum('phantom', 'slot_divisor', kJourneyPhantomSlotDivisor);
+    final targetLv = math.max(
+        1, (difficulty * perDifficulty).round().clamp(1, _charLevelCap).toInt());
+
+    // 逐级补齐，保持境界突破与生命复利和常规升级同源。
+    while (_charLv < targetLv) {
+      levelAttackTotal += config?.levelAttackPerLv ?? kJourneyLevelAttackPerLv;
+      final hpUp = (config?.levelHpPerLv ?? kJourneyLevelHpPerLv) *
+          (1 + player.pantaoHpRatio + player.hpBonusRatio);
+      player.maxHp += hpUp;
+      player.hp += hpUp;
+      _charLv++;
+      _checkRealmBreakthrough();
+    }
+    _exp = 0;
+    _expNeed = _expNeedFor(_charLv);
+    if (_charLv >= _charLevelCap) _enterPostMaxAccumulation();
+    _refreshWeaponGrade();
+
+    final slotLv = math.max(1, (difficulty / divisor).ceil());
+    for (final slot in weaponSlots.toList(growable: false)) {
+      final maxLv = slotDefOf(slot.code)?.maxLevel ?? 9;
+      final want = math.min(slotLv, maxLv);
+      if (slot.level < want) upgradeSlot(slot.code, delta: want - slot.level);
+    }
+
+    // 进场属性加成在成型完成后按最终上限结算，成长血量不会被稀释。
+    final boost = phantomStage?.attrBoostPct ?? 0;
+    if (boost > 0) {
+      player.maxHp = player.maxHp * (1 + boost);
+      player.hp = player.hp * (1 + boost);
+      player.armor = player.armor * (1 + boost);
+      phantomAttackBoost = boost;
+    }
+
+    controller.hud.level.value = _charLv;
+    controller.hud.realmTitle.value = realmTitle;
+    controller.hud.expNeed.value = _expNeed;
+    controller.hud.exp.value = _exp;
+    controller.hud.expMaxed.value = _postMaxExpAccumulating;
+    controller.hud.maxHp.value = player.maxHp;
+    controller.hud.hp.value = player.hp;
   }
 
   /// 按场次配置的护卫怪池布置初始护卫群。幻影本体走常规妖王降临链路
@@ -118,6 +160,7 @@ extension JourneyPhantomEngine on JourneyFlameGame {
     _phantomRecallArmed = false;
     phantomRecallLeft -= 1;
     _spawnPhantomGuardGroup(stage.guardRecallSize, stage.guardEliteCount);
-    controller.hud.banner.value = '${stage.name} · 召来新的护卫';
+    controller.hud.banner.value =
+        '${JourneyConfigService.instance.phantomOpponentName(stage.phantomCode)} · 护卫增援到场';
   }
 }

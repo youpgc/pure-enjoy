@@ -1,17 +1,16 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import 'journey_battle_screen.dart';
 import '../models/journey_models.dart';
 import '../services/journey_config_service.dart';
 import '../services/journey_progress_service.dart';
+import '../services/journey_seed.dart';
 import '../widgets/journey_theme.dart';
 import '../widgets/journey_widgets.dart';
 
-/// 试炼幻影·进场自选页：按场次配额自选维度槽与法宝，展示进场属性提升。
-///
-/// 维度槽取已解锁定义、法宝取已解锁的被动/特效类（主动法宝由出战角色自带，
-/// 不参与自选）；选中项以 Lv1 维度槽 / 被动加持 / 特效法宝形式预置进对局，
-/// 不消耗局内升级次数。难度越高配额越多（后台 journey_phantom_stages 配）。
+/// 试炼幻影进场自选页：按场次配额选择维度槽与法宝，进场时预置到对局。
 class JourneyPhantomLoadoutScreen extends StatefulWidget {
   const JourneyPhantomLoadoutScreen({
     super.key,
@@ -54,6 +53,32 @@ class _JourneyPhantomLoadoutScreenState
     }).toList(growable: false);
   }
 
+  /// 入场成型等级：与引擎同源读取幻影换算参数，离线时用内置兜底值。
+  double _phantomNum(String code, double fallback) =>
+      JourneyConfigService.instance.cached?.battleNum('phantom', code, fallback) ??
+      fallback;
+
+  int get _initialLevel {
+    final cap = JourneyConfigService.instance.cached?.charLevelCap ??
+        kJourneyCharLevelCap;
+    final per = _phantomNum(
+        'level_per_difficulty', kJourneyPhantomLevelPerDifficulty);
+    return math.max(
+        1, (widget.stage.difficulty * per).round().clamp(1, cap).toInt());
+  }
+
+  int get _initialSlotLevel {
+    final divisor = _phantomNum('slot_divisor', kJourneyPhantomSlotDivisor);
+    final target = math.max(1, (widget.stage.difficulty / divisor).ceil());
+    final defs = _slotDefs;
+    if (defs.isEmpty) return target;
+    var highest = 1;
+    for (final def in defs) {
+      highest = math.max(highest, math.min(target, def.maxLevel));
+    }
+    return highest;
+  }
+
   bool _slotSelected(String code) => _slots.contains(code);
   bool _weaponSelected(String code) => _selectedWeapons.contains(code);
 
@@ -81,7 +106,8 @@ class _JourneyPhantomLoadoutScreenState
   Widget build(BuildContext context) {
     final stage = widget.stage;
     return JourneyPageScaffold(
-      title: '进场自选 · ${stage.name}',
+      title: '选择进场加成 · '
+          '${JourneyConfigService.instance.phantomOpponentName(stage.phantomCode)}',
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: <Widget>[
@@ -90,13 +116,18 @@ class _JourneyPhantomLoadoutScreenState
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
                 Text(
-                  '第 ${stage.tier} 层 · 第 ${widget.cycle} 周目',
+                  '第 ${stage.tier} 层 · 第 ${widget.cycle} 轮',
                   style: JourneyTheme.title,
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  '进场属性提升 +${(stage.attrBoostPct * 100).round()}%'
-                  '（生命 / 护甲 / 攻击 / 增伤）',
+                  '入场等级 Lv$_initialLevel · 槽位最高 Lv$_initialSlotLevel',
+                  style: JourneyTheme.body,
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  '本场属性加成 +${(stage.attrBoostPct * 100).round()}%：'
+                  '生命、护甲、攻击和伤害同步提升',
                   style: JourneyTheme.body,
                 ),
                 if (stage.description.isNotEmpty) ...<Widget>[
@@ -108,11 +139,11 @@ class _JourneyPhantomLoadoutScreenState
           ),
           const SizedBox(height: 12),
           JourneySectionTitle(
-            text: '维度槽（${_slots.length}/${stage.slotPickCount}）',
+            text: '可选槽位（${_slots.length}/${stage.slotPickCount}）',
           ),
           if (stage.slotPickCount == 0)
             const JourneyPanel(
-              child: Text('本层不提供维度槽自选', style: JourneyTheme.caption),
+              child: Text('本层无需选择槽位', style: JourneyTheme.caption),
             )
           else
             for (final def in _slotDefs)
@@ -127,11 +158,11 @@ class _JourneyPhantomLoadoutScreenState
               ),
           const SizedBox(height: 12),
           JourneySectionTitle(
-            text: '法宝（${_selectedWeapons.length}/${stage.weaponPickCount}）',
+            text: '可选法宝（${_selectedWeapons.length}/${stage.weaponPickCount}）',
           ),
           if (stage.weaponPickCount == 0)
             const JourneyPanel(
-              child: Text('本层不提供法宝自选', style: JourneyTheme.caption),
+              child: Text('本层无需选择法宝', style: JourneyTheme.caption),
             )
           else
             for (final w in _weapons)
@@ -146,7 +177,7 @@ class _JourneyPhantomLoadoutScreenState
               ),
           const SizedBox(height: 16),
           JourneyButton(
-            text: '入 场 挑 战',
+            text: '开始挑战',
             onTap: _start,
           ),
         ],
@@ -215,14 +246,14 @@ class _JourneyPhantomLoadoutScreenState
           builder: (_) => JourneyBattleScreen(
             level: JourneyLevelModel(
               levelNo: 0,
-              title: '试炼幻影·${stage.name}',
+              title: '试炼幻影 · '
+                  '${JourneyConfigService.instance.phantomOpponentName(stage.phantomCode)}',
               regionCode: regionCode,
               kind: 'phantom',
               bossCode: stage.phantomCode,
               phantomStageCode: stage.code,
               phantomCycle: widget.cycle,
               bossFights: 0,
-              durationTargetSec: stage.durationTargetSec,
               difficulty: stage.difficulty,
             ),
             phantomPresetSlots: _slots.toList(growable: false),

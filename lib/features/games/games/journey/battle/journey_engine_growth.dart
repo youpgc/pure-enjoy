@@ -16,9 +16,10 @@ extension JourneyGrowth on JourneyFlameGame {
 
   /// 基础值合计（不含任何百分比加成）。
   double get damageBaseValue =>
-      (weaponArm?.damage ?? weaponBaseDamage) +
-      attackBonus +
-      character.baseAttack;
+      ((weaponArm?.damage ?? weaponBaseDamage) +
+          attackBonus +
+          character.baseAttack) *
+      phantomAttackFactor;
 
   /// 武器增伤合计：只加成武器伤害（环绕/弹道/触发法宝/参照物及其派生），
   /// 不作用于绕开命中链的毒/灼烧/领域/反震/荆棘。各来源加法合流：
@@ -47,6 +48,10 @@ extension JourneyGrowth on JourneyFlameGame {
               battleNum('ability', 'jinjiao_per_stack', 0.03) * _jinjiaoStacks +
               (_nezhaWindow > 0 ? battleNum('ability', 'nezha_amp', 0.4) : 0))
           .clamp(0.0, battleNum('damage', 'amp_cap', 2.0));
+
+  /// 试炼幻影进场攻击倍率：成型后写入，按最终属性等比放大攻击基数，
+  /// 面板基础攻击力与全部伤害口径同源同步，不占增伤轨避免双重放大。
+  double get phantomAttackFactor => 1 + phantomAttackBoost;
 
   /// 单次命中基数 = 基础值 ×(1+武器增伤+额外增伤)，两轨加法合流一次
   /// 乘算，不做乘法叠乘。环绕命中、触发法宝、参照物扫掠与属性面板共用

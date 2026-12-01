@@ -397,9 +397,8 @@ class JourneyDailyMapModel {
   }
 }
 
-/// 试炼幻影场次（journey_phantom_stages 行，一神佛一场，tier=1..11）：
-/// 独立模式的后台可配编排，与 81 难主线无关。进场自选的维度槽/法宝数量、
-/// 属性提升幅度、护卫群与重召规则、强度与奖励均逐场可配。
+/// 试炼幻影场次（journey_phantom_stages 行，tier=1..11）：
+/// 独立模式配置：进场自选、属性提升、护卫与补充、强度与奖励逐场可配。
 class JourneyPhantomStageModel {
   final String code;
   final String name;
@@ -432,7 +431,6 @@ class JourneyPhantomStageModel {
   final int rewardMerit;
   final int rewardTalent;
   final String achievementCode;
-  final int durationTargetSec;
 
   const JourneyPhantomStageModel({
     required this.code,
@@ -455,7 +453,6 @@ class JourneyPhantomStageModel {
     this.rewardMerit = 0,
     this.rewardTalent = 0,
     this.achievementCode = '',
-    this.durationTargetSec = 600,
   });
 
   factory JourneyPhantomStageModel.fromJson(Map<String, dynamic> json) {
@@ -484,7 +481,6 @@ class JourneyPhantomStageModel {
       rewardMerit: (json['reward_merit'] as num?)?.toInt() ?? 0,
       rewardTalent: (json['reward_talent'] as num?)?.toInt() ?? 0,
       achievementCode: json['achievement_code'] as String? ?? '',
-      durationTargetSec: (json['duration_target_sec'] as num?)?.toInt() ?? 600,
     );
   }
 }
