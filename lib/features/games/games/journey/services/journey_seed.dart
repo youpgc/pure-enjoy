@@ -173,17 +173,18 @@ const List<Map<String, dynamic>> kJourneyCharacterSeed =
     'code': 'tieshan',
     'name': '铁扇公主',
     'base_hp': 110,
-    'base_attack': 5,
+    'base_attack': 9,
     'armor': 26,
     'aura_name': '罡风偃月',
-    'aura_desc': '移动速度 +8%，罡风随身',
-    'aura_params': <String, double>{'move_amp': 0.08},
+    'aura_desc': '武器伤害 +12%，罡风随身',
+    'aura_params': <String, double>{'damage_amp': 0.12},
     'weapon_code': 'bajiao_fan',
     'unlock_level_no': 49, // 收缚魔王（火焰山三调芭蕉扇）
     'unlock_merit_cost': 50000,
   },
 ];
 
+/// 法宝种子不携带 attr_key：该列在法宝模型与引擎中均无消费方，被动数值统一走武器参数表。
 const List<Map<String, dynamic>> kJourneyWeaponSeed = <Map<String, dynamic>>[
   // 角色对应（4，初始环绕参数=引擎兜底口径，后台 journey_weapons 可调）
   {'code': 'jingubang', 'name': '金箍棒', 'category': 'active', 'attack_kind': 'orbit', 'description': '多段快转环，收割节奏最快', 'character_code': 'wukong',
@@ -202,37 +203,37 @@ const List<Map<String, dynamic>> kJourneyWeaponSeed = <Map<String, dynamic>>[
   {'code': 'huojian_spear', 'name': '火尖枪', 'category': 'active', 'attack_kind': 'projectile', 'description': '火尖枪燎原：长杆点火，命中灼烧', 'character_code': 'honghaier',
    'base_damage': 18, 'base_interval_ms': 320, 'projectile_speed': 420, 'range_px': 480, 'pierce': 2, 'starter_effect': 'burn'},
   {'code': 'bajiao_fan', 'name': '芭蕉扇', 'category': 'active', 'attack_kind': 'beam', 'description': '芭蕉扇罡风：宽扇慢转，覆盖面最大', 'character_code': 'tieshan',
-   'base_damage': 12, 'base_interval_ms': 1200, 'range_px': 420, 'starter_effect': ''},
+   'base_damage': 16, 'base_interval_ms': 1200, 'range_px': 420, 'starter_effect': ''},
   {'code': 'zijin_gourd', 'name': '紫金葫芦', 'category': 'active', 'attack_kind': 'magnet', 'description': '紫金葫芦摄魂：领域真伤，扩大拾取', 'character_code': 'jinjiao',
    'base_damage': 14, 'base_interval_ms': 1500, 'aoe_radius': 120, 'starter_effect': 'lifesteal'},
   // 被动加持（6）
-  {'code': 'jindou_cloud', 'name': '筋斗云', 'category': 'passive', 'attack_kind': '', 'description': '移速提升', 'attr_key': 'move_speed'},
-  {'code': 'pantao', 'name': '蟠桃', 'category': 'passive', 'attack_kind': '', 'description': '生命上限+回复', 'attr_key': 'max_hp'},
-  {'code': 'renshen_guo', 'name': '人参果', 'category': 'passive', 'attack_kind': '', 'description': '经验加成', 'attr_key': 'exp_gain'},
-  {'code': 'bishui_pearl', 'name': '避水珠', 'category': 'passive', 'attack_kind': '', 'description': '攻速提升（=冷却缩减）', 'attr_key': 'attack_speed'},
-  {'code': 'dingfeng_pearl', 'name': '定风丹', 'category': 'passive', 'attack_kind': '', 'description': '灵吉菩萨定风丹：全环半径提升', 'attr_key': 'orbit_radius'},
-  {'code': 'shelizi', 'name': '舍利子', 'category': 'passive', 'attack_kind': '', 'description': '伤害提升', 'attr_key': 'damage_amp'},
+  {'code': 'jindou_cloud', 'name': '筋斗云', 'category': 'passive', 'attack_kind': '', 'description': '移速提升'},
+  {'code': 'pantao', 'name': '蟠桃', 'category': 'passive', 'attack_kind': '', 'description': '生命上限+回复'},
+  {'code': 'renshen_guo', 'name': '人参果', 'category': 'passive', 'attack_kind': '', 'description': '经验加成'},
+  {'code': 'bishui_pearl', 'name': '避水珠', 'category': 'passive', 'attack_kind': '', 'description': '环绕转速提升'},
+  {'code': 'dingfeng_pearl', 'name': '定风丹', 'category': 'passive', 'attack_kind': '', 'description': '灵吉菩萨定风丹：全环半径提升'},
+  {'code': 'shelizi', 'name': '舍利子', 'category': 'passive', 'attack_kind': '', 'description': '伤害提升'},
   // 特效触发（3）
   {'code': 'kunxian_rope', 'name': '幌金绳', 'category': 'effect', 'attack_kind': '', 'description': '莲花洞幌金绳：概率定身'},
   {'code': 'fanshang_thorns', 'name': '反伤荆棘', 'category': 'effect', 'attack_kind': '', 'description': '受击反伤'},
   {'code': 'baoji_thunder', 'name': '暴击雷引', 'category': 'effect', 'attack_kind': '', 'description': '暴击闪电链'},
   // 西游扩展批（功德解锁：3 被动 + 3 特效；relic_unlocks 定价）
-  {'code': 'sanheng_mao', 'name': '三根毫毛', 'category': 'passive', 'attack_kind': '', 'description': '致命伤免死一次，回 30% 生命'},
+  {'code': 'sanheng_mao', 'name': '三根毫毛', 'category': 'passive', 'attack_kind': '', 'description': '致命伤触发无敌效果并恢复少量生命值'},
   {'code': 'yujing_ping', 'name': '玉净瓶甘露', 'category': 'passive', 'attack_kind': '', 'description': '每 20 秒回复 20% 生命'},
   {'code': 'huoyan_jingjing', 'name': '火眼金睛', 'category': 'passive', 'attack_kind': '', 'description': '精英与妖王受伤 +20%'},
   {'code': 'zijin_ling', 'name': '紫金铃', 'category': 'effect', 'attack_kind': '', 'description': '命中 3 次引发妖火爆裂'},
   {'code': 'jinggang_zhuo', 'name': '金刚琢', 'category': 'effect', 'attack_kind': '', 'description': '周期套取最近妖物并使其虚弱'},
   {'code': 'yinyang_ping', 'name': '阴阳二气瓶', 'category': 'effect', 'attack_kind': '', 'description': '周期吸纳妖物定身灼烧'},
   // 西游新法宝批（被动 3 + 特效 3；功德解锁，数值走 weapon_params）
-  {'code': 'jinlan_kasha', 'name': '锦襕袈裟', 'category': 'passive', 'attack_kind': '', 'description': '观音所赐，护体护甲提升', 'attr_key': 'armor'},
-  {'code': 'feilong_staff', 'name': '飞龙宝杖', 'category': 'passive', 'attack_kind': '', 'description': '灵吉菩萨宝杖，命中击退增强', 'attr_key': 'knockback'},
-  {'code': 'bihuo_zhao', 'name': '辟火罩', 'category': 'passive', 'attack_kind': '', 'description': '观音辟火罩，减免火系伤害', 'attr_key': 'fire_resist'},
+  {'code': 'jinlan_kasha', 'name': '锦襕袈裟', 'category': 'passive', 'attack_kind': '', 'description': '观音所赐，护体护甲提升'},
+  {'code': 'feilong_staff', 'name': '飞龙宝杖', 'category': 'passive', 'attack_kind': '', 'description': '灵吉菩萨宝杖，命中击退增强'},
+  {'code': 'bihuo_zhao', 'name': '辟火罩', 'category': 'passive', 'attack_kind': '', 'description': '观音辟火罩，减免火系伤害'},
   {'code': 'huntian_ling', 'name': '混天绫', 'category': 'effect', 'attack_kind': '', 'description': '哪吒混天绫，命中拖拽妖物近身'},
   {'code': 'fenghuo_lun', 'name': '风火轮', 'category': 'effect', 'attack_kind': '', 'description': '哪吒风火轮，点燃妖物并逐代扩散灼烧'},
   {'code': 'qixing_jian', 'name': '七星剑', 'category': 'effect', 'attack_kind': '', 'description': '金角七星剑，暴击对精英妖王追加真伤'},
   {'code': 'juyao_fan', 'name': '聚妖幡', 'category': 'effect', 'attack_kind': '', 'description': '招妖法幡，周期吸引范围妖物主动来攻'},
-  {'code': 'zhaoyao_jing', 'name': '照妖镜', 'category': 'passive', 'attack_kind': '', 'description': '护盾抵伤时按减伤前伤害反震来源妖物', 'attr_key': 'shield_reflect'},
-  {'code': 'zhenyao_zhong', 'name': '震妖钟', 'category': 'passive', 'attack_kind': '', 'description': '护盾破碎时向周围妖物造成范围震荡', 'attr_key': 'shield_burst'},
+  {'code': 'zhaoyao_jing', 'name': '照妖镜', 'category': 'passive', 'attack_kind': '', 'description': '护盾抵伤时按减伤前伤害反震来源妖物'},
+  {'code': 'zhenyao_zhong', 'name': '震妖钟', 'category': 'passive', 'attack_kind': '', 'description': '护盾破碎时向周围妖物造成范围震荡'},
 ];
 
 const List<Map<String, dynamic>> kJourneyMonsterSeed = <Map<String, dynamic>>[
@@ -283,7 +284,7 @@ const List<Map<String, dynamic>> kJourneyMonsterSeed = <Map<String, dynamic>>[
   {'code': 'pihan_dawang', 'ability_key': 'ice_charge', 'name': '辟寒大王', 'ai_tier': 'boss', 'base_hp': 192000, 'base_speed': 54, 'contact_damage': 77, 'size_scale': 2.5, 'exp_drop': 1570, 'merit_drop': 290},
   {'code': 'yutu_jing', 'ability_key': 'moon_guard', 'name': '玉兔精', 'ai_tier': 'boss', 'base_hp': 198000, 'base_speed': 58, 'contact_damage': 80, 'size_scale': 2.3, 'exp_drop': 1630, 'merit_drop': 300},
   // 原著精英妖将
-  {'code': 'yinjiao_dawang', 'name': '银角大王', 'ai_tier': 'elite', 'base_hp': 1800, 'base_speed': 60, 'contact_damage': 24, 'size_scale': 1.8, 'exp_drop': 90},
+  {'code': 'yinjiao_dawang', 'name': '银角大王', 'ai_tier': 'boss', 'ability_key': 'gourd_pull', 'base_hp': 40000, 'base_speed': 54, 'contact_damage': 41, 'size_scale': 2.4, 'exp_drop': 310, 'merit_drop': 78},
   {'code': 'hu_xianfeng', 'name': '虎先锋', 'ai_tier': 'elite', 'base_hp': 1500, 'base_speed': 66, 'contact_damage': 20, 'size_scale': 1.7, 'exp_drop': 80},
   {'code': 'luli_daxian', 'ability_key': 'deer_belly', 'name': '鹿力大仙', 'ai_tier': 'boss', 'base_hp': 68000, 'base_speed': 58, 'contact_damage': 48, 'size_scale': 2.3, 'exp_drop': 520, 'merit_drop': 110},
   {'code': 'yangli_daxian', 'ability_key': 'ram_oil', 'name': '羊力大仙', 'ai_tier': 'boss', 'base_hp': 70000, 'base_speed': 60, 'contact_damage': 49, 'size_scale': 2.3, 'exp_drop': 540, 'merit_drop': 115},
@@ -291,13 +292,26 @@ const List<Map<String, dynamic>> kJourneyMonsterSeed = <Map<String, dynamic>>[
   {'code': 'yumian_gongzhu', 'name': '玉面公主', 'ai_tier': 'elite', 'base_hp': 2600, 'base_speed': 64, 'contact_damage': 26, 'size_scale': 1.5, 'exp_drop': 110},
   {'code': 'benboer_ba', 'name': '奔波儿灞', 'ai_tier': 'elite', 'base_hp': 3000, 'base_speed': 56, 'contact_damage': 28, 'size_scale': 1.7, 'exp_drop': 120},
   {'code': 'zhizhu_jing', 'name': '蜘蛛精', 'ai_tier': 'elite', 'base_hp': 3400, 'base_speed': 62, 'contact_damage': 30, 'size_scale': 1.7, 'exp_drop': 130},
-  {'code': 'qingshi_jing', 'name': '青狮精', 'ai_tier': 'elite', 'base_hp': 3800, 'base_speed': 56, 'contact_damage': 32, 'size_scale': 2.0, 'exp_drop': 140},
-  {'code': 'baixiang_jing', 'name': '白象精', 'ai_tier': 'elite', 'base_hp': 4200, 'base_speed': 54, 'contact_damage': 34, 'size_scale': 2.1, 'exp_drop': 150},
+  {'code': 'qingshi_jing', 'name': '青狮精', 'ai_tier': 'boss', 'ability_key': 'devour', 'base_hp': 128000, 'base_speed': 54, 'contact_damage': 62, 'size_scale': 2.6, 'exp_drop': 980, 'merit_drop': 190},
+  {'code': 'baixiang_jing', 'name': '白象精', 'ai_tier': 'boss', 'ability_key': 'trunk_coil', 'base_hp': 122000, 'base_speed': 52, 'contact_damage': 60, 'size_scale': 2.7, 'exp_drop': 950, 'merit_drop': 185},
   {'code': 'huangshi_jing', 'name': '黄狮精', 'ai_tier': 'elite', 'base_hp': 4600, 'base_speed': 58, 'contact_damage': 34, 'size_scale': 1.9, 'exp_drop': 160},
   {'code': 'bishu_dawang', 'name': '辟暑大王', 'ai_tier': 'elite', 'base_hp': 5000, 'base_speed': 56, 'contact_damage': 36, 'size_scale': 2.0, 'exp_drop': 170},
   {'code': 'bichen_dawang', 'name': '辟尘大王', 'ai_tier': 'elite', 'base_hp': 5400, 'base_speed': 56, 'contact_damage': 36, 'size_scale': 2.0, 'exp_drop': 180},
   // 原著妖卒
   {'code': 'xiao_zuanfeng', 'name': '小钻风', 'ai_tier': 'normal', 'base_hp': 2000, 'base_speed': 70, 'contact_damage': 26, 'size_scale': 1.2, 'exp_drop': 40},
+  // 试炼幻影神佛（与 journey_phantom_stages.phantom_code 一一对应；数值取线上 journey_monsters，
+  // 远端配置缺失时兜底仍可完成幻影关，不因 Boss 解析不到而卡死进度）。
+  {'code': 'guanyin', 'name': '观音菩萨', 'sprite_key': 'guanyin', 'ai_tier': 'boss', 'base_hp': 234000, 'base_speed': 58, 'contact_damage': 90, 'size_scale': 2.5, 'exp_drop': 1940, 'merit_drop': 355},
+  {'code': 'nezha', 'name': '哪吒', 'sprite_key': 'nezha', 'ai_tier': 'boss', 'base_hp': 204000, 'base_speed': 64, 'contact_damage': 84, 'size_scale': 2.2, 'exp_drop': 1690, 'merit_drop': 310},
+  {'code': 'erlang_shen', 'name': '二郎神', 'sprite_key': 'erlang_shen', 'ai_tier': 'boss', 'base_hp': 210000, 'base_speed': 62, 'contact_damage': 88, 'size_scale': 2.5, 'exp_drop': 1740, 'merit_drop': 320},
+  {'code': 'tieshan_gongzhu', 'name': '铁扇公主', 'sprite_key': 'tieshan_gongzhu', 'ai_tier': 'boss', 'base_hp': 216000, 'base_speed': 56, 'contact_damage': 90, 'size_scale': 2.4, 'exp_drop': 1790, 'merit_drop': 330},
+  {'code': 'zhenyuanzi', 'name': '镇元子', 'sprite_key': 'zhenyuanzi', 'ai_tier': 'boss', 'base_hp': 204000, 'base_speed': 54, 'contact_damage': 86, 'size_scale': 2.6, 'exp_drop': 1690, 'merit_drop': 310},
+  {'code': 'pansi_dawang', 'name': '盘丝大王', 'sprite_key': 'pansi_dawang', 'ai_tier': 'boss', 'base_hp': 198000, 'base_speed': 58, 'contact_damage': 82, 'size_scale': 2.4, 'exp_drop': 1640, 'merit_drop': 300},
+  {'code': 'qing_shi_jing', 'name': '青狮精', 'sprite_key': 'qing_shi_jing', 'ai_tier': 'boss', 'base_hp': 228000, 'base_speed': 54, 'contact_damage': 94, 'size_scale': 2.7, 'exp_drop': 1890, 'merit_drop': 350},
+  {'code': 'bai_xiang_jing', 'name': '白象精', 'sprite_key': 'bai_xiang_jing', 'ai_tier': 'boss', 'base_hp': 222000, 'base_speed': 52, 'contact_damage': 92, 'size_scale': 2.7, 'exp_drop': 1840, 'merit_drop': 340},
+  {'code': 'diyu_guwang', 'name': '地府鬼王', 'sprite_key': 'diyu_guwang', 'ai_tier': 'boss', 'base_hp': 200000, 'base_speed': 52, 'contact_damage': 86, 'size_scale': 2.6, 'exp_drop': 1660, 'merit_drop': 305},
+  {'code': 'taishang_laojun', 'name': '太上老君', 'sprite_key': 'taishang_laojun', 'ai_tier': 'boss', 'base_hp': 230000, 'base_speed': 50, 'contact_damage': 95, 'size_scale': 2.6, 'exp_drop': 1900, 'merit_drop': 350},
+  {'code': 'rulai', 'name': '如来佛祖', 'sprite_key': 'rulai', 'ai_tier': 'boss', 'base_hp': 240000, 'base_speed': 50, 'contact_damage': 96, 'size_scale': 2.8, 'exp_drop': 2000, 'merit_drop': 360},
 ];
 
 /// 五行天赋分支种子（4 角色 × 5 系 × 3 分支 = 60 行）：分支树制——每系
@@ -429,44 +443,61 @@ const List<Map<String, dynamic>> kJourneyUpgradeCardSeed =
 /// 三选一「习得」卡填入；每级效果/上限为运营配置，此处仅兜底。
 const List<Map<String, dynamic>> kJourneySlotDefSeed =
     <Map<String, dynamic>>[
-  {'code': 'radius', 'name': '臂展', 'kind': 'attribute', 'effect_per_level': '武器臂长 +14', 'max_level': 9},
-  {'code': 'speed', 'name': '转速', 'kind': 'attribute', 'effect_per_level': '环绕转速 +10%', 'max_level': 9},
-  {'code': 'damage', 'name': '伤害', 'kind': 'attribute', 'effect_per_level': '武器伤害 +20%', 'max_level': 9},
-  {'code': 'knockback', 'name': '击退', 'kind': 'effect', 'effect_per_level': '击退 +16', 'max_level': 9},
-  {'code': 'lifesteal', 'name': '汲取', 'kind': 'effect', 'effect_per_level': '命中回血 3%', 'max_level': 9},
-  {'code': 'pierce', 'name': '穿刺', 'kind': 'effect', 'effect_per_level': '无视护甲 10%', 'max_level': 9},
-  {'code': 'magnet', 'name': '磁吸', 'kind': 'effect', 'effect_per_level': '拾取范围 +40', 'max_level': 9},
-  {'code': 'burn', 'name': '灼烧', 'kind': 'effect', 'effect_per_level': '点燃 8/秒·2秒', 'max_level': 9},
+  {'code': 'radius', 'name': '臂展', 'kind': 'attribute', 'base_value': 14, 'effect_per_level': '武器臂长 +14', 'max_level': 9, 'value_per_level': 14},
+  {'code': 'speed', 'name': '转速', 'kind': 'attribute', 'base_value': 0.1, 'effect_per_level': '环绕转速 +10%', 'max_level': 9, 'value_per_level': 0.1},
+  {'code': 'damage', 'name': '伤害', 'kind': 'attribute', 'base_value': 0.2, 'effect_per_level': '武器伤害 +20%', 'max_level': 9, 'value_per_level': 0.2},
+  {'code': 'knockback', 'name': '击退', 'kind': 'effect', 'base_value': 10, 'effect_per_level': '击退 +6', 'max_level': 9, 'value_per_level': 4},
+  {'code': 'lifesteal', 'name': '汲取', 'kind': 'effect', 'base_value': 0.03, 'effect_per_level': '命中回血 3%', 'max_level': 9, 'value_per_level': 0.015},
+  {'code': 'pierce', 'name': '穿刺', 'kind': 'effect', 'base_value': 0.1, 'effect_per_level': '无视护甲 10%', 'max_level': 9, 'value_per_level': 0.025},
+  {'code': 'magnet', 'name': '磁吸', 'kind': 'effect', 'base_value': 40, 'effect_per_level': '拾取范围 +40', 'max_level': 9, 'value_per_level': 40},
+  {'code': 'burn', 'name': '灼烧', 'kind': 'effect', 'base_value': 20, 'effect_per_level': '点燃 20/秒', 'max_level': 9, 'value_per_level': 20},
   // 分身上限 5（总扇叶 = 本尊 1 + 分身 5 = 6，引擎钳 ≤6；与远端 max_level=5 对齐）
-  {'code': 'clone', 'name': '分身', 'kind': 'attribute', 'effect_per_level': '+1 尊武器分身', 'max_level': 5},
+  {'code': 'clone', 'name': '分身', 'kind': 'attribute', 'base_value': 1, 'effect_per_level': '+1 尊武器分身', 'max_level': 5},
   // 暴击体系补全（暴击/暴伤/护甲局内成长路径；暴击率钳 60%、暴伤钳 200%）
-  {'code': 'crit_rate', 'name': '暴击', 'kind': 'attribute', 'effect_per_level': '暴击率 +2.5%', 'max_level': 9},
-  {'code': 'crit_damage', 'name': '暴伤', 'kind': 'attribute', 'effect_per_level': '暴击伤害 +6%', 'max_level': 9},
-  {'code': 'armor', 'name': '护甲', 'kind': 'attribute', 'effect_per_level': '护甲 +3', 'max_level': 9},
+  {'code': 'crit_rate', 'name': '暴击', 'kind': 'attribute', 'base_value': 0.05, 'effect_per_level': '暴击率 +5%', 'max_level': 9},
+  {'code': 'crit_damage', 'name': '暴伤', 'kind': 'attribute', 'base_value': 0.06, 'effect_per_level': '暴击伤害 +6%', 'max_level': 9, 'value_per_level': 0.06},
+  {'code': 'armor', 'name': '护甲', 'kind': 'attribute', 'base_value': 5, 'effect_per_level': '护甲 +5', 'max_level': 9, 'value_per_level': 5},
   // 新维度槽（扩展角色玩法）：抽取权重只在四类之间配置，类内均匀随机。
-  {'code': 'vitality', 'name': '生机', 'kind': 'attribute', 'effect_per_level': '生命上限 +5%', 'max_level': 9, 'value_per_level': 0.05},
-  {'code': 'cloud', 'name': '腾云', 'kind': 'attribute', 'effect_per_level': '移动速度 +5%', 'max_level': 9, 'value_per_level': 0.05},
-  {'code': 'ward', 'name': '金刚', 'kind': 'attribute', 'effect_per_level': '受击减伤 +4%', 'max_level': 9, 'value_per_level': 0.04},
-  {'code': 'recovery', 'name': '回元', 'kind': 'effect', 'effect_per_level': '每 4 秒按缺失生命 5% 回复', 'max_level': 9, 'value_per_level': 0.05, 'period_sec': 4},
-  {'code': 'shield', 'name': '护体', 'kind': 'effect', 'effect_per_level': '每 4 秒获护盾 20 点', 'max_level': 9, 'value_per_level': 20, 'period_sec': 4},
-  {'code': 'slow', 'name': '缚灵', 'kind': 'effect', 'effect_per_level': '臂展内妖物减速 6%', 'max_level': 9, 'value_per_level': 0.06},
+  {'code': 'vitality', 'name': '生机', 'kind': 'attribute', 'base_value': 0.05, 'effect_per_level': '生命上限 +5%', 'max_level': 9, 'value_per_level': 0.05},
+  {'code': 'cloud', 'name': '腾云', 'kind': 'attribute', 'base_value': 0.05, 'effect_per_level': '移动速度 +5%', 'max_level': 9, 'value_per_level': 0.05},
+  {'code': 'ward', 'name': '金刚', 'kind': 'attribute', 'base_value': 0.04, 'effect_per_level': '受击减伤 +4%', 'max_level': 9, 'value_per_level': 0.04},
+  {'code': 'recovery', 'name': '回元', 'kind': 'effect', 'base_value': 0.05, 'effect_per_level': '每 4 秒按缺失生命 5% 回复', 'max_level': 9, 'value_per_level': 0.05, 'period_sec': 4},
+  {'code': 'shield', 'name': '护体', 'kind': 'effect', 'base_value': 10, 'effect_per_level': '每 4 秒获额外护盾', 'max_level': 9, 'value_per_level': 10, 'period_sec': 4},
+  {'code': 'slow', 'name': '缚灵', 'kind': 'effect', 'base_value': 0.06, 'effect_per_level': '臂展内妖物减速 6%', 'max_level': 9, 'value_per_level': 0.06},
   // 金钟罩：盾抵反震的基础倍率，按等级×每级增量叠加照妖镜额外倍率
-  {'code': 'reflect', 'name': '金钟罩', 'kind': 'attribute', 'effect_per_level': '盾抵反震倍率 +15%', 'max_level': 9, 'value_per_level': 0.15},
+  {'code': 'reflect', 'name': '金钟罩', 'kind': 'attribute', 'base_value': 0.15, 'effect_per_level': '盾抵反震倍率 +15%', 'max_level': 9, 'value_per_level': 0.15},
   // 处决：任意伤害后残血斩杀；普通怪血线 1%+每级增量，妖王按绝对血线双钳
-  {'code': 'execute', 'name': '处决', 'kind': 'attribute', 'effect_per_level': '血量低于斩杀线触发处决', 'max_level': 9, 'value_per_level': 0.0175},
+  {'code': 'execute', 'name': '处决', 'kind': 'attribute', 'base_value': 0.02, 'effect_per_level': '血量低于斩杀线触发处决', 'max_level': 9, 'value_per_level': 0.0175},
   // 低血增益：每缺失 10% 血量升 1 档，到 10% 血量阈值封顶
-  {'code': 'bloodlust', 'name': '嗜血', 'kind': 'attribute', 'effect_per_level': '低血攻速 +6%/档', 'max_level': 9, 'value_per_level': 0.06},
-  {'code': 'desperation', 'name': '背水一战', 'kind': 'attribute', 'effect_per_level': '低血增伤 +3.3%/档', 'max_level': 9, 'value_per_level': 0.0333333333},
+  {'code': 'bloodlust', 'name': '嗜血', 'kind': 'attribute', 'base_value': 0.06, 'effect_per_level': '低血攻速 +6%/档', 'max_level': 9, 'value_per_level': 0.06},
+  {'code': 'desperation', 'name': '背水一战', 'kind': 'attribute', 'base_value': 0.0333, 'effect_per_level': '低血增伤 +3.3%/档', 'max_level': 9, 'value_per_level': 0.0333333333},
   // 超音速：静态移速每超出基准 30 px/s 计一档，按等级增伤，自身不加移速
-  {'code': 'supersonic', 'name': '超音速', 'kind': 'attribute', 'effect_per_level': '高移速获得增伤', 'max_level': 9, 'value_per_level': 0.0333333333},
+  {'code': 'supersonic', 'name': '超音速', 'kind': 'attribute', 'base_value': 0.033, 'effect_per_level': '高移速获得增伤', 'max_level': 9, 'value_per_level': 0.0333333333},
   // 重击：按等级降低环绕转速换单次命中增伤，降速量钳到乘区下限
-  {'code': 'heavy_strike', 'name': '重击', 'kind': 'attribute', 'effect_per_level': '转速−5%/级·增伤+10%/级', 'max_level': 9, 'value_per_level': 0.10},
+  {'code': 'heavy_strike', 'name': '重击', 'kind': 'attribute', 'base_value': 0.1, 'effect_per_level': '转速−5%/级·增伤+10%/级', 'max_level': 9, 'value_per_level': 0.10},
   // 负重：按等级降低移速乘区换单次命中增伤，降速量钳到乘区下限，与超音速互斥
-  {'code': 'burden', 'name': '负重', 'kind': 'attribute', 'effect_per_level': '移速−5%/级·增伤+10%/级', 'max_level': 9, 'value_per_level': 0.10},
+  {'code': 'burden', 'name': '负重', 'kind': 'attribute', 'base_value': 0.1, 'effect_per_level': '移速−5%/级·增伤+10%/级', 'max_level': 9, 'value_per_level': 0.10},
   // 命中特效：乾坤加盾（1~9 级 20~100 点）、淬毒（1~9 级 5%~30%/秒·5 秒）
-  {'code': 'qiankun', 'name': '乾坤', 'kind': 'effect', 'effect_per_level': '命中获护盾 20~100', 'max_level': 9, 'value_per_level': 10},
-  {'code': 'poison', 'name': '淬毒', 'kind': 'effect', 'effect_per_level': '命中中毒 5%~30%/秒·5秒', 'max_level': 9, 'value_per_level': 0.03125},
+  {'code': 'qiankun', 'name': '乾坤', 'kind': 'effect', 'base_value': 20, 'effect_per_level': '命中获护盾 20~100', 'max_level': 9, 'value_per_level': 10},
+  {'code': 'poison', 'name': '淬毒', 'kind': 'effect', 'base_value': 0.05, 'effect_per_level': '命中中毒 5%~30%/秒·5秒', 'max_level': 9, 'value_per_level': 0.03125},
 ];
+
+/// 试炼幻影阵容：神佛/道祖等正派仙尊不进常规妖王池，只作为试炼幻影关卡
+/// 的对手与备选新角色候选。此处集中登记，供无尽妖潮排除、图鉴档位标注、
+/// 关卡编排共用；与 journey_monsters 的 code 同键空间。
+const Set<String> kJourneyPhantomBossCodes = <String>{
+  'zhenyuanzi',
+  'erlang_shen',
+  'tieshan_gongzhu',
+  'rulai',
+  'pansi_dawang',
+  'bai_xiang_jing',
+  'qing_shi_jing',
+  'guanyin',
+  'nezha',
+  'diyu_guwang',
+  'taishang_laojun',
+};
 
 /// 维度槽解锁规则内置种子（镜像 journey_unlock_entries 的 slot 门控）。
 /// 配置表未加载/失败时兜底，避免门控槽在离线或配置异常时开局入池；
@@ -490,10 +521,8 @@ const List<Map<String, dynamic>> kJourneyUnlockEntrySeed =
   {'code': 'slot:shield', 'target_kind': 'slot', 'target_code': 'shield', 'condition_type': 'merit_earned', 'condition_value': '5000', 'merit_cost': 3000, 'remark': '护体·累计功德5000'},
   {'code': 'slot:recovery', 'target_kind': 'slot', 'target_code': 'recovery', 'condition_type': 'achievement', 'condition_value': 'journey_revive_first', 'merit_cost': 3000, 'remark': '回元·还魂初试'},
   {'code': 'slot:slow', 'target_kind': 'slot', 'target_code': 'slow', 'condition_type': 'boss_killed', 'condition_value': 'huangmei_dawang', 'merit_cost': 3000, 'remark': '缚灵·伏诛黄眉大王'},
-  {'code': 'slot:burn', 'target_kind': 'slot', 'target_code': 'burn', 'condition_type': 'achievement', 'condition_value': 'journey_first_clear_7', 'merit_cost': 2500, 'remark': '灼烧·出城逢虎'},
   {'code': 'slot:cloud', 'target_kind': 'slot', 'target_code': 'cloud', 'condition_type': 'none', 'merit_cost': 2000, 'remark': '腾云·纯功德直购'},
   {'code': 'slot:magnet', 'target_kind': 'slot', 'target_code': 'magnet', 'condition_type': 'none', 'merit_cost': 1500, 'remark': '磁吸·纯功德直购'},
-  {'code': 'slot:knockback', 'target_kind': 'slot', 'target_code': 'knockback', 'condition_type': 'level_cleared', 'condition_value': '7', 'merit_cost': 1500, 'remark': '击退·通关第7难'},
 ];
 
 // ---- 局外玩法种子（M3；镜像 SQL 种子 feature_journey_m3_20261105）----
@@ -679,6 +708,24 @@ const List<Map<String, dynamic>> kJourneyDailyMapSeed = <Map<String, dynamic>>[
   {'code': 'huangfengling', 'name': '黄风岭', 'theme_color': '#D4A73F', 'milestone_li': 1600, 'description': '黄沙漫岭，妖风裹挟而行', 'sort': 3},
   {'code': 'liushahe', 'name': '流沙河', 'theme_color': '#5B9BD5', 'milestone_li': 2000, 'description': '八百里流沙，鹅毛难浮', 'sort': 4},
   {'code': 'huoyanshan', 'name': '火焰山', 'theme_color': '#D4593F', 'milestone_li': 2600, 'description': '八百里火焰，寸草不生', 'sort': 5},
+];
+
+/// 试炼幻影场次兜底种子（journey_phantom_stages）：一神佛一场，tier=1..11
+/// 决定每日解锁顺序；难度/自选数量/护卫重召/强度/奖励逐场递增。
+/// 与 kJourneyPhantomBossCodes 同 code 键空间（journey_monsters）。
+const List<Map<String, dynamic>> kJourneyPhantomStageSeed =
+    <Map<String, dynamic>>[
+  {'code': 'phantom_guanyin', 'name': '观音幻影', 'description': '南海潮音，净瓶甘露', 'tier': 1, 'phantom_code': 'guanyin', 'enabled': true, 'monster_pool': '', 'guard_count': 8, 'guard_elite_count': 0, 'guard_recall_count': 1, 'guard_recall_size': 6, 'guard_recall_cd_sec': 2, 'attr_boost_pct': 0.40, 'slot_pick_count': 3, 'weapon_pick_count': 2, 'difficulty': 20, 'buff_mult': 1.0, 'reward_merit': 2000, 'reward_talent': 1, 'achievement_code': '', 'duration_target_sec': 600, 'sort_order': 1},
+  {'code': 'phantom_nezha', 'name': '哪吒幻影', 'description': '莲花化身，三头六臂', 'tier': 2, 'phantom_code': 'nezha', 'enabled': true, 'monster_pool': '', 'guard_count': 10, 'guard_elite_count': 1, 'guard_recall_count': 1, 'guard_recall_size': 8, 'guard_recall_cd_sec': 2, 'attr_boost_pct': 0.48, 'slot_pick_count': 3, 'weapon_pick_count': 2, 'difficulty': 25, 'buff_mult': 1.1, 'reward_merit': 2400, 'reward_talent': 1, 'achievement_code': '', 'duration_target_sec': 600, 'sort_order': 2},
+  {'code': 'phantom_erlang', 'name': '二郎幻影', 'description': '天眼照妖，梅山七圣', 'tier': 3, 'phantom_code': 'erlang_shen', 'enabled': true, 'monster_pool': '', 'guard_count': 12, 'guard_elite_count': 1, 'guard_recall_count': 2, 'guard_recall_size': 8, 'guard_recall_cd_sec': 2, 'attr_boost_pct': 0.56, 'slot_pick_count': 4, 'weapon_pick_count': 2, 'difficulty': 30, 'buff_mult': 1.2, 'reward_merit': 2800, 'reward_talent': 1, 'achievement_code': '', 'duration_target_sec': 600, 'sort_order': 3},
+  {'code': 'phantom_tieshan', 'name': '铁扇幻影', 'description': '芭蕉扇起，八百里熄火', 'tier': 4, 'phantom_code': 'tieshan_gongzhu', 'enabled': true, 'monster_pool': '', 'guard_count': 12, 'guard_elite_count': 1, 'guard_recall_count': 2, 'guard_recall_size': 10, 'guard_recall_cd_sec': 2, 'attr_boost_pct': 0.64, 'slot_pick_count': 4, 'weapon_pick_count': 3, 'difficulty': 35, 'buff_mult': 1.3, 'reward_merit': 3200, 'reward_talent': 1, 'achievement_code': '', 'duration_target_sec': 600, 'sort_order': 4},
+  {'code': 'phantom_zhenyuanzi', 'name': '镇元幻影', 'description': '五庄观主，袖里乾坤', 'tier': 5, 'phantom_code': 'zhenyuanzi', 'enabled': true, 'monster_pool': '', 'guard_count': 14, 'guard_elite_count': 2, 'guard_recall_count': 2, 'guard_recall_size': 10, 'guard_recall_cd_sec': 2, 'attr_boost_pct': 0.72, 'slot_pick_count': 4, 'weapon_pick_count': 3, 'difficulty': 40, 'buff_mult': 1.4, 'reward_merit': 3600, 'reward_talent': 1, 'achievement_code': '', 'duration_target_sec': 600, 'sort_order': 5},
+  {'code': 'phantom_pansi', 'name': '盘丝幻影', 'description': '盘丝洞主，情丝千缕', 'tier': 6, 'phantom_code': 'pansi_dawang', 'enabled': true, 'monster_pool': '', 'guard_count': 14, 'guard_elite_count': 2, 'guard_recall_count': 2, 'guard_recall_size': 12, 'guard_recall_cd_sec': 2, 'attr_boost_pct': 0.80, 'slot_pick_count': 5, 'weapon_pick_count': 3, 'difficulty': 45, 'buff_mult': 1.5, 'reward_merit': 4000, 'reward_talent': 1, 'achievement_code': '', 'duration_target_sec': 600, 'sort_order': 6},
+  {'code': 'phantom_qingshi', 'name': '青狮幻影', 'description': '狮驼岭主，一口吞天', 'tier': 7, 'phantom_code': 'qing_shi_jing', 'enabled': true, 'monster_pool': '', 'guard_count': 16, 'guard_elite_count': 2, 'guard_recall_count': 3, 'guard_recall_size': 12, 'guard_recall_cd_sec': 2, 'attr_boost_pct': 0.88, 'slot_pick_count': 5, 'weapon_pick_count': 3, 'difficulty': 50, 'buff_mult': 1.6, 'reward_merit': 4400, 'reward_talent': 1, 'achievement_code': '', 'duration_target_sec': 600, 'sort_order': 7},
+  {'code': 'phantom_baixiang', 'name': '白象幻影', 'description': '狮驼岭主，象鼻绞山', 'tier': 8, 'phantom_code': 'bai_xiang_jing', 'enabled': true, 'monster_pool': '', 'guard_count': 16, 'guard_elite_count': 2, 'guard_recall_count': 3, 'guard_recall_size': 12, 'guard_recall_cd_sec': 2, 'attr_boost_pct': 0.96, 'slot_pick_count': 5, 'weapon_pick_count': 4, 'difficulty': 55, 'buff_mult': 1.7, 'reward_merit': 4800, 'reward_talent': 1, 'achievement_code': '', 'duration_target_sec': 600, 'sort_order': 8},
+  {'code': 'phantom_diyu', 'name': '地府幻影', 'description': '幽冥教主，生死簿上', 'tier': 9, 'phantom_code': 'diyu_guwang', 'enabled': true, 'monster_pool': '', 'guard_count': 18, 'guard_elite_count': 3, 'guard_recall_count': 3, 'guard_recall_size': 14, 'guard_recall_cd_sec': 2, 'attr_boost_pct': 1.04, 'slot_pick_count': 6, 'weapon_pick_count': 4, 'difficulty': 60, 'buff_mult': 1.8, 'reward_merit': 5200, 'reward_talent': 1, 'achievement_code': '', 'duration_target_sec': 600, 'sort_order': 9},
+  {'code': 'phantom_laojun', 'name': '老君幻影', 'description': '兜率宫主，金刚琢下', 'tier': 10, 'phantom_code': 'taishang_laojun', 'enabled': true, 'monster_pool': '', 'guard_count': 18, 'guard_elite_count': 3, 'guard_recall_count': 3, 'guard_recall_size': 14, 'guard_recall_cd_sec': 2, 'attr_boost_pct': 1.12, 'slot_pick_count': 6, 'weapon_pick_count': 4, 'difficulty': 65, 'buff_mult': 1.9, 'reward_merit': 5600, 'reward_talent': 1, 'achievement_code': '', 'duration_target_sec': 600, 'sort_order': 10},
+  {'code': 'phantom_rulai', 'name': '如来幻影', 'description': '灵山之主，五指山下', 'tier': 11, 'phantom_code': 'rulai', 'enabled': true, 'monster_pool': '', 'guard_count': 20, 'guard_elite_count': 3, 'guard_recall_count': 4, 'guard_recall_size': 16, 'guard_recall_cd_sec': 2, 'attr_boost_pct': 1.20, 'slot_pick_count': 6, 'weapon_pick_count': 5, 'difficulty': 70, 'buff_mult': 2.0, 'reward_merit': 6000, 'reward_talent': 2, 'achievement_code': '', 'duration_target_sec': 600, 'sort_order': 11},
 ];
 
 /// 维度槽互斥组兜底种子（journey_slot_exclusive_groups）：配置表未就绪时

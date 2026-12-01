@@ -166,6 +166,9 @@ class JourneyProgressSync {
     'last_daily_date',
     'total_merit_earned',
     'unlocked_entries',
+    'phantom_cycle',
+    'phantom_tier_cleared',
+    'phantom_last_clear_date',
   ];
 
   static Future<void> upsertProgressRow(
@@ -291,6 +294,59 @@ class JourneyProgressSync {
     } catch (e) {
       if (kDebugMode) debugPrint('journey 成就判定异常: $e');
       return const <String>[];
+    }
+  }
+
+  /// 按成就 code 直接解锁（幻影通关等由场次配置指定的成就）。
+  /// 与 [evaluateAchievements] 的条件型判定并列：先按 game_id+code 取成就 id，
+  /// 再查本用户是否已有解锁行，未解锁才 best-effort 写 user_game_achievements。
+  /// 未登录/未配置/成就未配置/请求失败均静默返回 false，不阻断发奖。
+  static Future<bool> unlockAchievementByCode({
+    required String gameId,
+    required String userId,
+    required String code,
+  }) async {
+    if (gameId.isEmpty || userId.isEmpty || code.isEmpty) return false;
+    try {
+      final defs = await ApiClient.get(
+        'game_achievements',
+        filters: <String, String>{
+          'game_id': 'eq.$gameId',
+          'code': 'eq.$code',
+          'enabled': 'eq.true',
+        },
+        select: 'id',
+        limit: 1,
+        note: 'journey:phantom_achievement_def',
+      );
+      if (!defs.isSuccess) return false;
+      final rows = defs.data ?? const <Map<String, dynamic>>[];
+      final id = rows.isEmpty ? '' : (rows.first['id'] as String? ?? '');
+      if (id.isEmpty) return false;
+      final existing = await ApiClient.get(
+        'user_game_achievements',
+        filters: <String, String>{
+          'user_id': 'eq.$userId',
+          'achievement_id': 'eq.$id',
+        },
+        select: 'id',
+        limit: 1,
+        note: 'journey:phantom_achievement_check',
+      );
+      if (existing.isSuccess &&
+          (existing.data ?? const <dynamic>[]).isNotEmpty) {
+        return false;
+      }
+      final posted = await ApiClient.post(
+        'user_game_achievements',
+        <String, dynamic>{'user_id': userId, 'achievement_id': id},
+        returnRepresentation: false,
+        note: 'journey:phantom_achievement_unlock',
+      );
+      return posted.isSuccess;
+    } catch (e) {
+      if (kDebugMode) debugPrint('journey 幻影成就解锁异常: $e');
+      return false;
     }
   }
 

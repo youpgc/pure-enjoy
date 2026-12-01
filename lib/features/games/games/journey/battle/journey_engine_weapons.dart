@@ -379,7 +379,7 @@ mixin JourneyWeaponMixin on FlameGame implements JourneyWeaponHost {
       );
       m.ignite(
         source: 'weapon_poison',
-        burnDps: game.damageBaseValue * base * game.passiveAmpFactor,
+        burnDps: game.damageBaseValue * base * game.extraAmpFactor,
         seconds: game.battleNum('weapon', 'poison_sec', kJourneyPoisonSeconds),
         trueDamage: true,
       );

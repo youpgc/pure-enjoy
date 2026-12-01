@@ -66,12 +66,15 @@ class _JourneyMonsterCompendiumScreenState
   Widget _buildMonsterCard(JourneyMonsterModel m) {
     final kills = killStats[m.code] ?? 0;
     final unlocked = kills > 0;
-    final isBoss = m.aiTier == 'boss';
-    final tierLabel = switch (m.aiTier) {
-      'boss' => '妖王',
-      'elite' => '精英',
-      _ => '普通',
-    };
+    final isPhantom = kJourneyPhantomBossCodes.contains(m.code);
+    final isBoss = m.aiTier == 'boss' && !isPhantom;
+    final tierLabel = isPhantom
+        ? '试炼幻影'
+        : switch (m.aiTier) {
+          'boss' => '妖王',
+          'elite' => '精英',
+          _ => '普通',
+        };
     return JourneyCard(
       qualityColor: isBoss ? JourneyTheme.gold : JourneyTheme.panelStroke,
       child: Row(

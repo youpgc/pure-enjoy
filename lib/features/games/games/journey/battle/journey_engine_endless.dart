@@ -14,21 +14,10 @@ part of 'journey_flame_game.dart';
 /// - 除尽推进不变：本波怪全灭且妖王配额耗尽才进下一波；末波（99）
 ///   清空→「妖潮无尽·功成」可结算。
 
-/// 彩蛋妖王只用于关卡/图鉴编排，不进常规无尽妖潮随机池。
-/// 关卡或波次显式配置 boss_code 指定它们时仍按配置降临，不受此表限制。
-const Set<String> kJourneyEndlessEggBossCodes = <String>{
-  'zhenyuanzi',
-  'erlang_shen',
-  'tieshan_gongzhu',
-  'rulai',
-  'pansi_dawang',
-  'bai_xiang_jing',
-  'qing_shi_jing',
-  'guanyin',
-  'nezha',
-  'diyu_guwang',
-  'taishang_laojun',
-};
+/// 试炼幻影（神佛/道祖）不进常规无尽妖潮随机池，名单见
+/// [kJourneyPhantomBossCodes]。关卡或波次显式配置 boss_code 指定时
+/// 仍按配置降临，不受此表限制。
+const Set<String> kJourneyEndlessEggBossCodes = kJourneyPhantomBossCodes;
 
 void journeyEndlessTick(JourneyFlameGame game, double dt) {
   final hud = game.controller.hud;

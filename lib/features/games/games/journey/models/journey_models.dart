@@ -55,6 +55,13 @@ class JourneyLevelModel {
   /// 车迟国三关借此各挂虎力/鹿力/羊力，实现原著三场斗法。
   final String? bossCode;
 
+  /// 试炼幻影场次 code（journey_phantom_stages.code）；虚拟关借此回查
+  /// 场次配置（奖励/强度/护卫/gate）。仅 kind='phantom' 时有值。
+  final String? phantomStageCode;
+
+  /// 试炼幻影当前周目（从 1 起）：引擎按此叠加强度，结算按此叠奖励。
+  final int phantomCycle;
+
   final int bossFights;
   final int durationTargetSec;
   final int suggestPower;
@@ -71,6 +78,8 @@ class JourneyLevelModel {
     required this.regionCode,
     this.kind = 'battle',
     this.bossCode,
+    this.phantomStageCode,
+    this.phantomCycle = 1,
     this.bossFights = 1,
     this.durationTargetSec = 600,
     this.suggestPower = 0,
@@ -88,6 +97,8 @@ class JourneyLevelModel {
       regionCode: json['region_code'] as String? ?? '',
       kind: json['level_kind'] as String? ?? 'battle',
       bossCode: json['boss_code'] as String?,
+      phantomStageCode: json['phantom_stage_code'] as String?,
+      phantomCycle: (json['phantom_cycle'] as num?)?.toInt() ?? 1,
       bossFights: (json['boss_fights'] as num?)?.toInt() ?? 1,
       durationTargetSec: (json['duration_target_sec'] as num?)?.toInt() ?? 600,
       suggestPower: (json['suggest_power'] as num?)?.toInt() ?? 0,
@@ -386,6 +397,98 @@ class JourneyDailyMapModel {
   }
 }
 
+/// 试炼幻影场次（journey_phantom_stages 行，一神佛一场，tier=1..11）：
+/// 独立模式的后台可配编排，与 81 难主线无关。进场自选的维度槽/法宝数量、
+/// 属性提升幅度、护卫群与重召规则、强度与奖励均逐场可配。
+class JourneyPhantomStageModel {
+  final String code;
+  final String name;
+  final String description;
+  final int tier;
+  final String phantomCode;
+  final bool enabled;
+
+  /// 护卫怪池（逗号分隔 code；空=引擎全怪池兜底）。
+  final List<String> monsterPool;
+  final int guardCount;
+  final int guardEliteCount;
+
+  /// 护卫全灭后可重召次数上限（0=不重召）、每次数量、间隔秒。
+  final int guardRecallCount;
+  final int guardRecallSize;
+  final double guardRecallCdSec;
+
+  /// 进场属性提升幅度（作用在生命/护甲/攻击/增伤）。
+  final double attrBoostPct;
+
+  /// 进场自选数量：维度槽、法宝各可选几件。
+  final int slotPickCount;
+  final int weaponPickCount;
+
+  /// 难度系数与强度倍率（随周目递增由引擎叠加）。
+  final int difficulty;
+  final double buffMult;
+
+  final int rewardMerit;
+  final int rewardTalent;
+  final String achievementCode;
+  final int durationTargetSec;
+
+  const JourneyPhantomStageModel({
+    required this.code,
+    required this.name,
+    this.description = '',
+    required this.tier,
+    required this.phantomCode,
+    this.enabled = true,
+    this.monsterPool = const <String>[],
+    this.guardCount = 10,
+    this.guardEliteCount = 0,
+    this.guardRecallCount = 0,
+    this.guardRecallSize = 10,
+    this.guardRecallCdSec = 2,
+    this.attrBoostPct = 0,
+    this.slotPickCount = 0,
+    this.weaponPickCount = 0,
+    this.difficulty = 1,
+    this.buffMult = 1,
+    this.rewardMerit = 0,
+    this.rewardTalent = 0,
+    this.achievementCode = '',
+    this.durationTargetSec = 600,
+  });
+
+  factory JourneyPhantomStageModel.fromJson(Map<String, dynamic> json) {
+    return JourneyPhantomStageModel(
+      code: json['code'] as String? ?? '',
+      name: json['name'] as String? ?? '',
+      description: json['description'] as String? ?? '',
+      tier: (json['tier'] as num?)?.toInt() ?? 0,
+      phantomCode: json['phantom_code'] as String? ?? '',
+      enabled: json['enabled'] as bool? ?? true,
+      monsterPool: ((json['monster_pool'] as String?) ?? '')
+          .split(',')
+          .map((s) => s.trim())
+          .where((s) => s.isNotEmpty)
+          .toList(),
+      guardCount: (json['guard_count'] as num?)?.toInt() ?? 10,
+      guardEliteCount: (json['guard_elite_count'] as num?)?.toInt() ?? 0,
+      guardRecallCount: (json['guard_recall_count'] as num?)?.toInt() ?? 0,
+      guardRecallSize: (json['guard_recall_size'] as num?)?.toInt() ?? 10,
+      guardRecallCdSec: (json['guard_recall_cd_sec'] as num?)?.toDouble() ?? 2,
+      attrBoostPct: (json['attr_boost_pct'] as num?)?.toDouble() ?? 0,
+      slotPickCount: (json['slot_pick_count'] as num?)?.toInt() ?? 0,
+      weaponPickCount: (json['weapon_pick_count'] as num?)?.toInt() ?? 0,
+      difficulty: (json['difficulty'] as num?)?.toInt() ?? 1,
+      buffMult: (json['buff_mult'] as num?)?.toDouble() ?? 1,
+      rewardMerit: (json['reward_merit'] as num?)?.toInt() ?? 0,
+      rewardTalent: (json['reward_talent'] as num?)?.toInt() ?? 0,
+      achievementCode: json['achievement_code'] as String? ?? '',
+      durationTargetSec: (json['duration_target_sec'] as num?)?.toInt() ?? 600,
+    );
+  }
+}
+
 /// 无尽妖潮波次（journey_endless_waves 行，上限 99）：后台可配的独立
 /// 波次表——boss_count>0 即妖王波（妖王种类引擎随机），普通怪按 count
 /// 分批刷怪、monster_code 指定普通段/护卫怪种（留空=分阶随机池）；
@@ -536,6 +639,13 @@ class JourneyProgressModel {
   /// 为真源，作为 merit_earned 成就判定口径，不依赖本地流水完整性。
   final int totalMeritEarned;
 
+  /// 试炼幻影进度：当前周目（从 1 起）、当前周目已通过的最高层序（0..11）、
+  /// 最近一次通过的北京日期键（yyyyMMdd）。跨天 gate 与顺序解锁由这三项
+  /// 共同驱动，随进度双写远端 journey_progress，清缓存后可由远端恢复。
+  final int phantomCycle;
+  final int phantomTierCleared;
+  final String phantomLastClearDate;
+
   const JourneyProgressModel({
     this.meritBalance = 0,
     this.farthestLevelNo = 0,
@@ -550,6 +660,9 @@ class JourneyProgressModel {
     this.unlockedAchievements = const <String>{},
     this.lastDailyDate = '',
     this.totalMeritEarned = 0,
+    this.phantomCycle = 1,
+    this.phantomTierCleared = 0,
+    this.phantomLastClearDate = '',
   });
 
   bool characterUnlocked(String code) =>

@@ -6,6 +6,7 @@ import '../models/journey_models.dart';
 import 'journey_config_builder.dart';
 import 'journey_config_scope.dart';
 import 'journey_config_snapshot.dart';
+import 'journey_seed.dart';
 
 // 快照类型与页面分组独立定义；本文件继续导出，消费方导入路径不变。
 export 'journey_config_scope.dart';
@@ -35,6 +36,35 @@ class JourneyConfigService {
   bool _seedReported = false;
 
   JourneyConfigSnapshot? get cached => _memory;
+
+  /// 幻影场次全集：远端快照优先，缺表/空表时回落内置种子。
+  /// 层序上限与「下一层」判定依赖全集，必须与实际可挑战场次同源。
+  List<JourneyPhantomStageModel> get phantomStages {
+    final stages = _memory?.phantomStageList() ?? const <JourneyPhantomStageModel>[];
+    if (stages.isNotEmpty) return stages;
+    // 远端表已成功拉取但过滤后为空 = 后台确实全部禁用，尊重运营配置；
+    // 只有「表未加载/拉取失败」才回落种子，避免禁用后又被种子复活。
+    final loaded = _rows[JourneyConfigTable.phantomStages.tableName];
+    if (loaded != null && loaded.isNotEmpty) return stages;
+    return kJourneyPhantomStageSeed
+        .map(JourneyPhantomStageModel.fromJson)
+        .toList();
+  }
+
+  /// 幻影场次：远端快照优先，远端缺行时回落内置种子。
+  /// 离线或 DDL 未就绪时仍能刷护卫、发奖励、推进层序；引擎与结算共用
+  /// 同一回查口径，避免「场次能打但结算不发奖」的分叉。
+  JourneyPhantomStageModel? phantomStage(String code) {
+    if (code.isEmpty) return null;
+    final stage = _memory?.phantomStageByCode(code);
+    if (stage != null) return stage;
+    final loaded = _rows[JourneyConfigTable.phantomStages.tableName];
+    if (loaded != null && loaded.isNotEmpty) return null;
+    for (final row in kJourneyPhantomStageSeed) {
+      if (row['code'] == code) return JourneyPhantomStageModel.fromJson(row);
+    }
+    return null;
+  }
 
   /// 全量配置（战斗页进关前调用；其余页面请用 [ensure] 按范围加载）。
   Future<JourneyConfigSnapshot> fetch({bool force = false}) =>

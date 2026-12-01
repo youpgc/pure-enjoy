@@ -150,6 +150,7 @@ extension JourneyLifecycle on JourneyFlameGame {
         if (rng.nextDouble() < rate) {
           dart_async.unawaited(
             JourneyProgressService.instance.grantTalentDrop().then((granted) {
+              if (_ended) return;
               if (granted) {
                 spawnFloatText(
                   m.position, '天赋点掉落 +1', const Color(0xFFE8C470));
@@ -181,6 +182,7 @@ extension JourneyLifecycle on JourneyFlameGame {
     }
     dart_async.unawaited(
         JourneyProgressService.instance.grantTalentDrop().then((granted) {
+      if (_ended) return;
       if (granted) {
         _markClearedAvailable('妖王已伏诛 · 天赋点 +1', showSettleHint: false);
       } else {
@@ -284,7 +286,7 @@ extension JourneyLifecycle on JourneyFlameGame {
       final maoCooldown = weaponParam('sanheng_mao', 'cooldown', 300);
       _maoCd = maoCooldown > 0 ? maoCooldown : -1;
       player.hp = player.maxHp * weaponParam('sanheng_mao', 'heal', 0.3);
-      player.invulnTimer = weaponParam('sanheng_mao', 'invuln', 1.5);
+      player.invulnTimer = weaponParam('sanheng_mao', 'invuln', 2);
       controller.hud.hp.value = player.hp;
       spawnFloatText(
         player.position + Vector2(0, -36),
@@ -306,6 +308,12 @@ extension JourneyLifecycle on JourneyFlameGame {
       confirmed = await controller.onRevivePrompt(reviveCost);
     } catch (_) {
       confirmed = false;
+    }
+    // 等待弹窗期间可能因放弃/超时终局，await 返回后必须复检，
+    // 终局后不再改动血量/次数，避免结算后还魂污染已结束的对局。
+    if (_ended) {
+      _revivePending = false;
+      return;
     }
     if (confirmed) {
       doRevive();

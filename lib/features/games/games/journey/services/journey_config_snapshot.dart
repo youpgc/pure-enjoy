@@ -52,6 +52,10 @@ class JourneyConfigSnapshot {
   /// 每日游历地图列表（journey_daily_maps，后台可配）；空=消费侧回落种子。
   final List<JourneyDailyMapModel> dailyMaps;
 
+  /// 试炼幻影场次（journey_phantom_stages，11 场一神佛一场，tier 升序；
+  /// 空=引擎回落内置种子编排）。
+  final List<JourneyPhantomStageModel> phantomStages;
+
   /// 无尽妖潮波次配置（journey_endless_waves，上限 99；空=全部内置公式）。
   final List<JourneyEndlessWaveModel> endlessWaves;
 
@@ -124,6 +128,7 @@ class JourneyConfigSnapshot {
     this.exclusiveSlotGroups = const <JourneySlotExclusiveGroupModel>[],
     this.pickupConfigs = const <JourneyPickupConfigModel>[],
     this.dailyMaps = const <JourneyDailyMapModel>[],
+    this.phantomStages = const <JourneyPhantomStageModel>[],
     this.endlessWaves = const <JourneyEndlessWaveModel>[],
     this.weaponParams = const <String, Map<String, double>>{},
     this.monsterParams = const <String, Map<String, double>>{},
@@ -198,6 +203,25 @@ class JourneyConfigSnapshot {
   /// 每日游历地图列表：组装侧已保证未加载的表回落内置种子，已加载的
   /// 空列表代表后台全部禁用（App 显示「今日暂无游历」）。
   List<JourneyDailyMapModel> dailyMapList() => dailyMaps;
+
+  /// 试炼幻影场次列表（tier 升序）。
+  List<JourneyPhantomStageModel> phantomStageList() => phantomStages;
+
+  /// 按层序取幻影场次（tier 匹配）。
+  JourneyPhantomStageModel? phantomStageOf(int tier) {
+    for (final s in phantomStages) {
+      if (s.tier == tier) return s;
+    }
+    return null;
+  }
+
+  /// 按 code 取幻影场次。
+  JourneyPhantomStageModel? phantomStageByCode(String code) {
+    for (final s in phantomStages) {
+      if (s.code == code) return s;
+    }
+    return null;
+  }
 
   /// 法宝数值参数（weaponCode+参数 code 读取；行缺失回落 fallback）。
   double weaponParam(String weaponCode, String code, double fallback) {

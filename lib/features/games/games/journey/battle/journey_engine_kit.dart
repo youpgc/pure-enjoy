@@ -157,11 +157,10 @@ extension JourneyKit on JourneyFlameGame {
         break;
       }
       case 'shelizi': // 舍利子：伤害（params.damage）
-        // 命中轨经 damageAmpTotal 已含此增量；另记一份供绕开命中链的
-        // 对怪伤害乘算，使舍利子增伤对所有伤害通用且不重复计入。
-        final amp = weaponParam('shelizi', 'damage', 0.15);
-        damageAmp += amp;
-        passiveDamageAmp += amp;
+        // 记为额外增伤：对所有伤害通道通用（含绕开命中链的毒/灼烧/领域/
+        // 反震/荆棘）。武器伤害经 hitDamageBase 的 (1+额外增伤) 吃到，
+        // 衍生伤害经 extraAmpFactor 吃到，两处同源不重复。
+        extraAmp += weaponParam('shelizi', 'damage', 0.15);
         break;
       case 'jinlan_kasha': // 锦襕袈裟：护体护甲（params.armor）
         player.armor += weaponParam('jinlan_kasha', 'armor', 5);
@@ -247,8 +246,8 @@ extension JourneyKit on JourneyFlameGame {
       case 'honghaier': // 三昧真火：武器伤害加成（烈焰增伤，加法合流）
         damageAmp += character.auraNum('damage_amp', 0.08);
         break;
-      case 'tieshan': // 罡风偃月：移速加成（控场走位）
-        moveSpeedAmp *= 1 + character.auraNum('move_amp', 0.08);
+      case 'tieshan': // 罡风偃月：芭蕉扇罡风增伤（加法合流进武器增伤轨）
+        damageAmp += character.auraNum('damage_amp', 0.12);
         break;
       case 'laojun': // 兜率炉火：基础暴击率 + 暴击伤害加成（炉火淬炼）
         // 基础暴击率为暴伤光环的收益前提，与天赋暴击率增量叠合后在

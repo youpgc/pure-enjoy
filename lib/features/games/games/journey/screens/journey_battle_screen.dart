@@ -34,9 +34,21 @@ part 'journey_battle_callbacks.dart';
 ///
 /// 平铺大地图全向自由探索；摇杆全屏左下区（动态浮现），环绕法宝自动收割。
 class JourneyBattleScreen extends StatefulWidget {
-  const JourneyBattleScreen({super.key, required this.level});
+  const JourneyBattleScreen({
+    super.key,
+    required this.level,
+    this.phantomPresetSlots = const <String>[],
+    this.phantomPresetPassives = const <String>[],
+    this.phantomPresetEffects = const <String>[],
+  });
 
   final JourneyLevelModel level;
+
+  /// 试炼幻影进场自选预置（维度槽/被动法宝/特效法宝 code）：
+  /// 仅 kind='phantom' 有值，由进场自选页按场次配额选出，随 loadout 注入。
+  final List<String> phantomPresetSlots;
+  final List<String> phantomPresetPassives;
+  final List<String> phantomPresetEffects;
 
   @override
   State<JourneyBattleScreen> createState() => _JourneyBattleScreenState();
@@ -76,6 +88,10 @@ class _JourneyBattleScreenState extends State<JourneyBattleScreen>
   JourneyRunResult? _lastResult;
   int _lastGranted = 0;
   bool _lastFirstClear = false;
+  /// 试炼幻影通关额外奖励（功德/天赋点），随结算浮层一并展示。
+  int _lastPhantomMerit = 0;
+  int _lastPhantomTalent = 0;
+  String _lastPhantomAchievement = '';
 
   /// part 扩展共用的重建入口：扩展方法不属 State 实例成员，不能直接调 setState。
   void _rebuild(VoidCallback fn) => setState(fn);
@@ -253,9 +269,11 @@ class _JourneyBattleScreenState extends State<JourneyBattleScreen>
     );
     game.markAbandoned();
     // 成绩看板与击杀图鉴与常规失败结算同源，终局无论胜败都上报。
+    // 主动放弃按 aborted 上报，与其他游戏的中断口径统一，不混入 failed。
     JourneyScoreReporter.report(
       result: result,
       cleared: false,
+      statusOverride: 'aborted',
       levelId: level.id,
       snapshot: JourneyConfigService.instance.cached,
       runDetail: runDetail,

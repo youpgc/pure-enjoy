@@ -102,6 +102,7 @@ bool _nearbySpawnFull(JourneyFlameGame game) {
 /// 虚拟关模式判定（kind 约定见 JourneyLevelModel；level_no=0 不落主线）。
 bool _isEndless(JourneyFlameGame game) => game.level.kind == 'endless';
 bool _isDaily(JourneyFlameGame game) => game.level.kind == 'daily';
+bool _isPhantom(JourneyFlameGame game) => game.level.kind == 'phantom';
 
 /// 刷怪上限门控：三模式统一按全场存活数停刷。关卡上限随地图面积放大，
 /// 全图均匀铺怪，玩家附近不再因局部计数满而停刷（局部满只改落点）。

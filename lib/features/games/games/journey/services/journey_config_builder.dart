@@ -54,6 +54,8 @@ JourneyLevelModel _levelFromRow(
     'first_clear_merit': attr['first_clear_merit'],
     'duration_target_sec': attr['duration_target_sec'],
     'difficulty': row['difficulty'],
+    'phantom_stage_code': attr['phantom_stage_code'],
+    'phantom_cycle': attr['phantom_cycle'],
   });
 }
 
@@ -436,6 +438,12 @@ Map<String, List<JourneyLevelBossFightModel>> _levelBossFights(_RowsView view) {
         () => kJourneyDailyMapSeed.map(JourneyDailyMapModel.fromJson).toList(),
         JourneyDailyMapModel.fromJson,
       ),
+      phantomStages: view.models(
+        JourneyConfigTable.phantomStages,
+        () =>
+            kJourneyPhantomStageSeed.map(JourneyPhantomStageModel.fromJson).toList(),
+        JourneyPhantomStageModel.fromJson,
+      ),
       endlessWaves: view
           .of(JourneyConfigTable.endlessWaves)
           .map(JourneyEndlessWaveModel.fromJson)
@@ -489,6 +497,8 @@ JourneyConfigSnapshot buildJourneySeedSnapshot() {
     upgradeCards:
         kJourneyUpgradeCardSeed.map(JourneyUpgradeCardModel.fromJson).toList(),
     dailyMaps: kJourneyDailyMapSeed.map(JourneyDailyMapModel.fromJson).toList(),
+    phantomStages:
+        kJourneyPhantomStageSeed.map(JourneyPhantomStageModel.fromJson).toList(),
     fromSeed: true,
   );
 }

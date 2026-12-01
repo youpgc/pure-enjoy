@@ -76,19 +76,63 @@ extension _JourneyBattleCallbacks on _JourneyBattleScreenState {
       kills: kills,
       meritGained: result.meritTotal,
     );
-    final (granted, earnedPoint) = await JourneyBusy.run(
+    final (granted, earnedPoint, phantomMerit, phantomTalent, phantomAchievement) =
+        await JourneyBusy.run(
       context,
-      () => JourneyProgressService.instance.settleRun(
-        merit: result.meritTotal,
-        kills: kills,
-        levelNo: widget.level.levelNo,
-        durationMs: durationSec * 1000,
-        cleared: cleared,
-        kind: widget.level.levelNo > 0 ? 'mainline' : widget.level.kind,
-        // 西行记录标题统一带关号（与结算浮层同源）
-        levelTitle: result.levelTitle,
-        runDetail: runDetail,
-      ),
+      () async {
+        final settled = await JourneyProgressService.instance.settleRun(
+          merit: result.meritTotal,
+          kills: kills,
+          levelNo: widget.level.levelNo,
+          durationMs: durationSec * 1000,
+          cleared: cleared,
+          kind: widget.level.levelNo > 0 ? 'mainline' : widget.level.kind,
+          // 西行记录标题统一带关号（与结算浮层同源）
+          levelTitle: result.levelTitle,
+          runDetail: runDetail,
+        );
+        // 试炼幻影通关：常规对局结算后再处理幻影专属奖励与层序推进。
+        // 场次配置缺失时整段跳过，避免错配发奖或把 gate 写到错误层序。
+        var pMerit = 0;
+        var pTalent = 0;
+        var pAchievement = '';
+        if (widget.level.kind == 'phantom' && cleared) {
+          final snapshot = JourneyConfigService.instance.cached;
+          final stage = JourneyConfigService.instance
+              .phantomStage(widget.level.phantomStageCode ?? '');
+          final stages = JourneyConfigService.instance.phantomStages;
+          final maxTier = stages.fold<int>(
+              0, (max, s) => s.tier > max ? s.tier : max);
+          // 只有「当前应挑战层」才发通关奖励并推进进度。重复刷已过层不
+          // 额外发功德/天赋，防止绕过每日 gate 反复领奖。
+          final expectedTier = JourneyProgressService.instance
+              .phantomNextTier(stages.map((s) => s.tier).toList());
+          if (stage != null && stage.tier == expectedTier) {
+            final cycle = widget.level.phantomCycle < 1
+                ? 1
+                : widget.level.phantomCycle;
+            final gain =
+                snapshot?.battleNum('phantom', 'cycle_buff_gain', 0.25) ?? 0.25;
+            final cycleFactor = 1.0 + (cycle - 1) * gain;
+            // 先发奖再写 gate：发奖失败时进度不前进，玩家可重试补领。
+            final rewards = await JourneyProgressService.instance
+                .settlePhantomRewards(
+              rewardMerit: stage.rewardMerit,
+              rewardTalent: stage.rewardTalent,
+              cycleFactor: cycleFactor,
+              achievementCode: stage.achievementCode,
+            );
+            pMerit = rewards.$1;
+            pTalent = rewards.$2;
+            pAchievement = stage.achievementCode;
+            await JourneyProgressService.instance.advancePhantomTier(
+              stage.tier,
+              maxTier,
+            );
+          }
+        }
+        return (settled.$1, settled.$2, pMerit, pTalent, pAchievement);
+      },
       label: '结算中…',
     );
     // 每日游历 gate 已在进关入口写入（进入即计次，主动放弃同样占次），
@@ -112,6 +156,9 @@ extension _JourneyBattleCallbacks on _JourneyBattleScreenState {
     _lastResult = result;
     _lastGranted = granted;
     _lastFirstClear = firstClear && earnedPoint;
+    _lastPhantomMerit = phantomMerit;
+    _lastPhantomTalent = phantomTalent;
+    _lastPhantomAchievement = phantomAchievement;
     _showSettlement();
   }
 
@@ -124,6 +171,9 @@ extension _JourneyBattleCallbacks on _JourneyBattleScreenState {
       result: result,
       meritGranted: _lastGranted,
       firstClear: _lastFirstClear,
+      phantomMerit: _lastPhantomMerit,
+      phantomTalent: _lastPhantomTalent,
+      phantomAchievement: _lastPhantomAchievement,
       allowRetry: widget.level.kind != 'daily',
       onRetry: () {
         _lastResult = null; // 出口按钮已处理，关闭后无需重弹

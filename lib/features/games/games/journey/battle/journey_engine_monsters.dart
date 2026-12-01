@@ -185,6 +185,10 @@ class JourneyMonsterComponent extends PositionComponent
   /// 无尽妖潮所属波次（除尽推进制：该波怪全灭才刷下一波）。
   int endlessWave = 0;
 
+  /// 试炼幻影护卫标记：神佛在护卫全灭后重召新群时按此判定清场，
+  /// 死亡同样走常规击杀结算（与不计结算的假身 isDecoy 不同）。
+  bool phantomGuard = false;
+
   /// 独立经验基准（仅无尽妖王）：>0 时替代 exp_drop 作为经验基准，
   /// 使妖王经验随波成长，不再被限血选怪锁在低血档的经验值上。
   double expOverride = 0;

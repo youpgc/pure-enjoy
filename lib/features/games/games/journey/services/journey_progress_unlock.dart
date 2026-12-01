@@ -80,7 +80,11 @@ extension JourneyProgressUnlock on JourneyProgressService {
     final entry = cached?.unlockEntryForWeapon(weaponCode);
     if (entry != null) return unlockTarget(entry.targetKind, entry.targetCode);
 
-    final cost = cached?.relicOf(weaponCode)?.meritCost ?? 0;
+    // 统一规则与图鉴定价都缺失时视为配置未就绪，拒绝解锁；
+    // 不能退化成 0 元，否则配置异常会把法宝免费送出。
+    final relic = cached?.relicOf(weaponCode);
+    if (relic == null) return false;
+    final cost = relic.meritCost;
     if (_state.meritBalance < cost) return false;
     return _commitUnlock(
       targetKind: kind,

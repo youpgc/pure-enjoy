@@ -52,7 +52,9 @@ extension JourneyAbilityTick on JourneyFlameGame {
       }
     }
 
-    // 芭蕉罡风（tieshan）：周期扇出罡风，臂长内妖物按参数击退并定身。
+    // 芭蕉罡风（tieshan）：周期扇出罡风，臂长内妖物按参数击退并定身，
+    // 同时造成一次罡风伤害（绕开命中链，取未增伤基数×额外增伤的比例，
+    // 不吃武器增伤）。
     // 计时到周期即停住，范围内无妖物不空转；有目标时立即触发并重新计时。
     if (hasAbility('tieshan')) {
       final period = battleNum('ability', 'tieshan_period_sec', 30);
@@ -68,12 +70,16 @@ extension JourneyAbilityTick on JourneyFlameGame {
           _tieshanTimer = 0;
           final push = battleNum('ability', 'tieshan_knockback', 240);
           final root = battleNum('ability', 'tieshan_root_sec', 1);
+          final galeDamage = damageBaseValue *
+              extraAmpFactor *
+              battleNum('ability', 'tieshan_damage_ratio', 1.5);
           for (final m in inRange) {
             final away = m.position - player.position;
             if (away.length > 1) {
               m.applyKnockback(away, push);
             }
             m.rootTimer = root;
+            m.takeDamage(galeDamage, armorIgnore: 1, reflect: false);
           }
           fxLayer.spawnRing(player.position, reach);
           spawnFloatText(
@@ -189,7 +195,7 @@ extension JourneyNewSlotTick on JourneyFlameGame {
       }
       if (p.shieldTick >= period && p.shield < p.maxHp) {
         p.shieldTick = 0;
-        final add = linearSlotValue('shield', shieldLv, 20);
+        final add = linearSlotValue('shield', shieldLv, 10);
         p.gainShield(add);
         spawnFloatText(
           p.position + Vector2(0, -36),
@@ -296,7 +302,7 @@ extension JourneyNewSlotTick on JourneyFlameGame {
           p.fenghuoTick = 0;
           final burn = weaponParam('fenghuo_lun', 'burn', 0.5) *
               (weaponArm?.damage ?? 10) *
-              passiveAmpFactor;
+              extraAmpFactor;
           seed.igniteFenghuo(
             burn,
             weaponParam('fenghuo_lun', 'seconds', 3.0),
@@ -315,7 +321,7 @@ extension JourneyNewSlotTick on JourneyFlameGame {
       final maxGen = weaponParam('fenghuo_lun', 'spread_generations', 2).round();
       final baseBurn = weaponParam('fenghuo_lun', 'burn', 0.5) *
           (weaponArm?.damage ?? 10) *
-          passiveAmpFactor;
+          extraAmpFactor;
       final seconds = weaponParam('fenghuo_lun', 'seconds', 3.0);
       final sources =
           monsters.where((m) => !m.isDead && m.fenghuoGen >= 0).toList();

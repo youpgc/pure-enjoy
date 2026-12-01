@@ -45,7 +45,7 @@ extension JourneySlotAttributes on JourneyWeaponMixin {
         player.pickupRange += attributeUnit('magnet', 40) * delta;
         break;
       case 'crit_rate': // 暴击率：首级初始值/后续每级增量（引擎钳上限可配）
-        critRate = (critRate + attributeUnit('crit_rate', 0.025) * delta)
+        critRate = (critRate + attributeUnit('crit_rate', 0.05) * delta)
             .clamp(0.0, battleNum('damage', 'crit_rate_cap', 0.60));
         break;
       case 'crit_damage': // 暴击伤害：首级初始值/后续每级增量（上下限可配）

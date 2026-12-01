@@ -113,7 +113,7 @@ String journeyPassiveEffectDesc(
     case 'shelizi':
       return '伤害 +${pct('damage', 0.15)}';
     case 'sanheng_mao':
-      return '免死一次，回 ${pct('heal', 0.3)} 生命';
+      return '致命伤触发无敌效果并恢复少量生命值';
     case 'yujing_ping':
       return '每 ${period('period', 20)} 秒回 ${pct('heal', 0.2)} 生命';
     case 'huoyan_jingjing':

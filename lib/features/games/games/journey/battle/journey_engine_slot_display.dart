@@ -26,11 +26,11 @@ enum _SlotUnit { percent, intValue, perSecond, count, moveSpeedPx }
     case 'armor':
       return (brief: '护甲', unit: _SlotUnit.intValue, base: 0, fallback: 3, cap: double.infinity);
     case 'burn':
-      return (brief: '灼烧伤害', unit: _SlotUnit.perSecond, base: 0, fallback: 8, cap: double.infinity);
+      return (brief: '灼烧伤害', unit: _SlotUnit.perSecond, base: 0, fallback: 20, cap: double.infinity);
     case 'clone':
       return (brief: '武器分身', unit: _SlotUnit.count, base: 0, fallback: 1, cap: double.infinity);
     case 'crit_rate':
-      return (brief: '暴击率', unit: _SlotUnit.percent, base: 0, fallback: 0.025, cap: 0.60);
+      return (brief: '暴击率', unit: _SlotUnit.percent, base: 0, fallback: 0.05, cap: 0.60);
     case 'crit_damage':
       return (brief: '暴击伤害', unit: _SlotUnit.percent, base: 0, fallback: 0.06, cap: double.infinity);
     case 'pierce':
@@ -70,13 +70,13 @@ enum _SlotUnit { percent, intValue, perSecond, count, moveSpeedPx }
     case 'recovery':
       return (brief: '回元回血', unit: _SlotUnit.percent, base: 0, fallback: 0.05, cap: 0.50);
     case 'shield':
-      return (brief: '护盾点数', unit: _SlotUnit.intValue, base: 0, fallback: 20, cap: double.infinity);
+      return (brief: '护盾点数', unit: _SlotUnit.intValue, base: 0, fallback: 10, cap: double.infinity);
     case 'slow':
       return (brief: '范围减速', unit: _SlotUnit.percent, base: 0, fallback: 0.06, cap: 0.70);
     case 'bloodlust':
-      return (brief: '满血攻速', unit: _SlotUnit.percent, base: 0, fallback: kJourneyBloodlustAmpPerLv, cap: double.infinity);
+      return (brief: '低血攻速', unit: _SlotUnit.percent, base: 0, fallback: kJourneyBloodlustAmpPerLv, cap: double.infinity);
     case 'desperation':
-      return (brief: '满血增伤', unit: _SlotUnit.percent, base: 0, fallback: kJourneyDesperationAmpPerLv, cap: double.infinity);
+      return (brief: '低血增伤', unit: _SlotUnit.percent, base: 0, fallback: kJourneyDesperationAmpPerLv, cap: double.infinity);
     case 'supersonic':
       return (brief: '高移速获得增伤', unit: _SlotUnit.percent, base: 0, fallback: kJourneySupersonicAmpPerLv, cap: double.infinity);
     case 'heavy_strike':

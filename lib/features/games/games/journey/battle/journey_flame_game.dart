@@ -67,6 +67,7 @@ part 'journey_engine_spawn_gate.dart';
 part 'journey_engine_spawns_elite.dart';
 part 'journey_engine_spawns_pool.dart';
 part 'journey_engine_endless.dart';
+part 'journey_engine_phantom.dart';
 part 'journey_engine_monster_sleep.dart';
 part 'journey_engine_interact.dart';
 part 'journey_engine_grid.dart';
@@ -113,6 +114,14 @@ class JourneyFlameGame extends FlameGame
   /// 同屏怪物实体上限的构造期兜底：由 journey_globals.monster_cap 下发，
   /// 对局中每日/无尽取 spawn 组上限、关卡改走玩家附近活跃怪门控。
   final int monsterCap;
+
+  /// 试炼幻影当前场次配置（由 phantomStageCode 回查配置快照）。
+  JourneyPhantomStageModel? phantomStage;
+
+  /// 试炼幻影护卫重召状态：剩余可重召次数、冷却计时、是否已触发本轮重召。
+  int phantomRecallLeft = 0;
+  double phantomRecallCd = 0;
+  bool _phantomRecallArmed = false;
 
   /// 平铺大地图边长：全向可走，规模随关号递增（配置化随 SQL 批次落地）；
   /// 无尽妖潮用小地图（2000）保持遭遇密度。
@@ -357,9 +366,10 @@ class JourneyFlameGame extends FlameGame
   /// 攻击力%合计（伤害公式固定：与武器增伤%加法合流进 damageAmpTotal）。
   double attackAmp = 0;
 
-  /// 被动法宝伤害加成合计：只累加提供通用增伤的被动法宝（当前为舍利子），
-  /// 供绕开命中链的对怪伤害乘算，避免把天赋/能力/维度槽等来源扩张到这些轨。
-  double passiveDamageAmp = 0;
+  /// 额外增伤合计：累加提供通用增伤的被动法宝（当前为舍利子），
+  /// 对所有伤害通道通用（含绕开命中链的毒/灼烧/领域/反震/荆棘）。
+  /// 与武器增伤（damageAmp）分轨：武器增伤只加成武器伤害，额外增伤加成全部。
+  double extraAmp = 0;
   @override
   double moveSpeedAmp = 1.0;
 
@@ -397,6 +407,8 @@ class JourneyFlameGame extends FlameGame
         }
       }
     }
+    // 试炼幻影：先回查场次配置（强度/护卫/重召依赖），再解析妖王降临。
+    initPhantomStage();
     bossModel = _bossOfRegion(this);
     initWaveProgress(this);
 
@@ -408,7 +420,12 @@ class JourneyFlameGame extends FlameGame
     _bossSpawnCountdown = bossModel == null
         ? 0
         : (config?.bossSpawnDelaySec ?? kJourneyBossSpawnDelaySec).toDouble();
-    seedInitialPack(this);
+    // 试炼幻影按场次布置护卫群（不做常规兜底刷怪）；其余模式照常铺场。
+    if (_isPhantom(this)) {
+      seedPhantomGuards();
+    } else {
+      seedInitialPack(this);
+    }
     // 面包屑铜钱：沿出生点→据点直线均匀撒 6 枚（无妖章回落随机方向）
     _seedBreadcrumbCoins();
     // 无尽妖潮 / 每日游历：进场即亮「功成」结算钮（随时可主动结算，按当前
@@ -423,6 +440,8 @@ class JourneyFlameGame extends FlameGame
     _buildStarterArm();
     _applyCharacterKit();
     _applyLoadout();
+    // 试炼幻影：按场次属性提升与进场自选注入（预置槽/法宝）。
+    applyPhantomLoadout();
     // 并行攻击单位在环绕臂与局外注入完成后构建（数值依赖 _charLv 与 config）。
     attackUnits?.rebuild();
 
@@ -478,7 +497,10 @@ class JourneyFlameGame extends FlameGame
     // 游玩照常（不主动结算，由玩家决定）
     // 每日游历不做通关条件限制/提示（进图即亮「功成」、随时可结算），
     // 不进入里程口径；仅无妖主线章回按西行里程亮结算按钮（挂机/定身无里程不可达成）
-    if (bossModel == null && !_isEndless(this) && !_isDaily(this)) {
+    if (bossModel == null &&
+        !_isEndless(this) &&
+        !_isDaily(this) &&
+        !_isPhantom(this)) {
       final target = travelTargetLi;
       final unitsPerLi = battleNum('player', 'units_per_li', 25);
       final left =

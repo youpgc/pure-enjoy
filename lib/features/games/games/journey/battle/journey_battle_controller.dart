@@ -66,12 +66,12 @@ class JourneyBattleController {
 
 /// 局外预注入（对局页组装）：五行天赋树线性增量 + 加强点能力标记。
 ///
-/// 数值口径（伤害公式固定）：基础值 → 加百分比，百分比加法合流后
-/// 单次乘算，不做乘法叠乘。天赋金/火层数走攻击力%（attackAmp），
-/// 与武器增伤%（damageAmp，舍利子等）分桶展示。
+/// 数值口径（伤害公式固定）：增伤分武器增伤与额外增伤两轨。
+/// 天赋金/火层数走攻击力%（attackAmp），归入武器增伤轨；
+/// 额外增伤（舍利子/能力窗口）由引擎局内累加，不在此注入。
 class JourneyLoadout {
   final double attackAmp; // 攻击力%合计（天赋锐金/离火，加法合流）
-  final double damageAmp; // 武器增伤%合计（1.0 基准，局内舍利子等续加）
+  final double damageAmp; // 武器增伤%注入（1.0 基准，局内伤害槽等续加）
   final double spinAmp; // 环绕转速加成注入
   final double armorFlat;
   final double bonusMaxHp;
@@ -89,6 +89,12 @@ class JourneyLoadout {
   /// 标记挂对应钩子，永久生效）。
   final Set<String> abilities;
 
+  /// 试炼幻影进场自选：按场次难度分配数量，玩家自选后在 onLoad 预置。
+  /// 维度槽 code（引擎按 learnSlot Lv1 预置）、被动法宝 code、特效法宝 code。
+  final List<String> presetSlots;
+  final List<String> presetPassives;
+  final List<String> presetEffects;
+
   const JourneyLoadout({
     this.attackAmp = 0,
     this.damageAmp = 0,
@@ -102,6 +108,9 @@ class JourneyLoadout {
     this.critDamageBonus = 0,
     this.signatures = const <String>{},
     this.abilities = const <String>{},
+    this.presetSlots = const <String>[],
+    this.presetPassives = const <String>[],
+    this.presetEffects = const <String>[],
   });
 }
 

@@ -9,7 +9,13 @@ import '../services/journey_config_service.dart';
 /// 局外预注入：出战角色五行天赋树分支增量（每系 core/growth/sig 三
 /// 分支，每层数值取分支配置，远端缺行按内置口径兜底）；加强点点亮 →
 /// 特殊能力（引擎按角色标记挂钩）。
-JourneyLoadout buildJourneyLoadout(JourneyProgressModel p, String charCode) {
+JourneyLoadout buildJourneyLoadout(
+  JourneyProgressModel p,
+  String charCode, {
+  List<String> presetSlots = const <String>[],
+  List<String> presetPassives = const <String>[],
+  List<String> presetEffects = const <String>[],
+}) {
   final snapshot = JourneyConfigService.instance.cached;
   double bv(String e, String b) {
     final branch = snapshot?.branchOf(charCode, e, b);
@@ -63,6 +69,9 @@ JourneyLoadout buildJourneyLoadout(JourneyProgressModel p, String charCode) {
     abilities: <String>{
       if (p.talentEnhanceLit(charCode)) 'ability_$charCode',
     },
+    presetSlots: presetSlots,
+    presetPassives: presetPassives,
+    presetEffects: presetEffects,
   );
 }
 

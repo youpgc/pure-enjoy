@@ -23,7 +23,7 @@ class JourneyPlayerComponent extends PositionComponent {
   double _regenTimer = 0;
   double _compassLogTimer = 0;
 
-  /// 无敌剩余时间（三根毫毛免死触发后 1.5s）：>0 时免疫接触伤害。
+  /// 无敌剩余时间（三根毫毛免死触发后按后台 invuln 参数，默认 2 秒）：>0 时免疫接触伤害。
   double invulnTimer = 0;
 
   /// 玉净瓶甘露（扩展被动）：周期回血计时（每 20s 回 20% 生命）。

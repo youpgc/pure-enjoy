@@ -46,9 +46,14 @@ mixin JourneySpawnMixin {
   }
 
   void updateSpawns(JourneyFlameGame game, double dt) {
-    // 模式分支：无尽妖潮=波次生成器全权刷怪；每日游历=兜底刷怪+铜钱雨
+    // 模式分支：无尽妖潮=波次生成器全权刷怪；每日游历=兜底刷怪+铜钱雨；
+    // 试炼幻影=只刷一批护卫+幻影本体（护卫全灭由幻影重召），不做波次刷新。
     if (_isEndless(game)) {
       _updateEndless(game, dt);
+      return;
+    }
+    if (_isPhantom(game)) {
+      game.tickPhantomRecall(dt);
       return;
     }
     if (_isDaily(game)) {
@@ -191,7 +196,7 @@ mixin JourneySpawnMixin {
   /// 统一落怪入口：[position] 为 null 时按模式选落点——
   /// spreadAllMap=true=全图均匀取样；否则每日/无尽走玩家活动环带，
   /// 关卡走全图/周边分流（附近满时强制落远处）。随机落点统一排除安全谷。
-  void spawnMonsterAt(
+  JourneyMonsterComponent spawnMonsterAt(
     JourneyFlameGame game,
     JourneyMonsterModel model, {
     required double buffMult,
@@ -221,6 +226,7 @@ mixin JourneySpawnMixin {
     );
     game.monsters.add(comp);
     game.world.add(comp);
+    return comp;
   }
 
   /// 开局铺场：进局立即铺场，避免空旷感。每日/无尽在玩家环带布置，
@@ -268,7 +274,9 @@ mixin JourneySpawnMixin {
       game.controller.hud.bossPresent.value = true;
     });
 
-    // 据点守卫：妖王周边环状精英/普通怪，只数与环带可配
+    // 据点守卫：妖王周边环状精英/普通怪，只数与环带可配。
+    // 试炼幻影的护卫走场次配置的独立群（seedPhantomGuards/重召），不叠此环。
+    if (_isPhantom(game)) return;
     final guards = game.pool.where((m) => !m.isBoss).toList();
     final guardCount = game.battleNum('spawn', 'boss_guard_count', 10).round();
     final ringMin = game.battleNum('spawn', 'boss_guard_ring_min', 120);

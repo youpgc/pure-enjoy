@@ -154,33 +154,36 @@ mixin JourneyBurnMixin on PositionComponent {
               game.battleNum('weapon', 'burn_level_growth', 0.04);
       ignite(
         source: 'weapon_burn',
-        burnDps: game.linearSlotValue('burn', burnLv, 8.0) *
+        burnDps: game.linearSlotValue('burn', burnLv, 20.0) *
             lvGrowth *
             (honghaier
                 ? game.battleNum('ability', 'honghaier_burn_mult', 2.0)
                 : 1.0) *
-            game.passiveAmpFactor,
+            game.extraAmpFactor,
         seconds: honghaier
             ? game.battleNum('ability', 'honghaier_burn_sec', 4)
             : 2,
         trueDamage: true,
       );
     }
-    // 兜率炉火（老君）：炉火加持窗口内按武器伤害比例点燃，经甲
+    // 兜率炉火（老君）：炉火加持窗口内按未增伤基数×额外增伤比例点燃，经甲。
+    // 灼烧绕开命中链，不吃武器增伤。
     if (game._laojunWindow > 0) {
       ignite(
         source: 'laojun_fire',
-        burnDps:
-            game.hitDamageBase * game.battleNum('ability', 'laojun_burn_ratio', 0.4),
+        burnDps: game.damageBaseValue *
+            game.extraAmpFactor *
+            game.battleNum('ability', 'laojun_burn_ratio', 0.4),
         seconds: game.battleNum('ability', 'laojun_burn_sec', 2),
       );
     }
-    // 阴阳二气瓶：装备该法宝即按周期口径的伤害比例点燃，经甲
+    // 阴阳二气瓶：装备该法宝即按未增伤基数×额外增伤比例点燃，经甲。
     if (game.effectWeapons.contains('yinyang_ping')) {
       ignite(
         source: 'yinyang_ping',
-        burnDps:
-            game.hitDamageBase * game.weaponParam('yinyang_ping', 'burn', 0.4),
+        burnDps: game.damageBaseValue *
+            game.extraAmpFactor *
+            game.weaponParam('yinyang_ping', 'burn', 0.4),
         seconds: game.weaponParam('yinyang_ping', 'root', 2.5),
       );
     }

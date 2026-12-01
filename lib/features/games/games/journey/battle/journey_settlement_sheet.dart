@@ -13,6 +13,9 @@ class JourneySettlementSheet extends StatelessWidget {
     required this.firstClear,
     required this.onRetry,
     required this.onExit,
+    this.phantomMerit = 0,
+    this.phantomTalent = 0,
+    this.phantomAchievement = '',
     this.allowRetry = true,
   });
 
@@ -21,6 +24,11 @@ class JourneySettlementSheet extends StatelessWidget {
   final bool firstClear;
   final VoidCallback onRetry;
   final VoidCallback onExit;
+  /// 试炼幻影通关额外奖励：功德与天赋点（普通对局为 0，不展示）。
+  final int phantomMerit;
+  final int phantomTalent;
+  /// 本次幻影通关实际关联的成就 code（普通对局为空，不展示）。
+  final String phantomAchievement;
 
   /// 每日游历不提供「再战此难」（进入即计次，次数有限）。
   final bool allowRetry;
@@ -32,6 +40,9 @@ class JourneySettlementSheet extends StatelessWidget {
     required bool firstClear,
     required VoidCallback onRetry,
     required VoidCallback onExit,
+    int phantomMerit = 0,
+    int phantomTalent = 0,
+    String phantomAchievement = '',
     bool allowRetry = true,
   }) {
     return showModalBottomSheet<void>(
@@ -49,6 +60,9 @@ class JourneySettlementSheet extends StatelessWidget {
           firstClear: firstClear,
           onRetry: onRetry,
           onExit: onExit,
+          phantomMerit: phantomMerit,
+          phantomTalent: phantomTalent,
+          phantomAchievement: phantomAchievement,
           allowRetry: allowRetry,
         ),
       ),
@@ -99,10 +113,16 @@ class JourneySettlementSheet extends StatelessWidget {
                   _row('通关奖励', '+${result.meritClearBonus}'),
                   if (firstClear)
                     _row('首通天赋点', '+1'),
+                  if (phantomMerit > 0)
+                    _row('幻影通关功德', '+$phantomMerit'),
+                  if (phantomTalent > 0)
+                    _row('幻影天赋点', '+$phantomTalent'),
+                  if (phantomAchievement.isNotEmpty)
+                    _row('幻影成就', '已解锁'),
                   const Divider(color: JourneyTheme.panelStroke, height: 18),
                   _row(
                     '实际入账功德',
-                    '+$meritGranted',
+                    '+${meritGranted + phantomMerit}',
                     highlight: true,
                   ),
                 ],

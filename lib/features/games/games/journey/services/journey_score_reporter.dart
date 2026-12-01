@@ -15,6 +15,8 @@ class JourneyScoreReporter {
   /// farthest_level 维度取值（未通关传 0，max 聚合不受污染）。
   /// [runDetail] 为对局详情快照（角色/属性等，落 game_scores.run_detail，
   /// 供游戏记录/排障/后续排行榜与成就使用；终局无论胜败均随上报落库）。
+  /// [statusOverride] 显式指定对局状态（放弃传 aborted，与其他游戏统一）；
+  /// 缺省按 [cleared] 派生（cleared/failed）。
   /// 全部模式（主线/无尽/游历）均上报对局与属性快照；farthest_level
   /// 维度只有主线写值，虚拟关 level_no=0 不参与最远关卡聚合。
   static void report({
@@ -23,6 +25,7 @@ class JourneyScoreReporter {
     required String levelId,
     JourneyConfigSnapshot? snapshot,
     Map<String, Object?>? runDetail,
+    String? statusOverride,
   }) {
     final dims = snapshot?.scoreDimIds ?? const <String, String>{};
     final gameId = snapshot?.gameId ?? '';
@@ -31,6 +34,7 @@ class JourneyScoreReporter {
       gameId: gameId,
       levelId: levelId,
       cleared: cleared,
+      statusOverride: statusOverride,
       durationMs: result.durationSec * 1000,
       values: <String, num>{
         if (dims['farthest_level'] != null && result.levelNo > 0)

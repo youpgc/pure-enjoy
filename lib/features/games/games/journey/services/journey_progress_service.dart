@@ -13,6 +13,7 @@ import 'journey_time.dart';
 
 part 'journey_progress_talent.dart';
 part 'journey_progress_unlock.dart';
+part 'journey_progress_phantom.dart';
 
 /// 西行·用户进度服务（本地持久化优先，登录态双写远端）。
 ///
@@ -95,6 +96,9 @@ class JourneyProgressService extends ChangeNotifier {
                 .toSet(),
         lastDailyDate: raw['last_daily_date'] as String? ?? '',
         totalMeritEarned: (raw['total_merit_earned'] as num?)?.toInt() ?? 0,
+        phantomCycle: (raw['phantom_cycle'] as num?)?.toInt() ?? 1,
+        phantomTierCleared: (raw['phantom_tier_cleared'] as num?)?.toInt() ?? 0,
+        phantomLastClearDate: raw['phantom_last_clear_date'] as String? ?? '',
       );
       _updatedAt = DateTime.tryParse(raw['updated_at'] as String? ?? '');
     }
@@ -110,11 +114,11 @@ class JourneyProgressService extends ChangeNotifier {
     final row = await JourneyProgressSync.fetchProgressRow(userId);
     if (row == null) return;
     final remoteAt = DateTime.tryParse(row['updated_at']?.toString() ?? '');
-    // 远端 updated_at 为 UTC 绝对时刻 → 先转北京墙钟（固定 +8h）再比：
-    // 与本地 journeyBjNow() 落盘口径一致（8h 偏移两侧相抵，新者胜不漂移）
-    final remoteBj = remoteAt == null ? null : journeyBjFromUtc(remoteAt);
+    // 写侧 updated_at 由 journeyBjNow() 落盘（北京墙钟数值、Z 标记），
+    // 远端 timestamptz 原样回传，与本地 _updatedAt 已是同一口径，
+    // 直接比较绝对时刻即可；再叠加 +8h 会让远端恒新并覆盖本地较新档。
     if (_updatedAt != null &&
-        (remoteBj == null || !remoteBj.isAfter(_updatedAt!))) {
+        (remoteAt == null || !remoteAt.isAfter(_updatedAt!))) {
       return; // 本地更新或远端缺时间戳，维持本地
     }
     // 列缺失传 null → _copyState 回落本地值，语义等价 ?? _state.x
@@ -142,10 +146,13 @@ class JourneyProgressService extends ChangeNotifier {
           : null,
       lastDailyDate: row['last_daily_date'] as String?,
       totalMeritEarned: (row['total_merit_earned'] as num?)?.toInt(),
+      phantomCycle: (row['phantom_cycle'] as num?)?.toInt(),
+      phantomTierCleared: (row['phantom_tier_cleared'] as num?)?.toInt(),
+      phantomLastClearDate: row['phantom_last_clear_date'] as String?,
     );
     selectedCharacterCode =
         row['selected_character'] as String? ?? selectedCharacterCode;
-    _updatedAt = remoteBj;
+    _updatedAt = remoteAt;
     notifyListeners();
   }
 
@@ -238,6 +245,9 @@ class JourneyProgressService extends ChangeNotifier {
     Set<String>? unlockedAchievements,
     String? lastDailyDate,
     int? totalMeritEarned,
+    int? phantomCycle,
+    int? phantomTierCleared,
+    String? phantomLastClearDate,
   }) =>
       JourneyProgressModel(
         meritBalance: meritBalance ?? _state.meritBalance,
@@ -254,6 +264,10 @@ class JourneyProgressService extends ChangeNotifier {
             unlockedAchievements ?? _state.unlockedAchievements,
         lastDailyDate: lastDailyDate ?? _state.lastDailyDate,
         totalMeritEarned: totalMeritEarned ?? _state.totalMeritEarned,
+        phantomCycle: phantomCycle ?? _state.phantomCycle,
+        phantomTierCleared: phantomTierCleared ?? _state.phantomTierCleared,
+        phantomLastClearDate:
+            phantomLastClearDate ?? _state.phantomLastClearDate,
       );
 
   /// 分支升级功德消耗：cost_base × (已修等级+1)，线性递增。
@@ -419,10 +433,9 @@ class JourneyProgressService extends ChangeNotifier {
     await _persist();
   }
 
-
   Future<void> _persist() async {
     // 北京墙钟 ISO（isUtc 标记，字段=BJ 墙钟；Z 后缀保证跨设备解析同口径，
-    // 远端 timestamptz 拉回后经 journeyBjFromUtc 转 BJ 再比，见 _pullRemoteProgress）
+    // 远端 timestamptz 原样回传，与本地同口径比较，见 _pullRemoteProgress）
     final updatedAt = journeyBjNow().toIso8601String();
     await CacheHelper.instance.saveMap(_storeKey, <String, dynamic>{
       'merit_balance': _state.meritBalance,
@@ -438,6 +451,9 @@ class JourneyProgressService extends ChangeNotifier {
       'unlocked_achievements': _state.unlockedAchievements.toList(),
       'last_daily_date': _state.lastDailyDate,
       'total_merit_earned': _state.totalMeritEarned,
+      'phantom_cycle': _state.phantomCycle,
+      'phantom_tier_cleared': _state.phantomTierCleared,
+      'phantom_last_clear_date': _state.phantomLastClearDate,
       'selected_character': selectedCharacterCode,
       'updated_at': updatedAt,
     });
@@ -460,6 +476,9 @@ class JourneyProgressService extends ChangeNotifier {
       'selected_character': selectedCharacterCode,
       'last_daily_date': _state.lastDailyDate,
       'total_merit_earned': _state.totalMeritEarned,
+      'phantom_cycle': _state.phantomCycle,
+      'phantom_tier_cleared': _state.phantomTierCleared,
+      'phantom_last_clear_date': _state.phantomLastClearDate,
       'updated_at': updatedAt,
     });
   }

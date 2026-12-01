@@ -1,12 +1,17 @@
 part of 'journey_flame_game.dart';
 
 /// 局内强度乘区与难度曲线参数：时间斜率与关卡乘区分离，难号只在关卡项
-/// 计入一次；结果钳到统一上限，避免长时对局数值无界增长。
+/// 计入一次；基础曲线钳到统一上限，避免长时对局数值无界增长。试炼幻影的
+/// 场次倍率与周目系数是独立叠加层，在钳制上限之上另计，保证高周目递增。
 extension JourneyCurve on JourneyFlameGame {
-  double get buffMult => math.min(
-        (1.0 + (_elapsed / 60.0) * buffTimeSlope) * levelMult,
-        buffMultCap,
-      );
+  double get buffMult {
+    final base = (1.0 + (_elapsed / 60.0) * buffTimeSlope) * levelMult;
+    // 试炼幻影：场次倍率与周目系数并入强度（难度随场次/周目递增）。
+    final scaled = _isPhantom(this)
+        ? base * (phantomStage?.buffMult ?? 1.0) * phantomCycleFactor
+        : base;
+    return math.min(scaled, buffMultCap);
+  }
 
   /// 关卡难度乘区：difficulty 由关卡配置驱动，每点系数由全局参数驱动。
   double get levelMult => 1.0 + level.difficulty * buffLevelMult;
@@ -19,16 +24,27 @@ extension JourneyCurve on JourneyFlameGame {
   double get buffLevelMult =>
       config?.buffLevelMult ?? kJourneyBuffLevelMult;
 
-  /// 生效强度乘区上限。
-  double get buffMultCap => config?.buffMultCap ?? kJourneyBuffMultCap;
+  /// 生效强度乘区上限。基础曲线用统一上限；试炼幻影的场次倍率与周目系数
+  /// 属于独立叠加层，不占用基础曲线的上限预算——否则高周目或后期场次会
+  /// 被钳到同一上限，出现「难度配置上涨但强度不再递增」的断层。
+  double get buffMultCap {
+    final base = config?.buffMultCap ?? kJourneyBuffMultCap;
+    if (!_isPhantom(this)) return base;
+    return base * (phantomStage?.buffMult ?? 1.0) * phantomCycleFactor;
+  }
 
   /// 怪物最终移速上限（px/s）。
   double get monsterSpeedCap =>
       config?.monsterSpeedCap ?? kJourneyMonsterSpeedCap;
 
   /// 妖王血量乘区：只随局内时间增长，不含关卡难度项。
-  double get bossHpBuffMult =>
-      1.0 + (_elapsed / 60.0) * buffTimeSlope * bossHpTimeK;
+  /// 试炼幻影额外叠场次强度与周目系数（强度随周目递增，重复挑战更难）。
+  double get bossHpBuffMult {
+    final base = 1.0 + (_elapsed / 60.0) * buffTimeSlope * bossHpTimeK;
+    return _isPhantom(this)
+        ? base * (phantomStage?.buffMult ?? 1.0) * phantomCycleFactor
+        : base;
+  }
 
   /// 妖王血量时间项系数（后台列，缺省走内置兜底）。
   double get bossHpTimeK => config?.bossHpTimeK ?? kJourneyBossHpTimeK;

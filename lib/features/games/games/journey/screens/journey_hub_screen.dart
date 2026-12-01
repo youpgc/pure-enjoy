@@ -13,6 +13,7 @@ import '../services/journey_progress_service.dart';
 import '../services/journey_seed.dart';
 import 'journey_level_select_screen.dart';
 import 'journey_daily_screen.dart';
+import 'journey_phantom_screen.dart';
 import 'journey_character_screen.dart';
 import 'journey_talent_screen.dart';
 import 'journey_compendium_screen.dart';
@@ -371,7 +372,18 @@ class _JourneyHubScreenState extends State<JourneyHubScreen> {
             style: JourneyTheme.caption,
             textAlign: TextAlign.center,
           ),
-          const SizedBox(height: 12),
+          // 按钮组整体下沉一行高度（12 + 44 按钮 + 8 行距）后再排布。
+          const SizedBox(height: 64),
+          // 试炼幻影：独占一行置于模式行上方（一神佛一场，逐层跨天递增）
+          SizedBox(
+            width: double.infinity,
+            child: JourneyButton(
+              text: '试 炼 幻 影',
+              secondary: true,
+              onTap: _startPhantom,
+            ),
+          ),
+          const SizedBox(height: 8),
           // 模式入口行：无尽妖潮 + 每日游历（一行两钮，间距 16px）
           Row(
             children: <Widget>[
@@ -392,7 +404,7 @@ class _JourneyHubScreenState extends State<JourneyHubScreen> {
             ],
           ),
           const SizedBox(height: 8),
-          // 主按钮（模式行下移一个按钮高度+8px 后落位）
+          // 主按钮
           SizedBox(
             width: double.infinity,
             child: JourneyButton(
@@ -472,6 +484,11 @@ class _JourneyHubScreenState extends State<JourneyHubScreen> {
   /// 每日游历：直达地图选择页（后台 journey_daily_maps 列表任选，进入即计次）。
   Future<void> _startDaily() async {
     await _push(const JourneyDailyScreen());
+  }
+
+  /// 试炼幻影：直达选场页（11 场逐层，跨天 gate + 周目递增）。
+  Future<void> _startPhantom() async {
+    await _push(const JourneyPhantomScreen());
   }
 
 }

@@ -194,11 +194,12 @@ class JourneyAttackUnits extends Component {
     }
   }
 
-  /// 命中口径：单位自身伤害 + 等级/攻击卡 + 角色基础攻击，再乘通用增伤；
-  /// 与环绕 hitDamageBase 同源，只是把环绕 damage 替换为该单位分级伤害。
+  /// 命中口径：单位自身伤害 + 等级/攻击卡 + 角色基础攻击，
+  /// 与环绕 hitDamageBase 同源——武器增伤与额外增伤两轨加法合流一次
+  /// 乘算，不做乘法叠乘；只是把环绕 damage 替换为该单位分级伤害。
   double damageOf(JourneyAttackUnit unit) =>
       (unit.damage + game.attackBonus + game.character.baseAttack) *
-      (1 + game.damageAmpTotal);
+      (1 + game.damageAmpTotal + game.extraAmpTotal);
 
   /// 返回是否真正命中（被冷却/死亡拦截时返回 false），供弹体决定是否消耗穿透。
   ///
@@ -229,14 +230,17 @@ class JourneyAttackUnits extends Component {
     return true;
   }
 
-  /// 弹道轨初始特效灼烧：按该单位分级伤害的固定比例，经护甲结算。
+  /// 弹道轨初始特效灼烧：按该单位未增伤分级伤害的固定比例，经护甲结算。
+  /// 灼烧绕开命中链，只吃额外增伤、不吃武器增伤。
   /// 独立 source key 不覆盖环绕驻留灼烧来源。
   void _igniteProjectileBurn(
       JourneyAttackUnit unit, JourneyMonsterComponent m) {
     if (unit.starterEffect != 'burn' || m.isDead) return;
+    final base = (unit.damage + game.attackBonus + game.character.baseAttack) *
+        game.extraAmpFactor;
     m.ignite(
       source: 'attack_${unit.code}',
-      burnDps: math.max(1.0, damageOf(unit)) *
+      burnDps: math.max(1.0, base) *
           game.battleNum('weapon', 'attack_burn_ratio', 0.25),
       seconds: game.battleNum('weapon', 'attack_burn_sec', 2.0),
     );
@@ -255,7 +259,7 @@ class JourneyAttackUnits extends Component {
     double mult = 1,
   }) {
     if (m.isDead) return;
-    final dmg = math.max(0.0, unit.valueNum) * mult * game.passiveAmpFactor;
+    final dmg = math.max(0.0, unit.valueNum) * mult * game.extraAmpFactor;
     if (dmg <= 0) return;
     m.takeDamage(dmg, armorIgnore: 1);
     // 领域灼烧：灼烧是固定伤害、只随升级提升，按领域自身每秒伤害基准
@@ -267,7 +271,7 @@ class JourneyAttackUnits extends Component {
         source: 'field_${unit.code}',
         burnDps: math.max(0.0, unit.valueNum) *
             game.battleNum('weapon', 'attack_burn_ratio', 0.25) *
-            game.passiveAmpFactor,
+            game.extraAmpFactor,
         seconds: game.battleNum('weapon', 'attack_burn_sec', 2.0),
         trueDamage: true,
       );

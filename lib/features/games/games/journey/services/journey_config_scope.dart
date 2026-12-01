@@ -26,6 +26,7 @@ enum JourneyConfigTable {
   unlockEntries('journey_unlock_entries', 'code.asc'),
   pickups('journey_pickups', 'code.asc'),
   dailyMaps('journey_daily_maps', 'sort.asc'),
+  phantomStages('journey_phantom_stages', 'tier.asc'),
   endlessWaves('journey_endless_waves', 'wave_no.asc'),
   weaponParams('journey_weapon_params', 'weapon_id.asc'),
   monsterParams('journey_monster_params', 'monster_id.asc'),
@@ -56,6 +57,8 @@ enum JourneyConfigTable {
         JourneyConfigTable.scoreDimensions =>
           <String, String>{'game_id': 'eq.$gameId'},
         JourneyConfigTable.dailyMaps => <String, String>{'enabled': 'eq.true'},
+        JourneyConfigTable.phantomStages =>
+          <String, String>{'enabled': 'eq.true'},
         _ => null,
       };
 }
@@ -67,6 +70,7 @@ enum JourneyConfigScope {
   hub,
   levelSelect,
   daily,
+  phantom,
   character,
   talent,
   compendium,
@@ -93,6 +97,15 @@ extension JourneyConfigScopeTables on JourneyConfigScope {
       JourneyConfigScope.daily => <JourneyConfigTable>{
           ...base,
           JourneyConfigTable.dailyMaps,
+        },
+      // 试炼幻影选场/进场自选：场次编排 + 怪物池 + 维度槽定义 + 法宝列表。
+      JourneyConfigScope.phantom => <JourneyConfigTable>{
+          ...base,
+          JourneyConfigTable.phantomStages,
+          JourneyConfigTable.monsters,
+          JourneyConfigTable.weaponSlots,
+          JourneyConfigTable.weapons,
+          JourneyConfigTable.slotExclusiveGroups,
         },
       JourneyConfigScope.character => <JourneyConfigTable>{
           ...base,

@@ -44,6 +44,13 @@ List<JourneyMonsterModel> _buildPool(JourneyFlameGame game) {
 /// - 远端未就绪/内置兜底快照：回落关卡号区间映射（保可玩）。
 String? resolveBossCode(JourneyFlameGame game) {
   if (_isEndless(game) || _isDaily(game)) return null;
+  // 试炼幻影：幻影本体取场次配置的 phantom_code（关卡 boss_code 亦同值）。
+  if (_isPhantom(game)) {
+    final configured = game.phantomStage?.phantomCode;
+    if (configured != null && configured.isNotEmpty) return configured;
+    final levelBoss = game.level.bossCode;
+    return (levelBoss == null || levelBoss.isEmpty) ? null : levelBoss;
+  }
   final levelBoss = game.level.bossCode;
   // 关卡显式配置优先：空串=本关无妖王战（走西行里程），非空=覆盖本段妖王。
   if (levelBoss != null) return levelBoss.isEmpty ? null : levelBoss;
