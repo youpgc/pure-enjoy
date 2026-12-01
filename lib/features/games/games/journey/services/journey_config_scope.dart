@@ -17,6 +17,7 @@ enum JourneyConfigTable {
   globals('journey_globals', 'code.asc'),
   monsters('journey_monsters', 'code.asc'),
   weaponSlots('journey_weapon_slots', 'sort_order.asc'),
+  slotExclusiveGroups('journey_slot_exclusive_groups', 'sort_order.asc,code.asc'),
   weaponLevels('journey_weapon_levels', 'lv.asc'),
   scoreDimensions('game_dimensions', 'sort_order.asc', 'id,code'),
   drops('journey_drops', 'table_code.asc'),

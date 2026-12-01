@@ -204,7 +204,7 @@ class JourneyPlayerComponent extends PositionComponent {
     } else if (stick.distanceSquared > 0.001) {
       position += Vector2(stick.dx, stick.dy) *
           game.baseSpeed *
-          game.moveSpeedAmp *
+          game.effectiveMoveSpeedAmp *
           chillSpeedFactor *
           dt;
       facing = Vector2(stick.dx, stick.dy)..normalize();
@@ -217,7 +217,7 @@ class JourneyPlayerComponent extends PositionComponent {
           ? 0.0
           : (stick.dx * _chargeKnockDir.x + stick.dy * _chargeKnockDir.y) *
               game.baseSpeed *
-              game.moveSpeedAmp;
+              game.effectiveMoveSpeedAmp;
       final desired = activeAlong > 0
           ? math.max(0.0, _chargeKnockSpeed - activeAlong)
           : _chargeKnockSpeed;
@@ -236,7 +236,7 @@ class JourneyPlayerComponent extends PositionComponent {
           ? 0.0
           : (stick.dx * _skillShiftDir.x + stick.dy * _skillShiftDir.y) *
               game.baseSpeed *
-              game.moveSpeedAmp;
+              game.effectiveMoveSpeedAmp;
       final desired = activeAlong > 0
           ? math.max(0.0, _skillShiftSpeed - activeAlong)
           : _skillShiftSpeed;
@@ -524,7 +524,7 @@ class JourneyPlayerComponent extends PositionComponent {
     // 速度上限取玩家当前移速的一定比例：玩家移速随升级/筋斗云增长，
     // 牵引上限同步水涨船高，但始终低于玩家，反向摇杆始终能净挣脱。
     final escapeSpeed =
-        game.baseSpeed * game.moveSpeedAmp * _skillShiftSpeedRatio;
+        game.baseSpeed * game.effectiveMoveSpeedAmp * _skillShiftSpeedRatio;
     _skillShiftSpeed = math.min(distance / duration, escapeSpeed);
     _skillShiftDir = dir.normalized();
     // 连续命中重置为单次距离（方向取最新）而非累加，使控制时长有界：

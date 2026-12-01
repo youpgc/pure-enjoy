@@ -81,6 +81,8 @@ enum _SlotUnit { percent, intValue, perSecond, count, moveSpeedPx }
       return (brief: '高移速获得增伤', unit: _SlotUnit.percent, base: 0, fallback: kJourneySupersonicAmpPerLv, cap: double.infinity);
     case 'heavy_strike':
       return (brief: '转速−5%/级·增伤', unit: _SlotUnit.percent, base: 0, fallback: kJourneyHeavyStrikeAmpPerLv, cap: double.infinity);
+    case 'burden':
+      return (brief: '移速−5%/级·增伤', unit: _SlotUnit.percent, base: 0, fallback: kJourneyBurdenAmpPerLv, cap: double.infinity);
     case 'qiankun':
       return (
         brief: '命中护盾',

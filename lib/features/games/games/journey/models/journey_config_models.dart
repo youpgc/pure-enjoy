@@ -1,5 +1,5 @@
 /// 西行·局外玩法配置模型（对应 journey_drops / journey_evo_recipes /
-/// journey_relic_unlocks / journey_pickups 行）。
+/// journey_relic_unlocks / journey_pickups / journey_slot_exclusive_groups 行）。
 ///
 /// 模型只含 App 消费列；fromJson 缺省字段给安全默认值，与
 /// journey_models.dart 解析惯例一致（后端新增列不崩）。
@@ -130,6 +130,42 @@ class JourneyPickupConfigModel {
       value: (json['value'] as num?)?.toInt() ?? 0,
       radius: (json['radius'] as num?)?.toDouble() ?? 12,
       magnetRange: (json['magnet_range'] as num?)?.toDouble() ?? 40,
+    );
+  }
+}
+
+/// 维度槽互斥组（journey_slot_exclusive_groups 行）：同组槽只能习得其一，
+/// 习得后组内其他槽不再进入三选一卡池。成员列兼容 text[] 与逗号分隔文本，
+/// 后台可增删组与成员；停用的组不参与过滤。
+class JourneySlotExclusiveGroupModel {
+  final String code;
+  final List<String> slotCodes;
+  final bool enabled;
+
+  const JourneySlotExclusiveGroupModel({
+    required this.code,
+    this.slotCodes = const <String>[],
+    this.enabled = true,
+  });
+
+  factory JourneySlotExclusiveGroupModel.fromJson(Map<String, dynamic> json) {
+    final raw = json['slot_codes'];
+    final codes = <String>[];
+    if (raw is List) {
+      for (final item in raw) {
+        final code = item.toString().trim();
+        if (code.isNotEmpty) codes.add(code);
+      }
+    } else if (raw is String) {
+      for (final part in raw.split(RegExp(r'[,，|]'))) {
+        final code = part.trim();
+        if (code.isNotEmpty) codes.add(code);
+      }
+    }
+    return JourneySlotExclusiveGroupModel(
+      code: json['code'] as String? ?? '',
+      slotCodes: codes,
+      enabled: json['enabled'] as bool? ?? true,
     );
   }
 }

@@ -39,6 +39,7 @@ part 'journey_engine_blade_hits.dart';
 part 'journey_engine_hp_scaling.dart';
 part 'journey_engine_supersonic.dart';
 part 'journey_engine_heavy_strike.dart';
+part 'journey_engine_burden.dart';
 part 'journey_engine_attack_units.dart';
 part 'journey_engine_attack_models.dart';
 part 'journey_engine_attack_forms.dart';

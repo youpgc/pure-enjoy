@@ -417,6 +417,13 @@ Map<String, List<JourneyLevelBossFightModel>> _levelBossFights(_RowsView view) {
             .toList(),
         JourneyUnlockEntryModel.fromJson,
       ),
+      exclusiveSlotGroups: view.models(
+        JourneyConfigTable.slotExclusiveGroups,
+        () => kJourneySlotExclusiveGroupSeed
+            .map(JourneySlotExclusiveGroupModel.fromJson)
+            .toList(),
+        JourneySlotExclusiveGroupModel.fromJson,
+      ),
       pickupConfigs: view.models(
         JourneyConfigTable.pickups,
         () => kJourneyPickupConfigSeed
@@ -471,6 +478,9 @@ JourneyConfigSnapshot buildJourneySeedSnapshot() {
         kJourneyRelicUnlockSeed.map(JourneyRelicUnlockModel.fromJson).toList(),
     unlockEntries: kJourneyUnlockEntrySeed
         .map(JourneyUnlockEntryModel.fromJson)
+        .toList(),
+    exclusiveSlotGroups: kJourneySlotExclusiveGroupSeed
+        .map(JourneySlotExclusiveGroupModel.fromJson)
         .toList(),
     pickupConfigs: kJourneyPickupConfigSeed
         .map(JourneyPickupConfigModel.fromJson)

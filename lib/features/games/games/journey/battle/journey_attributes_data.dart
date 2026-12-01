@@ -63,6 +63,7 @@ abstract final class JourneyAttributesData {
     'bloodlust': '嗜血',
     'desperation': '背水',
     'supersonic': '超音',
+    'burden': '负重',
     'qiankun': '乾坤',
     'poison': '淬毒',
   };
@@ -130,6 +131,7 @@ abstract final class JourneyAttributesData {
       ('移动速度', '${game.displayMoveSpeed.round()}'),
       ('超音速增伤', '+${(game.supersonicAmp * 100).toStringAsFixed(1)}%'),
       ('重击增伤', '+${(game.heavyStrikeAmp * 100).toStringAsFixed(1)}%'),
+      ('负重增伤', '+${(game.burdenAmp * 100).toStringAsFixed(1)}%'),
       ('拾取范围', '${game.player.pickupRange.round()}'),
       ('经验获取', '×${game.expAmp.toStringAsFixed(2)}'),
       ('暴击率', '${(game.critRate * 100).toStringAsFixed(1)}%'),

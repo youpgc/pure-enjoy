@@ -266,6 +266,12 @@ const double kJourneySupersonicAmpPerLv = 1 / 30;
 const double kJourneyHeavyStrikeSpinPenaltyPerLv = 0.05;
 const double kJourneyHeavyStrikeAmpPerLv = 0.10;
 
+/// 负重：每级移速乘区扣减与增伤增量，9 级降速 45%、增伤 90%；
+/// 扣减后的乘区下限由 journey_battle_params.weapon 的
+/// burden_move_speed_floor 配置，防止角色无法走位。与超音速机制相反。
+const double kJourneyBurdenMoveSpeedPenaltyPerLv = 0.05;
+const double kJourneyBurdenAmpPerLv = 0.10;
+
 /// 乾坤命中护盾：1 级基数，每级增量，9 级 = 100 点（上限=最大生命）。
 const double kJourneyQiankunShieldBase = 20;
 const double kJourneyQiankunShieldPerLv = 10;

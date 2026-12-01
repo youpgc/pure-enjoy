@@ -1,5 +1,34 @@
 part of 'journey_flame_game.dart';
 
+/// 互斥组取数：配置表已加载时完全由后台驱动（空表=运营关闭互斥），
+/// 仅配置未就绪时回落内置种子，避免离线或远端故障期间互斥失效。
+List<Set<String>> _exclusiveSlotGroups(JourneyFlameGame game) {
+  final config = game.config;
+  if (config != null) return config.activeExclusiveSlotGroups;
+  return kJourneySlotExclusiveGroupSeed
+      .map(JourneySlotExclusiveGroupModel.fromJson)
+      .where((g) =>
+          g.enabled && g.code.trim().isNotEmpty && g.slotCodes.length >= 2)
+      .map((g) => g.slotCodes.toSet())
+      .toList();
+}
+
+/// 习得卡互斥过滤：组内已有其他槽被持有，或本轮已加入组内其他槽时，
+/// 当前槽不进习得候选。已持有槽的升级卡在调用方跳过本过滤。
+bool _slotExcludedByExclusive(
+  String code,
+  Iterable<String> heldCodes,
+  Set<String> addedCodes,
+  List<Set<String>> groups,
+) {
+  for (final group in groups) {
+    if (!group.contains(code)) continue;
+    if (group.any((c) => c != code && heldCodes.contains(c))) return true;
+    if (group.any((c) => c != code && addedCodes.contains(c))) return true;
+  }
+  return false;
+}
+
 /// 按引擎口径算某维度在 [level] 级的展示数值：配了 1 级初始值则按
 /// 初始值 + 每级增量×(等级−1)；未配时基准类（穿刺/汲取/处决/乾坤/淬毒）
 /// 1 级即基准值、其余按等级×每级值，保持原口径零回归。
@@ -181,11 +210,23 @@ List<JourneyUpgradeChoice> drawChoices(JourneyFlameGame game) {
   final pool = <JourneyUpgradeChoice>[];
   final defs = game.config?.slotDefMap() ?? _fallbackSlotDefs();
   final hasEmptySlot = game.weaponSlots.length < 6;
+  final heldSlotCodes = game.weaponSlots.map((s) => s.code).toSet();
+  final exclusiveGroups = _exclusiveSlotGroups(game);
+  // 本轮已入池的维度槽，供互斥组去重：同轮只保留组内一张，
+  // 避免三选一同屏出现两张互斥卡。
+  final addedSlotCodes = <String>{};
 
   // 维度卡：习得（空槽）或升级（未满级）；描述只保留效果本身，
   // 不追加括号补充（局内卡牌空间小，冗余文案会溢出且干扰决策）
   for (final def in defs.values) {
     final held = game.weaponSlots.where((s) => s.code == def.code).toList();
+    // 互斥只约束习得：已持有槽保留升级路径，避免后台调整分组后
+    // 历史双持存档的组内槽全部失去升级卡而无法继续养成。
+    if (held.isEmpty &&
+        _slotExcludedByExclusive(
+            def.code, heldSlotCodes, addedSlotCodes, exclusiveGroups)) {
+      continue;
+    }
     if (held.isEmpty) {
       // 统一解锁规则：有规则且未解锁的后期维度不进习得池；无规则不设门控。
       if (hasEmptySlot &&
@@ -197,6 +238,7 @@ List<JourneyUpgradeChoice> drawChoices(JourneyFlameGame game) {
           desc: def.effectPerLevel,
           category: JourneyChoiceCategory.slot,
         ));
+        addedSlotCodes.add(def.code);
       }
     } else if (held.first.level < def.maxLevel) {
       pool.add(JourneyUpgradeChoice(
@@ -206,6 +248,7 @@ List<JourneyUpgradeChoice> drawChoices(JourneyFlameGame game) {
         desc: _upgradeDesc(def, held.first.level),
         category: JourneyChoiceCategory.slot,
       ));
+      addedSlotCodes.add(def.code);
     }
   }
 

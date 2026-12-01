@@ -42,6 +42,10 @@ class JourneyConfigSnapshot {
   /// 统一解锁规则（journey_unlock_entries）；空=三类目标均不设门控。
   final List<JourneyUnlockEntryModel> unlockEntries;
 
+  /// 维度槽互斥组（journey_slot_exclusive_groups）；空=运营关闭全部互斥，
+  /// 表未加载时由组装侧回落内置种子。
+  final List<JourneySlotExclusiveGroupModel> exclusiveSlotGroups;
+
   /// 拾取物配置（journey_pickups，code 升序）；空=消费侧回落内置种子。
   final List<JourneyPickupConfigModel> pickupConfigs;
 
@@ -117,6 +121,7 @@ class JourneyConfigSnapshot {
     this.evoRecipes = const <JourneyEvoRecipeModel>[],
     this.relicUnlocks = const <JourneyRelicUnlockModel>[],
     this.unlockEntries = const <JourneyUnlockEntryModel>[],
+    this.exclusiveSlotGroups = const <JourneySlotExclusiveGroupModel>[],
     this.pickupConfigs = const <JourneyPickupConfigModel>[],
     this.dailyMaps = const <JourneyDailyMapModel>[],
     this.endlessWaves = const <JourneyEndlessWaveModel>[],
@@ -132,6 +137,17 @@ class JourneyConfigSnapshot {
     this.scoreDimIds = const <String, String>{},
     required this.fromSeed,
   });
+
+  /// 生效的互斥组：停用组与有效成员不足 2 个的组不参与过滤，成员去重。
+  List<Set<String>> get activeExclusiveSlotGroups {
+    final groups = <Set<String>>[];
+    for (final group in exclusiveSlotGroups) {
+      if (!group.enabled || group.code.trim().isEmpty) continue;
+      final members = group.slotCodes.toSet();
+      if (members.length >= 2) groups.add(members);
+    }
+    return groups;
+  }
 
   /// 维度定义（code → def）；远端空表回落内置种子。
   Map<String, JourneySlotDefModel> slotDefMap() {

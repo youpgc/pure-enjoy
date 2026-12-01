@@ -461,6 +461,8 @@ const List<Map<String, dynamic>> kJourneySlotDefSeed =
   {'code': 'supersonic', 'name': '超音速', 'kind': 'attribute', 'effect_per_level': '高移速获得增伤', 'max_level': 9, 'value_per_level': 0.0333333333},
   // 重击：按等级降低环绕转速换单次命中增伤，降速量钳到乘区下限
   {'code': 'heavy_strike', 'name': '重击', 'kind': 'attribute', 'effect_per_level': '转速−5%/级·增伤+10%/级', 'max_level': 9, 'value_per_level': 0.10},
+  // 负重：按等级降低移速乘区换单次命中增伤，降速量钳到乘区下限，与超音速互斥
+  {'code': 'burden', 'name': '负重', 'kind': 'attribute', 'effect_per_level': '移速−5%/级·增伤+10%/级', 'max_level': 9, 'value_per_level': 0.10},
   // 命中特效：乾坤加盾（1~9 级 20~100 点）、淬毒（1~9 级 5%~30%/秒·5 秒）
   {'code': 'qiankun', 'name': '乾坤', 'kind': 'effect', 'effect_per_level': '命中获护盾 20~100', 'max_level': 9, 'value_per_level': 10},
   {'code': 'poison', 'name': '淬毒', 'kind': 'effect', 'effect_per_level': '命中中毒 5%~30%/秒·5秒', 'max_level': 9, 'value_per_level': 0.03125},
@@ -474,6 +476,7 @@ const List<Map<String, dynamic>> kJourneyUnlockEntrySeed =
   {'code': 'slot:execute', 'target_kind': 'slot', 'target_code': 'execute', 'condition_type': 'achievement', 'condition_value': 'journey_first_clear_20', 'merit_cost': 6000, 'remark': '处决·三打白骨精'},
   {'code': 'slot:bloodlust', 'target_kind': 'slot', 'target_code': 'bloodlust', 'condition_type': 'boss_killed', 'condition_value': 'honghaier', 'merit_cost': 6000, 'remark': '嗜血·伏诛红孩儿'},
   {'code': 'slot:heavy_strike', 'target_kind': 'slot', 'target_code': 'heavy_strike', 'condition_type': 'boss_killed', 'condition_value': 'jiuling_yuansheng', 'merit_cost': 6000, 'remark': '重击·伏诛九灵元圣'},
+  {'code': 'slot:burden', 'target_kind': 'slot', 'target_code': 'burden', 'condition_type': 'boss_killed', 'condition_value': 'baixiang_jing', 'merit_cost': 5000, 'remark': '负重·伏诛白象精'},
   {'code': 'slot:desperation', 'target_kind': 'slot', 'target_code': 'desperation', 'condition_type': 'boss_killed', 'condition_value': 'niu_mowang', 'merit_cost': 5000, 'remark': '背水一战·伏诛牛魔王'},
   {'code': 'slot:reflect', 'target_kind': 'slot', 'target_code': 'reflect', 'condition_type': 'achievement', 'condition_value': 'journey_kills_5000', 'merit_cost': 5000, 'remark': '金钟罩·伏魔万夫'},
   {'code': 'slot:crit_damage', 'target_kind': 'slot', 'target_code': 'crit_damage', 'condition_type': 'achievement', 'condition_value': 'journey_merit_2000', 'merit_cost': 5000, 'remark': '暴伤·功德圆满'},
@@ -676,4 +679,11 @@ const List<Map<String, dynamic>> kJourneyDailyMapSeed = <Map<String, dynamic>>[
   {'code': 'huangfengling', 'name': '黄风岭', 'theme_color': '#D4A73F', 'milestone_li': 1600, 'description': '黄沙漫岭，妖风裹挟而行', 'sort': 3},
   {'code': 'liushahe', 'name': '流沙河', 'theme_color': '#5B9BD5', 'milestone_li': 2000, 'description': '八百里流沙，鹅毛难浮', 'sort': 4},
   {'code': 'huoyanshan', 'name': '火焰山', 'theme_color': '#D4593F', 'milestone_li': 2600, 'description': '八百里火焰，寸草不生', 'sort': 5},
+];
+
+/// 维度槽互斥组兜底种子（journey_slot_exclusive_groups）：配置表未就绪时
+/// 保证互斥规则仍生效；表已加载但为空代表运营关闭全部互斥。
+const List<Map<String, dynamic>> kJourneySlotExclusiveGroupSeed =
+    <Map<String, dynamic>>[
+  {'code': 'move_speed_amp', 'name': '移速增伤路线', 'slot_codes': 'supersonic,burden', 'sort_order': 10, 'enabled': true},
 ];
