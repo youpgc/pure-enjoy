@@ -16,7 +16,15 @@ class JourneySprites {
   static final Map<ui.Picture, Size> _sourceSizes = <ui.Picture, Size>{};
 
   // 资源路径拼装（与 assets/games/journey/ 下文件一一对应）
-  static String monster(String code) => 'assets/games/journey/monster_$code.svg';
+  /// 同一妖王在主线与幻影使用不同数据 code，图形共用一份形象。
+  /// 幻影 code 在此归一到主线图形键，数据层仍按各自 code 独立运行。
+  static const Map<String, String> _monsterSpriteAliases = <String, String>{
+    'qing_shi_jing': 'qingshi_jing',
+    'bai_xiang_jing': 'baixiang_jing',
+  };
+
+  static String monster(String code) =>
+      'assets/games/journey/monster_${_monsterSpriteAliases[code] ?? code}.svg';
   static String pickup(String kind) => 'assets/games/journey/pickup_$kind.svg';
   static String weapon(String code) => 'assets/games/journey/weapon_$code.svg';
   /// 武器维度槽图标（HUD 槽位与局内三选一卡共用，保证同源同形）
