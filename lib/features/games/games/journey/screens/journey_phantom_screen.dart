@@ -9,7 +9,7 @@ import '../widgets/journey_loading.dart';
 import '../widgets/journey_load_error.dart';
 import 'journey_phantom_loadout_screen.dart';
 
-/// 试炼幻影选场页：按层序展示场次，每日一层，通关后开启下一轮。
+/// 幻影试炼选场页：按层序展示场次，每日一层，通关后开启下一轮。
 /// 场次、奖励与属性提升来自后台配置，缺表时回落内置种子。
 class JourneyPhantomScreen extends StatefulWidget {
   const JourneyPhantomScreen({super.key});
@@ -61,14 +61,14 @@ class _JourneyPhantomScreenState extends State<JourneyPhantomScreen> {
   Widget build(BuildContext context) {
     if (_loadFailed) {
       return JourneyPageScaffold(
-        title: '试炼幻影',
+        title: '幻影试炼',
         body: JourneyLoadError(onRetry: _retry),
       );
     }
     final config = _config;
     if (config == null) {
       return const JourneyPageScaffold(
-        title: '试炼幻影',
+        title: '幻影试炼',
         body: Center(child: JourneyLoading(label: '西行中…')),
       );
     }
@@ -79,7 +79,7 @@ class _JourneyPhantomScreenState extends State<JourneyPhantomScreen> {
       stages.map((s) => s.tier).toList(),
     );
     return JourneyPageScaffold(
-      title: '试炼幻影',
+      title: '幻影试炼',
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: <Widget>[
@@ -93,7 +93,7 @@ class _JourneyPhantomScreenState extends State<JourneyPhantomScreen> {
                         color: JourneyTheme.gold, size: 22),
                     SizedBox(width: 8),
                     Expanded(
-                      child: Text('试炼幻影',
+                      child: Text('幻影试炼',
                           style: JourneyTheme.titleLg),
                     ),
                   ],
@@ -138,6 +138,10 @@ class _JourneyPhantomScreenState extends State<JourneyPhantomScreen> {
         : isNext
             ? JourneyTheme.gold
             : JourneyTheme.textFaint;
+    final config = JourneyConfigService.instance.cached ?? _config;
+    final entryLevel = config?.phantomEntryLevel(stage) ?? stage.difficulty;
+    final slotBudget = stage.slotCardBudget(entryLevel);
+    final baseBudget = stage.baseCardBudget(entryLevel, slotBudget);
     return JourneyCard(
       onTap: isNext ? () => _openLoadout(stage) : null,
       child: Row(
@@ -172,7 +176,8 @@ class _JourneyPhantomScreenState extends State<JourneyPhantomScreen> {
                 const SizedBox(height: 2),
                 Text(
                   '挑战难度 ${stage.difficulty} · 属性加成 +${(stage.attrBoostPct * 100).round()}%'
-                  ' · 可选槽位 ${stage.slotPickCount} · 可选法宝 ${stage.weaponPickCount}',
+                  ' · 槽位选卡 $slotBudget 次（最多 ${stage.slotPickCount} 槽）'
+                  ' · 基础属性 $baseBudget 次 · 可选法宝 ${stage.weaponPickCount}',
                   style: JourneyTheme.caption,
                 ),
                 Text(

@@ -93,6 +93,7 @@ extension _JourneyBattlePrepare on _JourneyBattleScreenState {
         presetSlots: widget.phantomPresetSlots,
         presetPassives: widget.phantomPresetPassives,
         presetEffects: widget.phantomPresetEffects,
+        presetBaseCards: widget.phantomPresetBaseCards,
       ),
       monsterCap: snapshot.monsterCap,
       config: snapshot,

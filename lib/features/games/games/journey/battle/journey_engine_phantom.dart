@@ -1,6 +1,6 @@
 part of 'journey_flame_game.dart';
 
-/// 试炼幻影模式引擎：按场次配置注入属性与自选，场上只刷一批护卫和 Boss，
+/// 幻影试炼模式引擎：按场次配置注入属性与自选，场上只刷一批护卫和 Boss，
 /// 不做波次刷新；护卫清空后按剩余次数延迟补充。强度随场次与周目递增。
 extension JourneyPhantomEngine on JourneyFlameGame {
   /// 初始化幻影场次：回查配置、结算强度系数、挂载重召状态。
@@ -31,13 +31,18 @@ extension JourneyPhantomEngine on JourneyFlameGame {
   double get phantomGuardBuff =>
       levelMult * (phantomStage?.buffMult ?? 1.0) * phantomCycleFactor;
 
-  /// 进场自选注入：预置维度槽/被动法宝/特效法宝。
-  /// 在 _applyLoadout 之后调用，复用习得/入槽原语，不触碰升级计数。
+  /// 进场自选注入：按玩家在选卡次数预算内分配的等级预置维度槽，
+  /// 并预置被动/特效法宝。在 _applyLoadout 之后调用，复用习得/入槽原语。
   void applyPhantomLoadout() {
     if (!_isPhantom(this)) return;
     final lo = loadout;
-    for (final code in lo.presetSlots) {
+    for (final entry in lo.presetSlots.entries) {
+      final code = entry.key;
+      final maxLv = slotDefOf(code)?.maxLevel ?? 9;
+      final want = entry.value.clamp(1, maxLv);
       if (weaponSlots.length < 6) learnSlot(code);
+      final cur = slotLevel(code);
+      if (cur > 0 && cur < want) upgradeSlot(code, delta: want - cur);
     }
     for (final code in lo.presetPassives) {
       if (passiveSlotCodes.length < 6) _grantPassiveWeapon(code);
@@ -45,17 +50,45 @@ extension JourneyPhantomEngine on JourneyFlameGame {
     effectWeapons.addAll(lo.presetEffects);
   }
 
-  /// 入场成型：按场次挑战难度补齐角色等级与维度槽等级，复用常规升级链路
-  /// 结算攻击、生命、境界与法宝品阶，不产生选卡或暂停。
+  /// 等级对应选卡的余量注入：玩家在进场页把扣掉维度槽与法宝后的次数
+  /// 自由分配到攻击/生命/移速/回复/拾取，按常规升级卡同口径逐张结算，
+  /// 攻击仍受全局封顶钳制。在自选注入之后、成型加成之前调用。
+  void applyPhantomBaseCards() {
+    if (!_isPhantom(this)) return;
+    const kindByCode = <String, JourneyUpgradeKind>{
+      'attack': JourneyUpgradeKind.attack,
+      'max_hp': JourneyUpgradeKind.maxHp,
+      'move_speed': JourneyUpgradeKind.moveSpeed,
+      'regen': JourneyUpgradeKind.regen,
+      'pickup_range': JourneyUpgradeKind.pickupRange,
+    };
+    final cardMap =
+        config?.upgradeCardMap() ?? const <String, JourneyUpgradeCardModel>{};
+    var attackApplied = false;
+    for (final entry in loadout.presetBaseCards.entries) {
+      final kind = kindByCode[entry.key];
+      if (kind == null) continue;
+      if (cardMap[entry.key]?.enabled == false) continue;
+      final times = entry.value.clamp(0, 99);
+      for (var i = 0; i < times; i++) {
+        applyBaseCardEffect(kind, refreshGrade: false);
+      }
+      if (kind == JourneyUpgradeKind.attack && times > 0) attackApplied = true;
+    }
+    if (attackApplied) _refreshWeaponGrade();
+  }
+
+  /// 入场成型：按场次挑战难度补齐角色等级，维度槽等级由进场页分配；
+  /// 复用常规升级链路结算攻击、生命、境界与法宝品阶，不产生选卡或暂停。
   void applyPhantomMaturity() {
     if (!_isPhantom(this)) return;
     final difficulty = phantomStage?.difficulty ?? level.difficulty;
-    final perDifficulty = battleNum('phantom', 'level_per_difficulty',
-        kJourneyPhantomLevelPerDifficulty);
-    final divisor =
-        battleNum('phantom', 'slot_divisor', kJourneyPhantomSlotDivisor);
-    final targetLv = math.max(
-        1, (difficulty * perDifficulty).round().clamp(1, _charLevelCap).toInt());
+    final targetLv = journeyPhantomEntryLevel(
+      difficulty,
+      battleNum('phantom', 'level_per_difficulty',
+          kJourneyPhantomLevelPerDifficulty),
+      _charLevelCap,
+    );
 
     // 逐级补齐，保持境界突破与生命复利和常规升级同源。
     while (_charLv < targetLv) {
@@ -72,12 +105,7 @@ extension JourneyPhantomEngine on JourneyFlameGame {
     if (_charLv >= _charLevelCap) _enterPostMaxAccumulation();
     _refreshWeaponGrade();
 
-    final slotLv = math.max(1, (difficulty / divisor).ceil());
-    for (final slot in weaponSlots.toList(growable: false)) {
-      final maxLv = slotDefOf(slot.code)?.maxLevel ?? 9;
-      final want = math.min(slotLv, maxLv);
-      if (slot.level < want) upgradeSlot(slot.code, delta: want - slot.level);
-    }
+    // 维度槽等级由玩家在进场自选页按选卡次数预算分配，成型阶段不再统一升槽。
 
     // 进场属性加成在成型完成后按最终上限结算，成长血量不会被稀释。
     final boost = phantomStage?.attrBoostPct ?? 0;

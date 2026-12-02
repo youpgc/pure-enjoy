@@ -11,6 +11,10 @@ class JourneySprites {
 
   static final Map<String, ui.Picture?> _cache = <String, ui.Picture?>{};
 
+  /// 每张精灵的真实视箱尺寸。素材 viewBox 有多种（24/48/64/220×300），
+  /// 绘制必须以素材自身尺寸缩放，否则硬编码源尺寸与素材不符时图标会缩小并偏位。
+  static final Map<ui.Picture, Size> _sourceSizes = <ui.Picture, Size>{};
+
   // 资源路径拼装（与 assets/games/journey/ 下文件一一对应）
   static String monster(String code) => 'assets/games/journey/monster_$code.svg';
   static String pickup(String kind) => 'assets/games/journey/pickup_$kind.svg';
@@ -40,6 +44,7 @@ class JourneySprites {
   static Future<ui.Picture?> _load(BuildContext context, String key) async {
     try {
       final info = await vg.loadPicture(SvgAssetLoader(key), context);
+      _sourceSizes[info.picture] = info.size;
       return info.picture;
     } catch (_) {
       return null;
@@ -57,7 +62,7 @@ class JourneySprites {
   static ui.Picture? get(String key) => _cache[key];
 
   /// 在 [canvas] 上按 [dstRect] 绘制精灵。
-  /// [srcWidth]/[srcHeight] 为该 SVG 的 viewBox 尺寸（方形资源两者相同）；
+  /// 源尺寸优先取加载时记录的素材真实视箱，[srcWidth]/[srcHeight] 仅作兜底；
   /// 两轴独立缩放以正确支持非方形视箱（如角色立绘 220×300）。
   static void draw(
     Canvas canvas,
@@ -67,10 +72,13 @@ class JourneySprites {
     required double srcHeight,
   }) {
     if (picture == null) return;
-    if (srcWidth <= 0 || srcHeight <= 0) return;
+    final source = _sourceSizes[picture];
+    final w = source?.width ?? srcWidth;
+    final h = source?.height ?? srcHeight;
+    if (w <= 0 || h <= 0) return;
     canvas.save();
     canvas.translate(dstRect.left, dstRect.top);
-    canvas.scale(dstRect.width / srcWidth, dstRect.height / srcHeight);
+    canvas.scale(dstRect.width / w, dstRect.height / h);
     canvas.drawPicture(picture);
     canvas.restore();
   }

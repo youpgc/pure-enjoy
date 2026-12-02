@@ -24,7 +24,7 @@ class JourneySettlementSheet extends StatelessWidget {
   final bool firstClear;
   final VoidCallback onRetry;
   final VoidCallback onExit;
-  /// 试炼幻影通关额外奖励：功德与天赋点（普通对局为 0，不展示）。
+  /// 幻影试炼通关额外奖励：功德与天赋点（普通对局为 0，不展示）。
   final int phantomMerit;
   final int phantomTalent;
   /// 本次幻影通关实际关联的成就 code（普通对局为空，不展示）。

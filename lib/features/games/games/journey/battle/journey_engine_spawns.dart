@@ -47,7 +47,7 @@ mixin JourneySpawnMixin {
 
   void updateSpawns(JourneyFlameGame game, double dt) {
     // 模式分支：无尽妖潮=波次生成器全权刷怪；每日游历=兜底刷怪+铜钱雨；
-    // 试炼幻影=只刷一批护卫+幻影本体（护卫全灭由幻影重召），不做波次刷新。
+    // 幻影试炼=只刷一批护卫+幻影本体（护卫全灭由幻影重召），不做波次刷新。
     if (_isEndless(game)) {
       _updateEndless(game, dt);
       return;
@@ -263,6 +263,10 @@ mixin JourneySpawnMixin {
       model: model,
       buffMult: game.buffMult,
       hpBuffMult: game.bossHpBuffMult,
+      // 幻影试炼的 Boss 血量只取幻影自己的时间项×场次倍率×周目系数，
+      // 不叠主线妖王的玩家等级项；玩家强度由进场配置的槽位/法宝/属性加成提供，
+      // 入场成型等级不反向抬高 Boss 血量。
+      bossLvHpTerm: !_isPhantom(game),
       position: bossPos.clone(),
     );
     game.boss = comp;
@@ -275,7 +279,7 @@ mixin JourneySpawnMixin {
     });
 
     // 据点守卫：妖王周边环状精英/普通怪，只数与环带可配。
-    // 试炼幻影的护卫走场次配置的独立群（seedPhantomGuards/重召），不叠此环。
+    // 幻影试炼的护卫走场次配置的独立群（seedPhantomGuards/重召），不叠此环。
     if (_isPhantom(game)) return;
     final guards = game.pool.where((m) => !m.isBoss).toList();
     final guardCount = game.battleNum('spawn', 'boss_guard_count', 10).round();

@@ -1,6 +1,6 @@
 part of 'journey_progress_service.dart';
 
-/// 西行·试炼幻影进度：分层跨天 gate、周目推进与通关额外奖励。
+/// 西行·幻影试炼进度：分层跨天 gate、周目推进与通关额外奖励。
 /// 以 part 形式访问宿主私有进度状态，与天赋/解锁扩展同范式。
 extension JourneyProgressPhantom on JourneyProgressService {
   /// 当前周目已通过的最高层序（0..11）。
@@ -54,7 +54,7 @@ extension JourneyProgressPhantom on JourneyProgressService {
     await _persist();
   }
 
-  /// 试炼幻影通关奖励：功德按底值×周目系数发放，天赋点按场次配置入池，
+  /// 幻影试炼通关奖励：功德按底值×周目系数发放，天赋点按场次配置入池，
   /// 场次关联的成就 code 同时写本地缓存与远端 user_game_achievements。
   /// 与 [settleRun] 的对局功德分开，本方法只处理「通关额外奖励」，
   /// 调用方先完成常规对局结算。
@@ -76,7 +76,7 @@ extension JourneyProgressPhantom on JourneyProgressService {
       sourceType: 'phantom_clear',
       refType: 'phantom',
       refId: achievementCode.isEmpty ? 'trial' : achievementCode,
-      remark: '试炼幻影通关奖励',
+      remark: '幻影试炼通关奖励',
       createdAt: journeyBjNow(),
     );
     final unlocked = achievementCode.isEmpty

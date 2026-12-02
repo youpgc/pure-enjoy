@@ -49,7 +49,7 @@ extension JourneyGrowth on JourneyFlameGame {
               (_nezhaWindow > 0 ? battleNum('ability', 'nezha_amp', 0.4) : 0))
           .clamp(0.0, battleNum('damage', 'amp_cap', 2.0));
 
-  /// 试炼幻影进场攻击倍率：成型后写入，按最终属性等比放大攻击基数，
+  /// 幻影试炼进场攻击倍率：成型后写入，按最终属性等比放大攻击基数，
   /// 面板基础攻击力与全部伤害口径同源同步，不占增伤轨避免双重放大。
   double get phantomAttackFactor => 1 + phantomAttackBoost;
 

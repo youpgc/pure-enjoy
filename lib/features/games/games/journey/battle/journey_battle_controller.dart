@@ -89,11 +89,15 @@ class JourneyLoadout {
   /// 标记挂对应钩子，永久生效）。
   final Set<String> abilities;
 
-  /// 试炼幻影进场自选：按场次难度分配数量，玩家自选后在 onLoad 预置。
-  /// 维度槽 code（引擎按 learnSlot Lv1 预置）、被动法宝 code、特效法宝 code。
-  final List<String> presetSlots;
+  /// 幻影试炼进场自选：玩家在选卡次数预算内自由分配各维度槽等级。
+  /// 维度槽 code→目标等级、被动法宝 code、特效法宝 code，onLoad 预置。
+  final Map<String, int> presetSlots;
   final List<String> presetPassives;
   final List<String> presetEffects;
+
+  /// 幻影试炼基础属性卡预置：code→次数，等级对应选卡的余量由玩家自由
+  /// 分配到攻击/生命/移速/回复/拾取，结算复用常规升级卡同口径。
+  final Map<String, int> presetBaseCards;
 
   const JourneyLoadout({
     this.attackAmp = 0,
@@ -108,9 +112,10 @@ class JourneyLoadout {
     this.critDamageBonus = 0,
     this.signatures = const <String>{},
     this.abilities = const <String>{},
-    this.presetSlots = const <String>[],
+    this.presetSlots = const <String, int>{},
     this.presetPassives = const <String>[],
     this.presetEffects = const <String>[],
+    this.presetBaseCards = const <String, int>{},
   });
 }
 

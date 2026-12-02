@@ -52,7 +52,7 @@ class JourneyConfigSnapshot {
   /// 每日游历地图列表（journey_daily_maps，后台可配）；空=消费侧回落种子。
   final List<JourneyDailyMapModel> dailyMaps;
 
-  /// 试炼幻影场次（journey_phantom_stages，tier 升序；空=回落内置种子）。
+  /// 幻影试炼场次（journey_phantom_stages，tier 升序；空=回落内置种子）。
   final List<JourneyPhantomStageModel> phantomStages;
 
   /// 无尽妖潮波次配置（journey_endless_waves，上限 99；空=全部内置公式）。
@@ -203,7 +203,7 @@ class JourneyConfigSnapshot {
   /// 空列表代表后台全部禁用（App 显示「今日暂无游历」）。
   List<JourneyDailyMapModel> dailyMapList() => dailyMaps;
 
-  /// 试炼幻影场次列表（tier 升序）。
+  /// 幻影试炼场次列表（tier 升序）。
   List<JourneyPhantomStageModel> phantomStageList() => phantomStages;
 
   /// 按层序取幻影场次（tier 匹配）。

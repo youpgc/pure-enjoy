@@ -37,18 +37,20 @@ class JourneyBattleScreen extends StatefulWidget {
   const JourneyBattleScreen({
     super.key,
     required this.level,
-    this.phantomPresetSlots = const <String>[],
+    this.phantomPresetSlots = const <String, int>{},
     this.phantomPresetPassives = const <String>[],
     this.phantomPresetEffects = const <String>[],
+    this.phantomPresetBaseCards = const <String, int>{},
   });
 
   final JourneyLevelModel level;
 
-  /// 试炼幻影进场自选预置（维度槽/被动法宝/特效法宝 code）：
-  /// 仅 kind='phantom' 有值，由进场自选页按场次配额选出，随 loadout 注入。
-  final List<String> phantomPresetSlots;
+  /// 幻影试炼进场自选预置（维度槽 code→等级/被动法宝/特效法宝 code）：
+  /// 仅 kind='phantom' 有值，由进场自选页在选卡次数预算内分配，随 loadout 注入。
+  final Map<String, int> phantomPresetSlots;
   final List<String> phantomPresetPassives;
   final List<String> phantomPresetEffects;
+  final Map<String, int> phantomPresetBaseCards;
 
   @override
   State<JourneyBattleScreen> createState() => _JourneyBattleScreenState();
@@ -88,7 +90,7 @@ class _JourneyBattleScreenState extends State<JourneyBattleScreen>
   JourneyRunResult? _lastResult;
   int _lastGranted = 0;
   bool _lastFirstClear = false;
-  /// 试炼幻影通关额外奖励（功德/天赋点），随结算浮层一并展示。
+  /// 幻影试炼通关额外奖励（功德/天赋点），随结算浮层一并展示。
   int _lastPhantomMerit = 0;
   int _lastPhantomTalent = 0;
   String _lastPhantomAchievement = '';

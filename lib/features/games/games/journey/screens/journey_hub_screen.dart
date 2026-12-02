@@ -22,6 +22,7 @@ import 'journey_compendium_slots.dart';
 import 'journey_records_screen.dart';
 import 'journey_record_lists.dart';
 import 'journey_hub_actions.dart';
+import 'journey_hub_mode_entries.dart';
 import '../widgets/journey_entry_card.dart';
 
 /// S2 西行主界面（hub·场景舞台版）。
@@ -94,6 +95,10 @@ class _JourneyHubScreenState extends State<JourneyHubScreen> {
 
   List<JourneyCharacterModel> get _characters =>
       _config?.characters ?? const <JourneyCharacterModel>[];
+
+  /// 幻影试炼解锁门槛：主线最远通关难号达到八十一难即开放。
+  bool get _phantomUnlocked =>
+      _progress.farthestLevelNo >= kJourneyPhantomUnlockLevel;
 
   /// 已解锁角色（切换只在这些角色间循环；唐僧为初始角色恒可用）。
   /// 统一走模型解锁口径 isCharacterUnlocked（含 tang 特判），
@@ -374,34 +379,18 @@ class _JourneyHubScreenState extends State<JourneyHubScreen> {
           ),
           // 按钮组与舞台之间保留一行间距，不硬塞下沉空白挤占舞台高度。
           const SizedBox(height: 12),
-          // 试炼幻影入口：独占一行置于模式行上方。
-          SizedBox(
-            width: double.infinity,
-            child: JourneyButton(
-              text: '试 炼 幻 影',
-              secondary: true,
-              onTap: _startPhantom,
-            ),
+          // 幻影试炼入口：独占一行置于模式行上方。
+          buildJourneyPhantomEntry(
+            unlocked: _phantomUnlocked,
+            unlockLevel: kJourneyPhantomUnlockLevel,
+            onTap: _startPhantom,
           ),
           const SizedBox(height: 8),
-          // 模式入口行：无尽妖潮 + 每日游历（一行两钮，间距 16px）
-          Row(
-            children: <Widget>[
-              Expanded(
-                child: JourneyButton(
-                  text: '无尽妖潮',
-                  onTap: _startEndless,
-                ),
-              ),
-              const SizedBox(width: 16),
-              Expanded(
-                child: JourneyButton(
-                  text: _dailyLabel,
-                  enabled: !_dailyPlayed,
-                  onTap: _startDaily,
-                ),
-              ),
-            ],
+          buildJourneyModeButtons(
+            dailyLabel: _dailyLabel,
+            dailyPlayed: _dailyPlayed,
+            onEndless: _startEndless,
+            onDaily: _startDaily,
           ),
           const SizedBox(height: 8),
           // 主按钮
@@ -486,8 +475,9 @@ class _JourneyHubScreenState extends State<JourneyHubScreen> {
     await _push(const JourneyDailyScreen());
   }
 
-  /// 试炼幻影：直达选场页（11 场逐层，跨天 gate + 周目递增）。
+  /// 幻影试炼：直达选场页（11 场逐层，跨天 gate + 周目递增）。
   Future<void> _startPhantom() async {
+    if (!_phantomUnlocked) return;
     await _push(const JourneyPhantomScreen());
   }
 

@@ -91,7 +91,7 @@ extension _JourneyBattleCallbacks on _JourneyBattleScreenState {
           levelTitle: result.levelTitle,
           runDetail: runDetail,
         );
-        // 试炼幻影通关：常规对局结算后再处理幻影专属奖励与层序推进。
+        // 幻影试炼通关：常规对局结算后再处理幻影专属奖励与层序推进。
         // 场次配置缺失时整段跳过，避免错配发奖或把 gate 写到错误层序。
         var pMerit = 0;
         var pTalent = 0;

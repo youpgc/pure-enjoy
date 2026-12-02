@@ -69,7 +69,7 @@ class _JourneyMonsterCompendiumScreenState
     final isPhantom = kJourneyPhantomBossCodes.contains(m.code);
     final isBoss = m.aiTier == 'boss' && !isPhantom;
     final tierLabel = isPhantom
-        ? '试炼幻影'
+        ? '幻影试炼'
         : switch (m.aiTier) {
           'boss' => '妖王',
           'elite' => '精英',

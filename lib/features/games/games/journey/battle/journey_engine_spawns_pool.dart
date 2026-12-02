@@ -44,7 +44,7 @@ List<JourneyMonsterModel> _buildPool(JourneyFlameGame game) {
 /// - 远端未就绪/内置兜底快照：回落关卡号区间映射（保可玩）。
 String? resolveBossCode(JourneyFlameGame game) {
   if (_isEndless(game) || _isDaily(game)) return null;
-  // 试炼幻影：幻影本体取场次配置的 phantom_code（关卡 boss_code 亦同值）。
+  // 幻影试炼：幻影本体取场次配置的 phantom_code（关卡 boss_code 亦同值）。
   if (_isPhantom(game)) {
     final configured = game.phantomStage?.phantomCode;
     if (configured != null && configured.isNotEmpty) return configured;

@@ -8,6 +8,14 @@ double? _journeyGlobalNum(Map<String, dynamic>? row, String key) {
   return null;
 }
 
+/// 幻影试炼入场等级：难度乘等级换算系数后钳到角色等级上限。
+/// 进场页、配置快照与战斗引擎共用此换算，避免口径分叉。
+int journeyPhantomEntryLevel(int difficulty, double perDifficulty, int cap) {
+  final level = (difficulty * perDifficulty).round();
+  if (level < 1) return 1;
+  return level > cap ? cap : level;
+}
+
 /// journey_globals 全局参数只读访问：列缺失/seed 快照为 null 时回落内置
 /// 兜底，保证配置表未部署或后到时行为与改造前一致。
 extension JourneyConfigGlobalsAccess on JourneyConfigSnapshot {
@@ -40,6 +48,18 @@ extension JourneyConfigGlobalsAccess on JourneyConfigSnapshot {
 
   /// 角色等级上限（满级经验条恒满）。
   int get charLevelCap => _intOr('char_level_cap', kJourneyCharLevelCap);
+
+  /// 幻影试炼入场等级：与进场页、战斗引擎共用同一换算口径。
+  int phantomEntryLevel(JourneyPhantomStageModel stage) =>
+      journeyPhantomEntryLevel(
+        stage.difficulty,
+        battleNum(
+          'phantom',
+          'level_per_difficulty',
+          kJourneyPhantomLevelPerDifficulty,
+        ),
+        charLevelCap,
+      );
 
   /// 每日游历局内功德增长上限：达上限后不再增长，仍可继续游玩。
   int get meritCap => _intOr('merit_cap', 9999);

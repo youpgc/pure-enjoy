@@ -12,9 +12,10 @@ import '../services/journey_config_service.dart';
 JourneyLoadout buildJourneyLoadout(
   JourneyProgressModel p,
   String charCode, {
-  List<String> presetSlots = const <String>[],
+  Map<String, int> presetSlots = const <String, int>{},
   List<String> presetPassives = const <String>[],
   List<String> presetEffects = const <String>[],
+  Map<String, int> presetBaseCards = const <String, int>{},
 }) {
   final snapshot = JourneyConfigService.instance.cached;
   double bv(String e, String b) {
@@ -72,6 +73,7 @@ JourneyLoadout buildJourneyLoadout(
     presetSlots: presetSlots,
     presetPassives: presetPassives,
     presetEffects: presetEffects,
+    presetBaseCards: presetBaseCards,
   );
 }
 

@@ -87,7 +87,7 @@ extension JourneyExp on JourneyFlameGame {
   /// 满级后不再升级，经验继续入账并封顶数值上限，HUD 分母显示 max，
   /// 展示「当前经验/max」，经验条保持充满。
   void gainExp(double amount) {
-    // 试炼幻影的发育在进场时一次性给足，局内不再靠击杀升级选卡。
+    // 幻影试炼的发育在进场时一次性给足，局内不再靠击杀升级选卡。
     if (_isPhantom(this)) return;
     // 上限提高时先退出累计态（预留突破逻辑）：必须在入账与升级循环之前，
     // 否则累计大值会被 while 一次连升多级。折算为本级进度后再走常规结算。

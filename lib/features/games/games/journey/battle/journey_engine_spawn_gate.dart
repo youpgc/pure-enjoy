@@ -61,7 +61,7 @@ JourneyHeatZoneModel? _safeValleyHit(
   return null;
 }
 
-/// 玩家活动环带落点：常规半径 420~1200，试炼幻影收窄到 180~440 以贴合小场地。
+/// 玩家活动环带落点：常规半径 420~1200，幻影试炼收窄到 180~440 以贴合小场地。
 /// 供开局铺场与兜底刷怪使用（刻意围绕玩家，不走全图均匀）。
 Vector2 _aroundPlayerPosition(JourneyFlameGame game) {
   final size = game.worldSize;

@@ -195,6 +195,43 @@ extension JourneyLifecycle on JourneyFlameGame {
   /// 主动结算（「结算」按钮/暂停面板「提前结算」）：走通关结算路径。
   void settleNow() => _finish(cleared: true);
 
+  /// 基础属性卡单卡结算：常规升级卡与幻影进场自选共用此口径，保证选卡
+  /// 数值、生命复利与攻击封顶两处完全一致（table 值优先、内置兜底）。
+  /// 批量注入时传 refreshGrade=false，由调用方在循环结束后统一刷新品阶。
+  void applyBaseCardEffect(
+    JourneyUpgradeKind kind, {
+    bool refreshGrade = true,
+  }) {
+    switch (kind) {
+      case JourneyUpgradeKind.moveSpeed:
+        moveSpeedAmp += upgradeCardValue('move_speed', config?.upgradeMove ?? 0.09);
+        break;
+      case JourneyUpgradeKind.maxHp:
+        final hpUp = upgradeCardValue('max_hp', config?.upgradeHp ?? 20) *
+            (1 + player.pantaoHpRatio + player.hpBonusRatio);
+        player.maxHp += hpUp;
+        player.hp += hpUp;
+        controller.hud.maxHp.value = player.maxHp;
+        controller.hud.hp.value = player.hp;
+        break;
+      case JourneyUpgradeKind.regen:
+        player.regen += upgradeCardValue('regen', config?.upgradeRegen ?? 1.0);
+        break;
+      case JourneyUpgradeKind.pickupRange:
+        player.pickupRange +=
+            upgradeCardValue('pickup_range', config?.upgradePickup ?? 18);
+        break;
+      case JourneyUpgradeKind.attack:
+        final step = upgradeCardValue('attack', config?.upgradeAttack ?? kJourneyUpgradeAttack);
+        final cap = config?.attackUpgradeCap ?? kJourneyAttackUpgradeCap;
+        cardAttackTotal = math.min(cardAttackTotal + step, cap);
+        if (refreshGrade) _refreshWeaponGrade();
+        break;
+      default:
+        break;
+    }
+  }
+
   /// 三选一选定：应用加成；仍有余级则继续弹卡，否则恢复运行。
   /// （候选池构建见 choices part 的 drawChoices，本方法只结算。）
   void applyUpgrade(JourneyUpgradeChoice choice) {
@@ -225,28 +262,11 @@ extension JourneyLifecycle on JourneyFlameGame {
         );
         break;
       case JourneyUpgradeKind.moveSpeed:
-        moveSpeedAmp += upgradeCardValue('move_speed', config?.upgradeMove ?? 0.09);
-        break;
       case JourneyUpgradeKind.maxHp:
-        final hpUp = upgradeCardValue('max_hp', config?.upgradeHp ?? 20) *
-            (1 + player.pantaoHpRatio + player.hpBonusRatio);
-        player.maxHp += hpUp;
-        player.hp += hpUp;
-        controller.hud.maxHp.value = player.maxHp;
-        controller.hud.hp.value = player.hp;
-        break;
       case JourneyUpgradeKind.regen:
-        player.regen += upgradeCardValue('regen', config?.upgradeRegen ?? 1.0);
-        break;
       case JourneyUpgradeKind.pickupRange:
-        player.pickupRange +=
-            upgradeCardValue('pickup_range', config?.upgradePickup ?? 18);
-        break;
       case JourneyUpgradeKind.attack:
-        final step = upgradeCardValue('attack', config?.upgradeAttack ?? kJourneyUpgradeAttack);
-        final cap = config?.attackUpgradeCap ?? kJourneyAttackUpgradeCap;
-        cardAttackTotal = math.min(cardAttackTotal + step, cap);
-        _refreshWeaponGrade();
+        applyBaseCardEffect(choice.kind);
         break;
     }
     _pendingLevelUps--;

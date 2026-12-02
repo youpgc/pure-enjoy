@@ -10,7 +10,10 @@ import '../services/journey_seed.dart';
 import '../widgets/journey_theme.dart';
 import '../widgets/journey_widgets.dart';
 
-/// 试炼幻影进场自选页：按场次配额选择维度槽与法宝，进场时预置到对局。
+part 'journey_phantom_loadout_base_cards.dart';
+part 'journey_phantom_loadout_sections.dart';
+
+/// 幻影试炼进场自选页：在选卡次数预算内自由分配维度槽等级，另按配额选法宝。
 class JourneyPhantomLoadoutScreen extends StatefulWidget {
   const JourneyPhantomLoadoutScreen({
     super.key,
@@ -28,9 +31,27 @@ class JourneyPhantomLoadoutScreen extends StatefulWidget {
 
 class _JourneyPhantomLoadoutScreenState
     extends State<JourneyPhantomLoadoutScreen> {
-  final Set<String> _slots = <String>{};
+  /// 维度槽 code→分配等级（每张卡=1级）；法宝 code 集合；
+  /// 基础属性卡 code→分配次数（每张卡=1次）。
+  final Map<String, int> _slots = <String, int>{};
   final Set<String> _selectedWeapons = <String>{};
+  final Map<String, int> _baseCards = <String, int>{};
   bool _starting = false;
+
+  /// 本场选卡次数预算：配置缺失时按入场等级兜底，显式 0 即为不分配。
+  int get _cardBudget => widget.stage.slotCardBudget(_initialLevel);
+
+  /// 基础属性卡预算：配置缺失时按入场等级扣除维度槽与法宝次数推算。
+  int get _baseBudget =>
+      widget.stage.baseCardBudget(_initialLevel, _cardBudget);
+
+  /// 已用卡数=各槽等级合计。
+  int get _usedCards =>
+      _slots.values.fold<int>(0, (sum, level) => sum + level);
+
+  /// 基础属性卡已用次数合计。
+  int get _usedBaseCards =>
+      _baseCards.values.fold<int>(0, (sum, times) => sum + times);
 
   List<JourneySlotDefModel> get _slotDefs {
     final snapshot = JourneyConfigService.instance.cached;
@@ -53,41 +74,46 @@ class _JourneyPhantomLoadoutScreenState
     }).toList(growable: false);
   }
 
-  /// 入场成型等级：与引擎同源读取幻影换算参数，离线时用内置兜底值。
-  double _phantomNum(String code, double fallback) =>
-      JourneyConfigService.instance.cached?.battleNum('phantom', code, fallback) ??
-      fallback;
-
+  /// 入场成型等级：与配置快照、战斗引擎共用同一换算口径。
   int get _initialLevel {
-    final cap = JourneyConfigService.instance.cached?.charLevelCap ??
-        kJourneyCharLevelCap;
-    final per = _phantomNum(
-        'level_per_difficulty', kJourneyPhantomLevelPerDifficulty);
-    return math.max(
-        1, (widget.stage.difficulty * per).round().clamp(1, cap).toInt());
+    final cached = JourneyConfigService.instance.cached;
+    return journeyPhantomEntryLevel(
+      widget.stage.difficulty,
+      cached?.battleNum('phantom', 'level_per_difficulty',
+              kJourneyPhantomLevelPerDifficulty) ??
+          kJourneyPhantomLevelPerDifficulty,
+      cached?.charLevelCap ?? kJourneyCharLevelCap,
+    );
   }
 
-  int get _initialSlotLevel {
-    final divisor = _phantomNum('slot_divisor', kJourneyPhantomSlotDivisor);
-    final target = math.max(1, (widget.stage.difficulty / divisor).ceil());
-    final defs = _slotDefs;
-    if (defs.isEmpty) return target;
-    var highest = 1;
-    for (final def in defs) {
-      highest = math.max(highest, math.min(target, def.maxLevel));
-    }
-    return highest;
-  }
-
-  bool _slotSelected(String code) => _slots.contains(code);
   bool _weaponSelected(String code) => _selectedWeapons.contains(code);
+
+  int _slotLevel(String code) => _slots[code] ?? 0;
+
+  int _slotMaxLevel(String code) =>
+      JourneyConfigService.instance.cached?.slotDefMap()[code]?.maxLevel ?? 9;
 
   void _toggleSlot(String code) {
     setState(() {
-      if (_slots.contains(code)) {
+      if (_slots.containsKey(code)) {
         _slots.remove(code);
-      } else if (_slots.length < widget.stage.slotPickCount) {
-        _slots.add(code);
+      } else if (_slots.length < widget.stage.slotPickCount &&
+          _usedCards < _cardBudget) {
+        _slots[code] = 1;
+      }
+    });
+  }
+
+  void _adjustSlotLevel(String code, int delta) {
+    setState(() {
+      final cur = _slots[code] ?? 0;
+      if (cur <= 0) return;
+      final next = cur + delta;
+      if (next < 1) {
+        _slots.remove(code);
+      } else if (next <= _slotMaxLevel(code) &&
+          _usedCards - cur + next <= _cardBudget) {
+        _slots[code] = next;
       }
     });
   }
@@ -111,76 +137,96 @@ class _JourneyPhantomLoadoutScreenState
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: <Widget>[
-          JourneyPanel(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Text(
-                  '第 ${stage.tier} 层 · 第 ${widget.cycle} 轮',
-                  style: JourneyTheme.title,
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  '入场等级 Lv$_initialLevel · 槽位最高 Lv$_initialSlotLevel',
-                  style: JourneyTheme.body,
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  '本场属性加成 +${(stage.attrBoostPct * 100).round()}%：'
-                  '生命、护甲、攻击和伤害同步提升',
-                  style: JourneyTheme.body,
-                ),
-                if (stage.description.isNotEmpty) ...<Widget>[
-                  const SizedBox(height: 6),
-                  Text(stage.description, style: JourneyTheme.caption),
-                ],
-              ],
-            ),
-          ),
+          _summaryPanel(),
           const SizedBox(height: 12),
-          JourneySectionTitle(
-            text: '可选槽位（${_slots.length}/${stage.slotPickCount}）',
-          ),
-          if (stage.slotPickCount == 0)
-            const JourneyPanel(
-              child: Text('本层无需选择槽位', style: JourneyTheme.caption),
-            )
-          else
-            for (final def in _slotDefs)
-              _pickRow(
-                code: def.code,
-                name: def.name,
-                desc: def.effectPerLevel,
-                selected: _slotSelected(def.code),
-                enabled: _slotSelected(def.code) ||
-                    _slots.length < stage.slotPickCount,
-                onTap: () => _toggleSlot(def.code),
-              ),
-          const SizedBox(height: 12),
-          JourneySectionTitle(
-            text: '可选法宝（${_selectedWeapons.length}/${stage.weaponPickCount}）',
-          ),
-          if (stage.weaponPickCount == 0)
-            const JourneyPanel(
-              child: Text('本层无需选择法宝', style: JourneyTheme.caption),
-            )
-          else
-            for (final w in _weapons)
-              _pickRow(
-                code: w.code,
-                name: w.name,
-                desc: w.desc,
-                selected: _weaponSelected(w.code),
-                enabled: _weaponSelected(w.code) ||
-                    _selectedWeapons.length < stage.weaponPickCount,
-                onTap: () => _toggleWeapon(w.code),
-              ),
+          ..._slotSection(),
+          ..._baseSection(),
+          ..._weaponSection(),
           const SizedBox(height: 16),
           JourneyButton(
             text: '开始挑战',
             onTap: _start,
           ),
         ],
+      ),
+    );
+  }
+
+  /// 维度槽选择行：未选中时点击占 1 张卡习得；选中后可用 +/- 调整等级，
+  /// 每级消耗 1 张卡，受预算与槽自身等级上限约束。
+  Widget _slotRow({
+    required String code,
+    required String name,
+    required String desc,
+    required int maxLevel,
+    required int level,
+    required bool canAddSlot,
+  }) {
+    final selected = level > 0;
+    final canLevelUp = selected &&
+        level < maxLevel &&
+        _usedCards < _cardBudget;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 6),
+      child: JourneyCard(
+        onTap: selected ? null : (canAddSlot ? () => _toggleSlot(code) : null),
+        child: Row(
+          children: <Widget>[
+            Icon(
+              selected ? Icons.check_circle : Icons.radio_button_unchecked,
+              color: selected ? JourneyTheme.gold : JourneyTheme.textFaint,
+              size: 20,
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text(name, style: JourneyTheme.body),
+                  if (desc.isNotEmpty)
+                    Text(desc, style: JourneyTheme.caption),
+                ],
+              ),
+            ),
+            if (selected) ...<Widget>[
+              _levelButton(
+                icon: Icons.remove,
+                enabled: true,
+                onTap: () => _adjustSlotLevel(code, -1),
+              ),
+              SizedBox(
+                width: 28,
+                child: Text(
+                  'Lv$level',
+                  textAlign: TextAlign.center,
+                  style: JourneyTheme.body,
+                ),
+              ),
+              _levelButton(
+                icon: Icons.add,
+                enabled: canLevelUp,
+                onTap: () => _adjustSlotLevel(code, 1),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _levelButton({
+    required IconData icon,
+    required bool enabled,
+    required VoidCallback onTap,
+  }) {
+    return SizedBox(
+      width: 32,
+      height: 32,
+      child: IconButton(
+        padding: EdgeInsets.zero,
+        icon: Icon(icon, size: 18),
+        color: enabled ? JourneyTheme.gold : JourneyTheme.textFaint,
+        onPressed: enabled ? onTap : null,
       ),
     );
   }
@@ -246,7 +292,7 @@ class _JourneyPhantomLoadoutScreenState
           builder: (_) => JourneyBattleScreen(
             level: JourneyLevelModel(
               levelNo: 0,
-              title: '试炼幻影 · '
+              title: '幻影试炼 · '
                   '${JourneyConfigService.instance.phantomOpponentName(stage.phantomCode)}',
               regionCode: regionCode,
               kind: 'phantom',
@@ -256,9 +302,10 @@ class _JourneyPhantomLoadoutScreenState
               bossFights: 0,
               difficulty: stage.difficulty,
             ),
-            phantomPresetSlots: _slots.toList(growable: false),
+            phantomPresetSlots: Map<String, int>.from(_slots),
             phantomPresetPassives: passives,
             phantomPresetEffects: effects,
+            phantomPresetBaseCards: Map<String, int>.from(_baseCards),
           ),
         ),
       );

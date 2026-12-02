@@ -77,6 +77,7 @@ part 'journey_engine_bounds.dart';
 part 'journey_engine_curve.dart';
 part 'journey_engine_growth.dart';
 part 'journey_engine_autohunt.dart';
+part 'journey_engine_frame_flow.dart';
 
 /// 西行·Flame 对局主类：平铺大地图全向自由探索，环绕法宝周期收割；
 /// 妖王驻守地图据点，循罗盘击杀通关，接触伤害全局 0.5s 节拍。
@@ -115,16 +116,16 @@ class JourneyFlameGame extends FlameGame
   /// 对局中每日/无尽取 spawn 组上限、关卡改走玩家附近活跃怪门控。
   final int monsterCap;
 
-  /// 试炼幻影当前场次配置（由 phantomStageCode 回查配置快照）。
+  /// 幻影试炼当前场次配置（由 phantomStageCode 回查配置快照）。
   JourneyPhantomStageModel? phantomStage;
 
-  /// 试炼幻影护卫重召状态：剩余可重召次数、冷却计时、是否已触发本轮重召。
+  /// 幻影试炼护卫重召状态：剩余可重召次数、冷却计时、是否已触发本轮重召。
   int phantomRecallLeft = 0;
   double phantomRecallCd = 0;
   bool _phantomRecallArmed = false;
 
-  /// 平铺大地图边长：全向可走，规模随关号递增（配置化随 SQL 批次落地）；
-  /// 无尽妖潮用小地图（2000）保持遭遇密度，试炼幻影用独立小场地。
+  /// 平铺大地图边长：全向可走，规模随关号递增并可由后台参数覆盖；
+  /// 无尽妖潮用小地图（2000）保持遭遇密度，幻影试炼用独立小场地。
   double get worldSize => _isPhantom(this)
       ? battleNum('phantom', 'arena_size', kJourneyPhantomArenaSize)
       : _isEndless(this)
@@ -374,7 +375,7 @@ class JourneyFlameGame extends FlameGame
   /// 与武器增伤（damageAmp）分轨：武器增伤只加成武器伤害，额外增伤加成全部。
   double extraAmp = 0;
 
-  /// 试炼幻影进场攻击加成：成型后写入，按最终属性等比放大攻击基数。
+  /// 幻影试炼进场攻击加成：成型后写入，按最终属性等比放大攻击基数。
   double phantomAttackBoost = 0;
   @override
   double moveSpeedAmp = 1.0;
@@ -394,26 +395,8 @@ class JourneyFlameGame extends FlameGame
   @override
   Future<void> onLoad() async {
     pool = _buildPool(this);
-    // 每日游历按图怪物池（journey_daily_maps.monster_pool，后台逐图可配；
-    // 空=内置全怪池兜底）：非空时过滤刷怪池（妖王本就被 _buildPool 排除）；
-    // 过滤后空池（怪种失效/误配妖王）回落全池并上报，保「配置断裂可玩」
-    if (_isDaily(this)) {
-      final codes = config?.dailyMapOf(level.regionCode)?.monsterPool;
-      if (codes != null && codes.isNotEmpty) {
-        final filtered =
-            pool.where((m) => codes.contains(m.code)).toList(growable: true);
-        if (filtered.isNotEmpty) {
-          pool = filtered;
-        } else {
-          ErrorReporter.reportMessage(
-            '每日游历 ${level.regionCode} 怪物池全部失效，回落全怪池',
-            module: 'games',
-            level: 'warning',
-          );
-        }
-      }
-    }
-    // 试炼幻影：先回查场次配置（强度/护卫/重召依赖），再解析妖王降临。
+    applyDailyMonsterPool(this);
+    // 幻影试炼：先回查场次配置（强度/护卫/重召依赖），再解析妖王降临。
     initPhantomStage();
     bossModel = _bossOfRegion(this);
     initWaveProgress(this);
@@ -421,7 +404,7 @@ class JourneyFlameGame extends FlameGame
     await JourneyFxTextures.ensureInitialized();
     setupWorld();
 
-    // 妖王首次降临倒计时：试炼幻影用自己的降临延迟，末段沿用降临幻影预告；
+    // 妖王首次降临倒计时：幻影试炼用自己的降临延迟，末段沿用降临幻影预告；
     // 其余模式按全局延迟留出发育窗口。
     _bossSpawnCountdown = bossModel == null
         ? 0
@@ -430,7 +413,7 @@ class JourneyFlameGame extends FlameGame
                 kJourneyPhantomBossSpawnDelaySec)
             : (config?.bossSpawnDelaySec ?? kJourneyBossSpawnDelaySec))
             .toDouble();
-    // 其余模式照常铺场；试炼幻影护卫在入场成型后布置，强度按成型等级结算。
+    // 其余模式照常铺场；幻影试炼护卫在入场成型后布置，强度按成型等级结算。
     if (!_isPhantom(this)) {
       seedInitialPack(this);
     }
@@ -448,8 +431,10 @@ class JourneyFlameGame extends FlameGame
     _buildStarterArm();
     _applyCharacterKit();
     _applyLoadout();
-    // 试炼幻影：按场次属性提升与进场自选注入（预置槽/法宝），再按难度补齐等级。
+    // 幻影试炼：进场自选注入（预置槽/法宝）与等级对应选卡的基础属性卡，
+    // 均在成型加成之前结算；再按难度补齐等级并按最终上限施加属性加成。
     applyPhantomLoadout();
+    applyPhantomBaseCards();
     applyPhantomMaturity();
     // 护卫在成型后铺场，血量按成型等级结算，与降临幻影强度同源。
     if (_isPhantom(this)) {
@@ -458,41 +443,12 @@ class JourneyFlameGame extends FlameGame
     // 并行攻击单位在环绕臂与局外注入完成后构建（数值依赖 _charLv 与 config）。
     attackUnits?.rebuild();
 
-    // onLoad 发生于 GameWidget 挂载（构建）期：HUD 通知一律调度到帧尾，
-    // 防 ValueListenableBuilder markNeedsBuild during build 异常
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      controller.hud.maxHp.value = player.maxHp;
-      controller.hud.hp.value = player.hp;
-      controller.hud.shield.value = player.shield;
-      controller.hud.realmTitle.value = realmTitle;
-      // 无妖章回（原著无妖）：罗盘位口径分派——每日游历不展示通关条件/提示
-      // （进图即亮「功成」、随时可结算）；无妖主线章回=西行里程（位移累计，挂机不可达成）
-      controller.hud.hasBoss.value = bossModel != null;
-      if (bossModel == null && !_isDaily(this) && !_isEndless(this)) {
-        controller.hud.travelBased.value = true;
-        controller.hud.travelLeft.value = travelTargetLi;
-      }
-      controller.hud.bossStartDist.value = bossStartDist;
-    });
+    syncHudAfterLoad(this);
   }
 
   @override
   void update(double dt) {
-    // 布局期防护：GameWidget 布局期的 resize 空刷（dt=0 tick）可能同步跑
-    // update，此时写 HUD ValueNotifier 会触发 markNeedsBuild during build
-    // （错误日志#1）；该 tick 无推进，直接跳过。
-    if (SchedulerBinding.instance.schedulerPhase ==
-        SchedulerPhase.persistentCallbacks) {
-      return;
-    }
-    // dt=0 的空 tick 来自 GameWidget 布局期的 resize 刷新（发生在 Flutter
-    // build 阶段内）。引擎状态全部是积分型（计时器累加/位移步进），0 步进
-    // 无需刷新；若照常执行，拾取判定/妖王生成/通关结算等副作用会在 build
-    // 阶段弹出 UI 或触发 HUD 通知，导致 markNeedsBuild during build 异常。
-    if (dt <= 0) return;
-    // 等待摇杆接管：引擎循环已恢复以维持画布持续重绘（避免透明画布露出
-    // 底色呈灰屏），但世界推进仍冻结，直到玩家按摇杆解除门禁。
-    if (resumeOnJoystick) return;
+    if (shouldSkipFrameTick(this, dt)) return;
     super.update(dt);
     if (_wukongBuffTimer > 0) {
       _wukongBuffTimer -= dt;
@@ -506,25 +462,7 @@ class JourneyFlameGame extends FlameGame
 
     tickAbilities(dt);
 
-    // 无妖章回收口：满足通关条件后罗盘位归零隐藏，结算按钮亮起，
-    // 游玩照常（不主动结算，由玩家决定）
-    // 每日游历不做通关条件限制/提示（进图即亮「功成」、随时可结算），
-    // 不进入里程口径；仅无妖主线章回按西行里程亮结算按钮（挂机/定身无里程不可达成）
-    if (bossModel == null &&
-        !_isEndless(this) &&
-        !_isDaily(this) &&
-        !_isPhantom(this)) {
-      final target = travelTargetLi;
-      final unitsPerLi = battleNum('player', 'units_per_li', 25);
-      final left =
-          (target - traveledUnits / unitsPerLi).ceil().clamp(0, target);
-      if (left != controller.hud.travelLeft.value) {
-        controller.hud.travelLeft.value = left;
-      }
-      if (traveledUnits >= target * unitsPerLi && !_bossDefeated) {
-        _markClearedAvailable('西行功成');
-      }
-    }
+    updateTravelGate(this);
 
     tickBossSpawnCountdown(this, dt);
     // 妖王阵亡冷却（多场战）：归零后据点重生并播「妖王降临」横幅
