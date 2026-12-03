@@ -107,7 +107,7 @@ mult = 1 + 对局分钟 × 0.30(时间斜率) + 关卡难度 × 0.04，钳 ≤ 6
 ### 0.6 经验与等级
 
 ```
-升级所需经验 = exp_base + exp_per_lv × 当前等级^exp_curve_pow
+升级所需经验 = round(exp_base + exp_per_lv × 当前等级^exp_curve_pow)，最低 1
              = 12 + 7 × lv^1.5（缺省；主线/每日，需求侧无上限增长）
 角色等级上限 99（满级经验条恒满）；法宝品阶取 min(角色等级, 8) 档
 
@@ -136,7 +136,7 @@ mult = 1 + 对局分钟 × 0.30(时间斜率) + 关卡难度 × 0.04，钳 ≤ 6
   换挡窗口即可遭遇 exp_drop 120~180 的高档精英，补齐经验来源真空。
 
 无尽妖潮（独立曲线，globals 的 endless_exp_base/per_lv/pow 可配）：
-  升级需求 = endless_exp_base + endless_exp_per_lv × 当前等级^endless_exp_pow
+  升级需求 = round(endless_exp_base + endless_exp_per_lv × 当前等级^endless_exp_pow)，最低 1
            = 12 + 28 × lv^1.75（默认标定：波 17≈17 级、第 81 波满级）
   经验产出 = 经验基准 ×(1+强度乘区×exp_mult_k) ×波次成长乘区
             ×发育期倍率（仅发育波）
@@ -181,7 +181,7 @@ mult = 1 + 对局分钟 × 0.30(时间斜率) + 关卡难度 × 0.04，钳 ≤ 6
 | boss_hp_time_k | 0.50 | 妖王血量时间项系数 |
 | boss_damage_lv_k | 0.15 | 妖王伤害玩家等级系数 |
 | char_level_cap | 99 | 角色等级上限 |
-| exp_base / exp_per_lv | 12 / 7 | 升级经验 = 12 + lv×7 |
+| exp_base / exp_per_lv | 12 / 7 | 升级经验 = round(12 + lv×7)，最低 1 |
 | level_attack_per_lv | 12.00 | 每级攻击成长 |
 | level_hp_per_lv | 15.00 | 每级生命成长 |
 | upgrade_attack / attack_upgrade_cap | 30 / 1200 | 攻击卡单次/累计上限（表未配置时兜底；正常由 journey_upgrade_cards 提供） |

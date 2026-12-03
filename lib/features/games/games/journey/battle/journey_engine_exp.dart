@@ -43,6 +43,13 @@ extension JourneyExp on JourneyFlameGame {
     controller.hud.hp.value = player.hp;
   }
 
+  /// 曲线结果取整并钳到最小 1：HUD 按整数显示需求，零需求会让每次入账
+  /// 都满足升级条件，一路连升到等级上限。
+  double _roundedNeed(double raw) {
+    final v = raw.round();
+    return v < 1 ? 1 : v.toDouble();
+  }
+
   /// 经验需求曲线（journey_globals.exp_base/exp_per_lv/exp_curve_pow 可调）：
   /// exp_base + exp_per_lv × lv^pow。幂次 1.5 拉开高级段需求撑起 99 级
   /// 长线成长；pow=1 还原旧线性口径。
@@ -53,16 +60,19 @@ extension JourneyExp on JourneyFlameGame {
     // 需求取同阶幂次：波 17 约 17 级、第 81 波满级，末段波次预留纯挑战
     // （满级后经验转为 0/max 累计展示，不再升级）。
     if (level.kind == 'endless') {
-      return ((config?.endlessExpBase ?? kJourneyEndlessExpBase) +
-              (config?.endlessExpPerLv ?? kJourneyEndlessExpPerLv) *
-                  math.pow(
-                      lv, config?.endlessExpPow ?? kJourneyEndlessExpPow))
-          .round()
-          .toDouble();
+      return _roundedNeed(
+        (config?.endlessExpBase ?? kJourneyEndlessExpBase) +
+            (config?.endlessExpPerLv ?? kJourneyEndlessExpPerLv) *
+                math.pow(lv, config?.endlessExpPow ?? kJourneyEndlessExpPow),
+      );
     }
     // 主线/每日：exp_base + exp_per_lv × lv^pow（缺省 12+7×lv^1.5）。
+    // 与无尽曲线同用取整钳制：HUD 按整数显示需求，带小数的需求会让
+    // 「显示已满」仍差一点才真正升级。
     final pow = config?.expCurvePow ?? kJourneyExpCurvePow;
-    return (config?.expBase ?? 12) + (config?.expPerLv ?? 7) * math.pow(lv, pow);
+    return _roundedNeed(
+      (config?.expBase ?? 12) + (config?.expPerLv ?? 7) * math.pow(lv, pow),
+    );
   }
 
   /// 进入满级累计态：满级瞬间经验归零、分母切 max（如 0/max），
@@ -95,8 +105,11 @@ extension JourneyExp on JourneyFlameGame {
       _exitPostMaxAccumulation();
     }
     _exp += amount * expAmp;
-    while (_exp >= _expNeed && _charLv < _charLevelCap) {
-      _exp -= _expNeed;
+    // 容差吸收浮点累加误差：连续多次带乘区的经验入账可能停在 824.999999…
+    // 这种「实质已满」的点上，不能因此多等一笔经验才升级；扣除后钳到 0，
+    // 避免余数出现 -1 的显示。
+    while (_exp >= _expNeed - 1e-9 && _charLv < _charLevelCap) {
+      _exp = math.max(0.0, _exp - _expNeed);
       _charLv++;
       levelAttackTotal +=
           config?.levelAttackPerLv ?? kJourneyLevelAttackPerLv;

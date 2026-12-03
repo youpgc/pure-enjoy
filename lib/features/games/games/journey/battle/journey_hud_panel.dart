@@ -132,7 +132,7 @@ class JourneyHudPanel extends StatelessWidget {
                   builder: (context, maxed, _) => _bar(
                     maxed ? 1.0 : (need > 0 ? exp / need : 0),
                     const Color(0xFFA37FE0),
-                    '✨ ${exp.round()}/${maxed ? 'max' : need.round()}',
+                    '✨ ${exp.floor()}/${maxed ? 'max' : need.round()}',
                     animKey: ValueKey<int>(reset),
                   ),
                 ),
