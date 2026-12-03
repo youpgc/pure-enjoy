@@ -76,6 +76,9 @@ abstract final class JourneyAttributesData {
 
     final pierceLv = game.slotLevel('pierce');
     final piercePct = pierceLv > 0 ? game.armorIgnoreRatio * 100 : 0.0;
+    final supersonicLv = game.slotLevel('supersonic');
+    final heavyStrikeLv = game.slotLevel('heavy_strike');
+    final burdenLv = game.slotLevel('burden');
     final arm = game.weaponArm;
 
     groups.add(JourneyAttrGroup('基础属性', <(String, String)>[
@@ -135,9 +138,13 @@ abstract final class JourneyAttributesData {
             : '未习得'
       ),
       ('移动速度', '${game.displayMoveSpeed.round()}'),
-      ('超音速增伤', '+${(game.supersonicAmp * 100).toStringAsFixed(1)}%'),
-      ('重击增伤', '+${(game.heavyStrikeAmp * 100).toStringAsFixed(1)}%'),
-      ('负重增伤', '+${(game.burdenAmp * 100).toStringAsFixed(1)}%'),
+      // 移速增伤三槽互斥：只在习得对应槽位后展示，未习得不占面板行数。
+      if (supersonicLv > 0)
+        ('超音速增伤', '+${(game.supersonicAmp * 100).toStringAsFixed(1)}%'),
+      if (heavyStrikeLv > 0)
+        ('重击增伤', '+${(game.heavyStrikeAmp * 100).toStringAsFixed(1)}%'),
+      if (burdenLv > 0)
+        ('负重增伤', '+${(game.burdenAmp * 100).toStringAsFixed(1)}%'),
       ('拾取范围', '${game.player.pickupRange.round()}'),
       ('经验获取', '×${game.expAmp.toStringAsFixed(2)}'),
       ('暴击率', '${(game.critRate * 100).toStringAsFixed(1)}%'),
