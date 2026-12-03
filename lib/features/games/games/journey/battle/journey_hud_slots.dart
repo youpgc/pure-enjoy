@@ -16,6 +16,9 @@ import 'journey_sprites.dart';
 class JourneyHudSlotBar extends StatelessWidget {
   const JourneyHudSlotBar({super.key, required this.controller});
 
+  /// 槽栏宽度：6 格 ×（30 槽宽 + 4 格间距），供下方负面态角标条同宽对齐。
+  static const double barWidth = 6 * 34;
+
   final JourneyBattleController controller;
 
   @override

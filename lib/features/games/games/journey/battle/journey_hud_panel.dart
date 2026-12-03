@@ -4,11 +4,9 @@ import 'package:flutter_svg/flutter_svg.dart';
 import '../widgets/journey_theme.dart';
 import 'journey_battle_controller.dart';
 import 'journey_hp_bar_fx.dart';
-import 'journey_hud_status_strip.dart';
-import 'journey_hud_widgets.dart';
 
 /// 左上状态面板：立绘头像 + 等级 + 境界名同行；下方血条、经验条各带数值，
-/// 末行击杀/功德铺满。高度与小地图点阵窗一致，顶边对齐自然齐平。
+/// 末行击杀/功德铺满。高度按内容自然撑开，不随小地图尺寸拉伸。
 class JourneyHudPanel extends StatelessWidget {
   const JourneyHudPanel({
     super.key,
@@ -23,7 +21,6 @@ class JourneyHudPanel extends StatelessWidget {
   Widget build(BuildContext context) {
     final hud = controller.hud;
     return Container(
-      height: JourneyMinimapWindow.size,
       padding: const EdgeInsets.fromLTRB(8, 8, 10, 7),
       decoration: BoxDecoration(
         color: JourneyTheme.bgDeep.withValues(alpha: 0.62),
@@ -32,7 +29,7 @@ class JourneyHudPanel extends StatelessWidget {
             Border.all(color: JourneyTheme.panelStroke.withValues(alpha: 0.6)),
       ),
       child: Column(
-        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+        mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
           // 首行：立绘头像 + 等级 + 境界名（横向同排，境界名占余宽）
@@ -70,6 +67,7 @@ class JourneyHudPanel extends StatelessWidget {
               ),
             ),
           ),
+          const SizedBox(height: 8),
           // 血条：受击掉血时背后高亮残影渐变收缩，汲取增长直接动画增长
           ValueListenableBuilder<double>(
             valueListenable: hud.hp,
@@ -114,9 +112,7 @@ class JourneyHudPanel extends StatelessWidget {
               ),
             ),
           ),
-          // 负面态角标预留固定高度，空态也占位，状态变化不挤压其他行；
-          // 独立于血量重建，避免每次掉血重算角标折叠。
-          JourneyStatusStrip(controller: controller),
+          const SizedBox(height: 8),
           // 经验条（两段式动画：升级先充满再归零，见引擎 exp part；
           // expReset 变化时按新 key 重建 TweenAnimationBuilder——
           // 重建即落位，避免「从满倒退」的反向 tween）；
@@ -139,6 +135,7 @@ class JourneyHudPanel extends StatelessWidget {
               ),
             ),
           ),
+          const SizedBox(height: 8),
           // 末行：击杀、功德各占半行铺满宽度，文案左对齐
           ValueListenableBuilder<int>(
             valueListenable: hud.kills,

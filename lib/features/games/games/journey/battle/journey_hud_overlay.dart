@@ -5,13 +5,15 @@ import 'package:flutter/material.dart';
 import 'journey_battle_controller.dart';
 import 'journey_hud_panel.dart';
 import 'journey_hud_slots.dart';
+import 'journey_hud_status_strip.dart';
 import 'journey_hud_widgets.dart';
 import '../widgets/journey_theme.dart';
 
 /// 对局 HUD 覆盖层（组件化拆分，对局页只挂载）：
-/// 左上=状态面板（角色头像 + 血条/经验/状态行，半透明底板；点按弹属性详情）；
-/// 左中=法宝槽栏（见 journey_hud_slots.dart，slotsRevision 变化重建）；
-/// 右上=妖王罗盘（箭头指向据点+距离接近度）。
+/// 左侧信息列=状态面板（角色头像 + 血条/经验，按内容自然高度）+ 法宝槽栏
+///       （见 journey_hud_slots.dart，slotsRevision 变化重建）+ 负面态角标条
+///       （槽栏下方同宽，固定预留高度）+ 妖王大血条，逐项按间距纵向堆叠；
+/// 右上=小地图与妖王罗盘（箭头指向据点+距离接近度）。
 class JourneyHudOverlay extends StatelessWidget {
   const JourneyHudOverlay({
     super.key,
@@ -32,17 +34,16 @@ class JourneyHudOverlay extends StatelessWidget {
   /// 小地图点按回调（对局页弹西行舆图大地图）。
   final VoidCallback? onMinimapTap;
 
-  // HUD 顶部几何：面板与小地图同高同顶边，槽栏、罗盘、面板右缘都由
-  // 小地图边长推导，调整边长时不会漏改某个相对位置。
+  // HUD 顶部几何：左侧信息列按内容自然高度纵向堆叠，面板右缘由小地图边长
+  // 推导留出固定间距；右侧小地图与罗盘同由该边长推导，调整时不会漏改。
   static const double _kTopInset = 8;
+  static const double _kLeftInset = 10;
   static const double _kMinimapRight = 12;
   static const double _kPanelGap = 20;
   static const double _kCompassGap = 10;
   static const double _kSlotBarPanelGap = 10; // 槽栏与面板上下间距
-  static const double _kSlotBarTop =
-      _kTopInset + JourneyMinimapWindow.size + _kSlotBarPanelGap;
-  static const double _kSlotBarHeight = 98; // 三行 30px 槽 + 两道 4px 行距
-  static const double _kBossBarGap = 40; // 血条与槽栏间距
+  static const double _kStripGap = 4; // 负面态角标条与槽栏间距
+  static const double _kBossBarGap = 40; // 血条与负面态角标条间距
 
   @override
   Widget build(BuildContext context) {
@@ -50,30 +51,56 @@ class JourneyHudOverlay extends StatelessWidget {
     final safeTop = MediaQuery.of(context).viewPadding.top;
     return Stack(
       children: <Widget>[
+        // 左侧信息列：面板按内容自然高度，槽栏/角标条/血条依次顺延，
+        // 不随小地图尺寸拉伸，也不为齐平而撑高面板。
         Positioned(
           top: safeTop + _kTopInset,
-          left: 10,
-          // 信息栏自适应宽度：右缘与小地图列保持固定间距
-          right: _kMinimapRight + JourneyMinimapWindow.size + _kPanelGap,
-          child: GestureDetector(
-            onTap: onTopPanelTap,
-            child: JourneyHudPanel(
-              controller: controller,
-              characterCode: characterCode,
-            ),
-          ),
-        ),
-        Positioned(
-          top: safeTop + _kSlotBarTop,
-          left: 10,
-          child: JourneyHudSlotBar(controller: controller),
-        ),
-        // 妖王大血条：6+6+6 槽栏正下方 40px，水平居中，宽 81% 屏
-        Positioned(
-          top: safeTop + _kSlotBarTop + _kSlotBarHeight + _kBossBarGap,
           left: 0,
           right: 0,
-          child: Center(child: JourneyBossHpBar(controller: controller)),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              // 信息栏自适应宽度：右缘与小地图列保持固定间距
+              Padding(
+                padding: const EdgeInsets.only(
+                  left: _kLeftInset,
+                  right:
+                      _kMinimapRight + JourneyMinimapWindow.size + _kPanelGap,
+                ),
+                child: GestureDetector(
+                  onTap: onTopPanelTap,
+                  child: JourneyHudPanel(
+                    controller: controller,
+                    characterCode: characterCode,
+                  ),
+                ),
+              ),
+              const SizedBox(height: _kSlotBarPanelGap),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: Padding(
+                  padding: const EdgeInsets.only(left: _kLeftInset),
+                  child: JourneyHudSlotBar(controller: controller),
+                ),
+              ),
+              // 负面态角标条：槽栏正下方同宽展示，固定预留两行高度，空态也占位，
+              // 状态变化不挤压上方槽栏与下方血条。
+              const SizedBox(height: _kStripGap),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: Padding(
+                  padding: const EdgeInsets.only(left: _kLeftInset),
+                  child: SizedBox(
+                    width: JourneyHudSlotBar.barWidth,
+                    child: JourneyStatusStrip(controller: controller),
+                  ),
+                ),
+              ),
+              // 妖王大血条：角标条下方留距，水平居中，宽 81% 屏
+              const SizedBox(height: _kBossBarGap),
+              Center(child: JourneyBossHpBar(controller: controller)),
+            ],
+          ),
         ),
         // 小地图点阵窗：右上角（原罗盘位）；罗盘移至其正下方
         Positioned(
