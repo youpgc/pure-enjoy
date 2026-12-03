@@ -123,19 +123,21 @@ mixin JourneySpawnMixin {
           prog[0] = wave.count.toDouble();
           break;
         }
-        // 保护期内精英、妖王与高血「伪普通」怪回落低阶小妖，
-        // 波次指定的普通怪保留原怪种；保护期后循环层按比例混入生态精英。
+        // 保护期内精英、妖王与高血「伪普通」怪回落低阶小妖；精英等级门槛
+        // 未达时波次指定的精英同样回落，妖王不受等级门槛影响。波次指定的
+        // 普通怪保留原怪种；保护期后循环层按比例混入生态精英。
         final protectSec =
             (game.config?.earlyGameProtectSec ?? kJourneyEarlyGameProtectSec)
                 .toDouble();
         final early = game._elapsed < protectSec;
-        final spawnModel = early
-            ? ((model.isElite || model.isBoss || model.baseHp > 200)
-                ? (_pickMonster(game, allowElite: false) ?? model)
-                : model)
+        final eliteLocked = !eliteSpawnUnlocked(game) && model.isElite;
+        final spawnModel =
+            (early && (model.isElite || model.isBoss || model.baseHp > 200)) ||
+                eliteLocked
+            ? (_pickMonster(game, allowElite: false) ?? model)
             : (wave.loop && _rollLoopElite(game)
-                ? (_pickWaveElite(game) ?? model)
-                : model);
+                  ? (_pickWaveElite(game) ?? model)
+                  : model);
         spawnMonsterAt(
           game,
           spawnModel,

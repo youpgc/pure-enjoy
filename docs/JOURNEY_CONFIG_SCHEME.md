@@ -130,10 +130,16 @@ mult = 1 + 对局分钟 × 0.30(时间斜率) + 关卡难度 × 0.04，钳 ≤ 6
     · 仅主线/每日叠加本通道；无尽走 lv^1.75 专属需求曲线，产出靠
       exp_wave_gain 波次成长与发育期倍率，不叠加等级通道避免双成长。
 
-精英进池生态分档（兜底刷怪）：
-  分档血线：小型 ≤600 / 中型 ≤eco_elite_large_hp / 大型 >该值
-  eco_elite_large_hp 缺省 1600（旧硬编码 2800）；下调使 20~25 级
-  换挡窗口即可遭遇 exp_drop 120~180 的高档精英，补齐经验来源真空。
+精英登场门槛：角色等级 <elite_min_lv（缺省 15）时不产出精英怪，
+  兜底刷怪精英率、波次精英怪、循环层混入、无尽精英位、幻影护卫精英
+  全部回落普通怪；妖王独立降临不受此门槛限制。
+精英进池生态分档（达级后的兜底刷怪，四项均后台「全局参数·难度曲线」可配）：
+  分档等级：eco_elite_in_lv 起小型精英入池（缺省 10）；eco_common_fade_lv
+  起普通怪占比线性下降（缺省 16），至 eco_common_out_lv 归零只刷精英
+  （缺省 26，须高于渐退起点）；达级前由 elite_min_lv 统一拦截。
+  分档血线：小型 ≤eco_elite_mid_hp（缺省 600）/ 中型 ≤eco_elite_large_hp
+  （缺省 1600）/ 大型 >该值。后台保持大型血线高于中型血线；App 侧对
+  非法配置钳回兜底，渐退分母为零时退回全普通怪。
 
 无尽妖潮（独立曲线，globals 的 endless_exp_base/per_lv/pow 可配）：
   升级需求 = round(endless_exp_base + endless_exp_per_lv × 当前等级^endless_exp_pow)，最低 1
@@ -168,13 +174,18 @@ mult = 1 + 对局分钟 × 0.30(时间斜率) + 关卡难度 × 0.04，钳 ≤ 6
 | buff_mult_cap | 6.00 | 强度乘区上限 |
 | monster_speed_cap | 200 | 怪物移速上限 px/s |
 | early_game_protect_sec | 60 | 前期只刷普通怪保护期 |
+| elite_min_lv | 15 | 精英登场最低角色等级（后台「全局参数·对局节奏」可配） |
 | elite_rate_per_min | 0.06 | 精英率每分钟增量 |
-| （精英率上限） | 0.60 | kJourneyEliteRateCap（仅兜底，后台无列 ❓可补） |
+| elite_rate_cap | 0.60 | 精英怪占比上限（后台「全局参数·对局节奏」可配） |
 | exp_lv_pow | 1.0 | 经验产出等级成长幂次（缺省，低于需求 1.5 留上调空间） |
 | exp_lv_base_lv | 20 | 成长基准等级，该级及以下产出不变 |
 | exp_time_gain | 0.03 | 经验产出每分钟增幅（缺省） |
 | exp_gain_cap | 24 | 经验成长乘区硬上限（缺省） |
-| eco_elite_large_hp | 1600 | 大型精英进池血线（缺省，旧 2800） |
+| eco_elite_in_lv | 10 | 精英入池等级（后台「全局参数·难度曲线」可配） |
+| eco_common_fade_lv | 16 | 普通怪渐退起点等级（后台可配） |
+| eco_common_out_lv | 26 | 普通怪绝迹等级（后台可配，须高于渐退起点） |
+| eco_elite_mid_hp | 600 | 中型精英血线（后台可配，须低于大型血线） |
+| eco_elite_large_hp | 1600 | 大型精英进池血线（后台可配，缺省旧 2800） |
 | boss_spawn_delay_sec | 300 | 妖王首次降临延迟 |
 | boss_warn_sec | 10 | 降临倒计时提醒窗口 |
 | boss_respawn_cd_sec | 10 | 阵亡→复活冷却（仅兜底，远端缺列 ❓决策是否补列） |

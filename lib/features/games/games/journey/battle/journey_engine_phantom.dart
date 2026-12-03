@@ -155,7 +155,15 @@ extension JourneyPhantomEngine on JourneyFlameGame {
       if (configured.isNotEmpty) candidates = configured;
     }
     if (candidates.isEmpty) return;
-    final elites = candidates.where((m) => m.isElite).toList();
+    final eliteReady = eliteSpawnUnlocked(this);
+    // 精英门槛未达时候选池一并排除精英，普通位取样不会绕过门槛抽到精英。
+    if (!eliteReady) {
+      candidates = candidates.where((m) => !m.isElite).toList();
+      if (candidates.isEmpty) return;
+    }
+    final elites = eliteReady
+        ? candidates.where((m) => m.isElite).toList()
+        : <JourneyMonsterModel>[];
     for (var i = 0; i < count && monsters.length < effectiveMonsterCap; i++) {
       final useElite = elites.isNotEmpty && i < eliteCount;
       final model = useElite

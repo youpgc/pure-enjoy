@@ -79,6 +79,9 @@ extension JourneyConfigGlobalsAccess on JourneyConfigSnapshot {
   int get earlyGameProtectSec =>
       _intOr('early_game_protect_sec', kJourneyEarlyGameProtectSec);
 
+  /// 精英登场最低角色等级；达级前所有刷怪路径不产出精英。
+  int get eliteMinLv => _intOr('elite_min_lv', kJourneyEliteMinLv);
+
   /// 保护期结束后精英率每分钟增量。
   double get eliteRatePerMin =>
       _numOr('elite_rate_per_min', kJourneyEliteRatePerMin);
@@ -134,6 +137,35 @@ extension JourneyConfigGlobalsAccess on JourneyConfigSnapshot {
   double get ecoEliteLargeHp {
     final raw = _num('eco_elite_large_hp');
     return raw == null || raw <= 0 ? kJourneyEcoEliteLargeHp : raw;
+  }
+
+  /// 精英入池等级：达登场门槛后，低于此等级只出小型精英。
+  int get ecoEliteInLv {
+    final raw = _num('eco_elite_in_lv');
+    return raw == null || raw < 1 ? kJourneyEcoEliteInLv : raw.toInt();
+  }
+
+  /// 普通怪渐退起点等级：超过此等级起普通怪占比线性下降。
+  int get ecoCommonFadeLv {
+    final raw = _num('eco_common_fade_lv');
+    return raw == null || raw < 1 ? kJourneyEcoCommonFadeLv : raw.toInt();
+  }
+
+  /// 普通怪绝迹等级：达到此等级普通怪占比归零，只刷精英。
+  /// 始终高于渐退起点，避免渐退曲线分母为零。
+  int get ecoCommonOutLv {
+    final raw = _num('eco_common_out_lv');
+    final fade = ecoCommonFadeLv;
+    final value = raw == null || raw < 1 ? kJourneyEcoCommonOutLv : raw.toInt();
+    return value <= fade ? fade + 1 : value;
+  }
+
+  /// 中型精英血线：小型精英上限，高于该值在入池等级后登场。
+  /// 不高于大型血线，避免小型档反而覆盖中大型精英。
+  double get ecoEliteMidHp {
+    final raw = _num('eco_elite_mid_hp');
+    final value = raw == null || raw <= 0 ? kJourneyEcoEliteMidHp : raw;
+    return value > ecoEliteLargeHp ? ecoEliteLargeHp : value;
   }
 
   /// 普通怪血量玩家等级成长系数；精英不跟等级，0=旧口径。

@@ -54,7 +54,7 @@ bool _rollLoopElite(JourneyFlameGame game) {
   final protectSec =
       (game.config?.earlyGameProtectSec ?? kJourneyEarlyGameProtectSec)
           .toDouble();
-  if (game._elapsed < protectSec) return false;
+  if (game._elapsed < protectSec || !eliteSpawnUnlocked(game)) return false;
   final ratio = game
       .battleNum(
         'spawn',

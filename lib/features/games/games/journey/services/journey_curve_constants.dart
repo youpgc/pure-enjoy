@@ -18,9 +18,15 @@ const double kJourneyBuffLevelMult = 0.04;
 /// 无可玩性的根因之一；放宽后经验/怪物成长同步延展。
 const double kJourneyBuffMultCap = 12.0;
 
-/// 生态轮换分带线（按局内角色等级）：10 级精英登场、16 级普通怪渐退、
-/// 26 级普通怪绝迹（只刷精英）。角色能力上升后小怪不再刷，取而代之
-/// 的是持续遭遇可秒杀的精英——爽感锚点由「一刀切小怪」换成「大怪秒杀」。
+/// 精英登场最低角色等级：达级前所有刷怪路径（兜底精英率、波次混入、
+/// 无尽配额、幻影护卫）一律不产出精英，避免前期成群精英造成暴毙。
+/// 妖王不受此门槛限制。journey_globals.elite_min_lv 可覆盖。
+const int kJourneyEliteMinLv = 15;
+
+/// 生态轮换分带线（按局内角色等级，在精英登场门槛之上生效）：10 级起
+/// 小型精英入池、16 级普通怪渐退、26 级普通怪绝迹（只刷精英）。角色能力
+/// 上升后小怪不再刷，取而代之的是持续遭遇可秒杀的精英——爽感锚点由
+/// 「一刀切小怪」换成「大怪秒杀」。
 const int kJourneyEcoEliteInLv = 10;
 const int kJourneyEcoCommonFadeLv = 16;
 const int kJourneyEcoCommonOutLv = 26;

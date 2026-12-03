@@ -106,7 +106,9 @@ void journeyEndlessTick(JourneyFlameGame game, double dt) {
   if (game._endlessTimer < interval) return;
   if (game.monsters.length >= game.effectiveMonsterCap) return;
   final spawned = game._endlessSpawned;
-  final isElite = elite > 0 && spawned >= count - elite;
+  // 精英等级门槛未达时无精英位，本波配额全按普通怪铺，波次总数不变。
+  final isElite =
+      elite > 0 && spawned >= count - elite && eliteSpawnUnlocked(game);
   // 妖王全部走妖潮补位降临 tick；本段只铺普通段/护卫小怪。
   final model = _pickEndlessMonster(game, n, configuredCode,
       elite: isElite, tideGuard: tide);
@@ -366,7 +368,7 @@ JourneyMonsterModel? _pickEndlessMonster(
   required bool elite,
   bool tideGuard = false,
 }) {
-  if (!elite && tideGuard) {
+  if (!elite && tideGuard && eliteSpawnUnlocked(game)) {
     final ratio = game.config?.endlessBossGuardEliteRatio ??
         kJourneyEndlessBossGuardEliteRatio;
     if (game.rng.nextDouble() < ratio) {

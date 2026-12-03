@@ -1,5 +1,10 @@
 part of 'journey_flame_game.dart';
 
+/// 精英登场门槛：角色等级未达 journey_globals.elite_min_lv（缺省 15）时，
+/// 所有刷怪路径不产出精英；妖王独立降临，不受此门槛限制。
+bool eliteSpawnUnlocked(JourneyFlameGame game) =>
+    game._charLv >= (game.config?.eliteMinLv ?? kJourneyEliteMinLv);
+
 /// 怪物池与妖王归属解析（远端配置优先、内置种子兜底）：
 
 /// 怪物池：远端 journey_monsters 配置优先，内置种子兜底（SQL 未就绪
@@ -152,8 +157,10 @@ List<JourneyMonsterModel> endlessTierPool(
 }
 
 /// 兜底刷怪选怪（波次缺失时的遭遇战来源）：
-/// - 生态轮换（角色等级分带线 10/16/26，分档血量阈值 600/大型血线）——
-///   精英登场分阶：10 级前只小型精英、26 级前不见大型精英、之后全量；
+/// - 精英等级门槛：未达 elite_min_lv 全程不产出精英，只走普通怪；
+/// - 生态轮换（角色等级分带线 10/16/26，分档血量阈值 600/大型血线，
+///   在精英门槛之上生效）——精英登场分阶：10 级前只小型精英、
+///   26 级前不见大型精英、之后全量；
 ///   大型血线由后台配置（默认 1600），下调后 20 级窗口即可遭遇高经验精英，
 ///   低级不撞顶阶精英、高级不刷低阶小精英；
 /// - 普怪退场曲线：16 级起出现概率线性衰减、26 级绝迹（只刷精英）。
@@ -174,15 +181,29 @@ JourneyMonsterModel? _pickMonster(
   final charLv = game._charLv;
   final eliteLargeHp =
       game.config?.ecoEliteLargeHp ?? kJourneyEcoEliteLargeHp;
-  final elites = _ecologyElitePool(pool, charLv, eliteLargeHp);
+  final eliteInLv = game.config?.ecoEliteInLv ?? kJourneyEcoEliteInLv;
+  final eliteMidHp = game.config?.ecoEliteMidHp ?? kJourneyEcoEliteMidHp;
+  final fadeLv = game.config?.ecoCommonFadeLv ?? kJourneyEcoCommonFadeLv;
+  final outLv = game.config?.ecoCommonOutLv ?? kJourneyEcoCommonOutLv;
+  final eliteReady = allowElite && eliteSpawnUnlocked(game);
+  final elites = eliteReady
+      ? _ecologyElitePool(
+          pool,
+          charLv,
+          eliteLargeHp,
+          eliteInLv: eliteInLv,
+          eliteMidHp: eliteMidHp,
+          commonOutLv: outLv,
+        )
+      : <JourneyMonsterModel>[];
 
-  final pCommon = (allowElite &&
+  // 渐退分母为零时退回全普通怪，避免配置倒置导致除零或负占比。
+  final fadeSpan = outLv - fadeLv;
+  final pCommon = (eliteReady &&
           elapsed >= protectSec &&
-          charLv > kJourneyEcoCommonFadeLv)
-      ? (1.0 -
-              (charLv - kJourneyEcoCommonFadeLv) /
-                  (kJourneyEcoCommonOutLv - kJourneyEcoCommonFadeLv))
-          .clamp(0.0, 1.0)
+          charLv > fadeLv &&
+          fadeSpan > 0)
+      ? (1.0 - (charLv - fadeLv) / fadeSpan).clamp(0.0, 1.0)
       : 1.0;
   if (pCommon < 1.0 &&
       elites.isNotEmpty &&
@@ -190,7 +211,7 @@ JourneyMonsterModel? _pickMonster(
     return elites[game.rng.nextInt(elites.length)];
   }
 
-  final eliteRate = (elapsed < protectSec || !allowElite)
+  final eliteRate = (elapsed < protectSec || !eliteReady)
       ? 0.0
       : (((elapsed - protectSec) / 60.0) *
               (game.config?.eliteRatePerMin ?? kJourneyEliteRatePerMin))
@@ -220,23 +241,29 @@ JourneyMonsterModel? _pickWaveElite(JourneyFlameGame game) {
     game.pool.where((m) => !m.isBoss).toList(),
     game._charLv,
     largeHp,
+    eliteInLv: game.config?.ecoEliteInLv ?? kJourneyEcoEliteInLv,
+    eliteMidHp: game.config?.ecoEliteMidHp ?? kJourneyEcoEliteMidHp,
+    commonOutLv: game.config?.ecoCommonOutLv ?? kJourneyEcoCommonOutLv,
   );
   return local.isEmpty ? null : local[game.rng.nextInt(local.length)];
 }
 
-/// 生态轮换精英分阶池：按角色等级限定登场档位（小型 ≤600 / 中型
-/// ≤大型血线 / 大型 >大型血线）；大型血线由后台配置，下调后让 20 级
-/// 窗口即可遭遇高经验精英；分档后为空时回落全量精英池防死局。
+/// 生态轮换精英分阶池：按角色等级限定登场档位（小型 ≤中型血线 /
+/// 中型 ≤大型血线 / 大型 >大型血线）；分档线均由后台配置，分档为空时
+/// 回落全量精英池防死局。
 List<JourneyMonsterModel> _ecologyElitePool(
   List<JourneyMonsterModel> pool,
-  int charLv, [
-  double largeHp = kJourneyEcoEliteLargeHp,
-]) {
+  int charLv,
+  double largeHp, {
+  int eliteInLv = kJourneyEcoEliteInLv,
+  double eliteMidHp = kJourneyEcoEliteMidHp,
+  int commonOutLv = kJourneyEcoCommonOutLv,
+}) {
   final elites = pool.where((m) => m.isElite).toList();
   if (elites.isEmpty) return elites;
-  final band = charLv < kJourneyEcoEliteInLv
-      ? elites.where((m) => m.baseHp <= kJourneyEcoEliteMidHp).toList()
-      : charLv < kJourneyEcoCommonOutLv
+  final band = charLv < eliteInLv
+      ? elites.where((m) => m.baseHp <= eliteMidHp).toList()
+      : charLv < commonOutLv
           ? elites.where((m) => m.baseHp <= largeHp).toList()
           : elites;
   return band.isNotEmpty ? band : elites;
