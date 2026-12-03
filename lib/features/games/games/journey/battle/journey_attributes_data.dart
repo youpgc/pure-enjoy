@@ -35,7 +35,7 @@ class JourneyAttrGroup {
   }
 }
 
-/// 从引擎构建全量属性展示数据：基础属性 + 武器维度槽 + 被动加持。
+/// 从引擎构建全量属性展示数据：基础属性 + 武器维度槽 + 被动加持 + 触发法宝。
 /// 与 [JourneyAttributesSheet] 展示口径同源，供局内面板与结算快照共用。
 abstract final class JourneyAttributesData {
   /// 维度槽简称（HUD/面板空间有限，取两字简称；全名见维度定义表）。
@@ -143,7 +143,6 @@ abstract final class JourneyAttributesData {
       ('暴击率', '${(game.critRate * 100).toStringAsFixed(1)}%'),
       ('暴击伤害', '${(game.critDamage * 100).round()}%'),
       ('炼化状态', _evolveText(game)),
-      ('特效法宝', _effectWeaponsText(game)),
       ('特殊能力', _abilitiesText(game)),
     ]));
 
@@ -172,6 +171,19 @@ abstract final class JourneyAttributesData {
             (
               kJourneyPassiveNames[code] ?? code,
               journeyPassiveEffectDesc(code, game.weaponParam),
+            ),
+        ],
+      ));
+    }
+
+    if (game.effectWeapons.isNotEmpty) {
+      groups.add(JourneyAttrGroup(
+        '触发法宝',
+        <(String, String)>[
+          for (final code in game.effectWeapons)
+            (
+              kJourneyEffectWeaponNames[code] ?? code,
+              journeyEffectWeaponDesc(code, game.weaponParam),
             ),
         ],
       ));
@@ -214,12 +226,6 @@ abstract final class JourneyAttributesData {
       for (final d in kJourneySlotDefSeed.map(JourneySlotDefModel.fromJson))
         d.code: d,
     };
-  }
-
-  static String _effectWeaponsText(JourneyFlameGame game) {
-    if (game.effectWeapons.isEmpty) return '未习得';
-    final config = JourneyConfigService.instance.cached;
-    return game.effectWeapons.map((c) => config?.weaponOf(c)?.name ?? c).join('、');
   }
 
   static String _abilitiesText(JourneyFlameGame game) {

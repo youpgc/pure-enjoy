@@ -31,6 +31,14 @@ class JourneyTheme {
   static const Color success = jade;
   static const Color danger = cinnabar;
 
+  // ---- HUD 槽位描边（维度槽/被动加持/触发法宝三排同源）----
+  static const Color slotDimension = gold;
+  static const Color slotPassive = Color(0xFF7FA8E0);
+  static const Color slotEffect = Color(0xFFC9A0E8);
+  static const Color slotMax = Color(0xFFE8C470); // 满级槽框与角标
+  static const Color cooldownSec = Color(0xFFFF9B7A); // 冷却倒计时秒数
+  static const Color cooldownMask = Color(0x99000000); // 冷却扇形蒙层
+
   // ---- 玩家负面态色（HUD 角标、角色光效、飘字同源）----
   static const Color debuffPoison = Color(0xFF7FA85C); // 中毒
   static const Color debuffDot = cinnabar; // 持续伤（灼烧/绞杀/困形）

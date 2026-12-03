@@ -41,7 +41,7 @@ class JourneyHudOverlay extends StatelessWidget {
   static const double _kSlotBarPanelGap = 10; // 槽栏与面板上下间距
   static const double _kSlotBarTop =
       _kTopInset + JourneyMinimapWindow.size + _kSlotBarPanelGap;
-  static const double _kSlotBarHeight = 64; // 两行 30px 槽 + 4px 行距
+  static const double _kSlotBarHeight = 98; // 三行 30px 槽 + 两道 4px 行距
   static const double _kBossBarGap = 40; // 血条与槽栏间距
 
   @override
@@ -68,7 +68,7 @@ class JourneyHudOverlay extends StatelessWidget {
           left: 10,
           child: JourneyHudSlotBar(controller: controller),
         ),
-        // 妖王大血条：6+6 槽栏正下方 40px，水平居中，宽 81% 屏
+        // 妖王大血条：6+6+6 槽栏正下方 40px，水平居中，宽 81% 屏
         Positioned(
           top: safeTop + _kSlotBarTop + _kSlotBarHeight + _kBossBarGap,
           left: 0,

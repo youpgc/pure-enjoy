@@ -275,25 +275,27 @@ List<JourneyUpgradeChoice> drawChoices(JourneyFlameGame game) {
     }
   }
 
-  // 特效触发法宝卡（§6）：入池=已解锁且未持有（持有后不重复出现）
-  for (final e in kJourneyEffectWeaponNames.entries) {
+  // 特效触发法宝卡（§6）：入池=已解锁、未持有且槽位未满 6
+  if (game.effectWeapons.length < 6) {
     final unlocked = JourneyProgressService.instance.state.unlockedWeapons;
-    if (game.effectWeapons.contains(e.key) ||
-        !unlocked.contains(e.key) ||
-        JourneyProgressService.instance.needsWeaponUnlock(e.key)) {
-      continue;
+    for (final e in kJourneyEffectWeaponNames.entries) {
+      if (game.effectWeapons.contains(e.key) ||
+          !unlocked.contains(e.key) ||
+          JourneyProgressService.instance.needsWeaponUnlock(e.key)) {
+        continue;
+      }
+      pool.add(JourneyUpgradeChoice(
+        JourneyUpgradeKind.effectGrant,
+        code: e.key,
+        title: '触发·${e.value}',
+        desc: _weaponChoiceDesc(
+          game,
+          e.key,
+          journeyEffectWeaponDesc(e.key, game.weaponParam),
+        ),
+        category: JourneyChoiceCategory.effect,
+      ));
     }
-    pool.add(JourneyUpgradeChoice(
-      JourneyUpgradeKind.effectGrant,
-      code: e.key,
-      title: '触发·${e.value}',
-      desc: _weaponChoiceDesc(
-        game,
-        e.key,
-        journeyEffectWeaponDesc(e.key, game.weaponParam),
-      ),
-      category: JourneyChoiceCategory.effect,
-    ));
   }
 
   // 基础值成长卡（journey_upgrade_cards）：名称/每级数值/入池后台可配；

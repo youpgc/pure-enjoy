@@ -47,7 +47,8 @@ class JourneyScoreReporter {
   }
 
   /// 组装对局详情快照（game_scores.run_detail + journey_runs.run_detail）：
-  /// 扁平字段供后台成绩看板摘要，attr_groups 为属性面板全量分组行
+  /// 扁平字段供后台成绩看板摘要（passives=被动加持、effects=触发法宝），
+  /// attr_groups 为属性面板全量分组行
   /// （与局内面板共用 [JourneyAttributesData] 口径），供历史详情页展示；
   /// [modeCode] 为所属模式码（main/endless/daily），供成绩看板在无 level_id
   /// 时回退展示模式名；[game] 为 null（配置异常兜底局）时返回 null。
@@ -83,6 +84,7 @@ class JourneyScoreReporter {
         for (final s in game.weaponSlots) s.code: s.level,
       },
       'passives': game.passiveSlotCodes,
+      'effects': game.effectWeapons.toList(growable: false),
       'evolved': game.evolved,
       'attr_groups': <Map<String, dynamic>>[
         for (final g in JourneyAttributesData.collect(game)) g.toJson(),

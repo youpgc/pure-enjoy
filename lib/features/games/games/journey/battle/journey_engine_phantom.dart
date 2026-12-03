@@ -47,7 +47,14 @@ extension JourneyPhantomEngine on JourneyFlameGame {
     for (final code in lo.presetPassives) {
       if (passiveSlotCodes.length < 6) _grantPassiveWeapon(code);
     }
-    effectWeapons.addAll(lo.presetEffects);
+    var effectsChanged = false;
+    for (final code in lo.presetEffects) {
+      if (effectWeapons.length >= 6) break;
+      if (!effectWeapons.add(code)) continue;
+      controller.effectSlots.add(code);
+      effectsChanged = true;
+    }
+    if (effectsChanged) bumpSlotsRevision();
   }
 
   /// 等级对应选卡的余量注入：玩家在进场页把扣掉维度槽与法宝后的次数

@@ -143,6 +143,19 @@ extension JourneySlotCooldownSync on JourneyFlameGame {
     if (passiveSlotCodes.contains('sanheng_mao') && _maoCd > 0) {
       put('sanheng_mao', _maoCd, weaponParam('sanheng_mao', 'cooldown', 300));
     }
+    // 触发型法宝周期：计时从 0 累加到 period，剩余 = period - tick。
+    // 无可作用目标时计时停在满值，剩余归零即不写快照，槽图标保持就绪态。
+    void putPeriodic(String code, double fallback, double tick) {
+      if (!effectWeapons.contains(code)) return;
+      final period = weaponParam(code, 'period', fallback);
+      if (period <= 0) return;
+      put(code, math.max(0.0, period - tick), period);
+    }
+
+    putPeriodic('jinggang_zhuo', 12, _zhuoTimer);
+    putPeriodic('yinyang_ping', 18, _pingTimer);
+    putPeriodic('fenghuo_lun', 10, player.fenghuoTick);
+    putPeriodic('juyao_fan', 15, player.huntTick);
 
     if (next.length != prevMap.length ||
         next.entries.any((e) => !identical(e.value, prevMap[e.key]))) {

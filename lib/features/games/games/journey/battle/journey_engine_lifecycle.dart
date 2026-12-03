@@ -254,7 +254,12 @@ extension JourneyLifecycle on JourneyFlameGame {
         break;
       case JourneyUpgradeKind.effectGrant:
         // 触发型法宝激活（§6）：入 effectWeapons，命中/受击/暴击时结算
+        if (effectWeapons.contains(choice.code) || effectWeapons.length >= 6) {
+          break;
+        }
         effectWeapons.add(choice.code);
+        controller.effectSlots.add(choice.code);
+        bumpSlotsRevision();
         spawnFloatText(
           player.position + Vector2(0, -36),
           choice.title,
@@ -399,8 +404,7 @@ extension JourneyLifecycle on JourneyFlameGame {
     bossSkillLayer.clearAll();
     clearBossArrivalPhantom(this);
     _endlessBossArrival = null;
-    controller.hud.rootRemain.value = 0;
-    controller.hud.healBlockRemain.value = 0;
+    controller.hud.debuffs.reset();
     _resumeOnJoystick = false;
     controller.hud.awaitingJoystick.value = false;
     pauseEngine();

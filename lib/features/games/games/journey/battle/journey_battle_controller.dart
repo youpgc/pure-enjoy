@@ -61,9 +61,10 @@ class JourneyBattleController {
 
   /// 法宝槽位镜像（引擎入槽/升级时同步写，HUD 槽栏直接读取）。
   /// activeSlots=武器维度槽（初始武器占 1 特效槽 + 习得维度，≤6）；
-  /// passiveSlots=被动加持（≤6）。
+  /// passiveSlots=被动加持（≤6）；effectSlots=触发型法宝（≤6）。
   final List<JourneyWeaponSlot> activeSlots = <JourneyWeaponSlot>[];
   final List<String> passiveSlots = <String>[];
+  final List<String> effectSlots = <String>[];
 }
 
 /// 局外预注入（对局页组装）：五行天赋树线性增量 + 加强点能力标记。
