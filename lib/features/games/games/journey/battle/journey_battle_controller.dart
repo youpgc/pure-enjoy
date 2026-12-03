@@ -2,6 +2,8 @@ import 'package:flame/components.dart' show Vector2;
 import 'package:flutter/foundation.dart' show ValueNotifier;
 import 'package:flutter/material.dart' show Offset;
 
+import 'journey_battle_debuff_hud.dart';
+
 /// 武器维度槽：一个槽位=一个维度（属性/特效），带等级。
 /// 等级上限与每级效果由 journey_weapon_slots 配置驱动（运营可调）。
 class JourneyWeaponSlot {
@@ -144,10 +146,9 @@ class JourneyBattleHud {
   /// 护体金光护盾值（HUD 血条下方白线按 shield/maxHp 比例展示）。
   final ValueNotifier<double> shield = ValueNotifier<double>(0);
 
-  /// 玩家负面状态剩余秒数（HUD 血条行角标）：定身=百眼魔君金光缚身，
-  /// 禁疗=蝎子精倒马毒桩。引擎按 0.1s 粒度去重写入，0=已解除。
-  final ValueNotifier<double> rootRemain = ValueNotifier<double>(0);
-  final ValueNotifier<double> healBlockRemain = ValueNotifier<double>(0);
+  /// 玩家负面态快照：计时、叠层与汇总计数由独立对象维护。
+  final debuffs = JourneyDebuffHud();
+
   final ValueNotifier<double> exp = ValueNotifier<double>(0);
   final ValueNotifier<double> expNeed = ValueNotifier<double>(12);
   /// 满级累计展示态：满级瞬间经验归零，此后经验继续入账并封顶数值上限，

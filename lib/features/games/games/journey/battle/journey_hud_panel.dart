@@ -4,6 +4,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import '../widgets/journey_theme.dart';
 import 'journey_battle_controller.dart';
 import 'journey_hp_bar_fx.dart';
+import 'journey_hud_status_strip.dart';
 import 'journey_hud_widgets.dart';
 
 /// 左上状态面板：立绘头像 + 等级 + 境界名同行；下方血条、经验条各带数值，
@@ -99,40 +100,13 @@ class JourneyHudPanel extends StatelessWidget {
                   ),
                   Padding(
                     padding: const EdgeInsets.only(top: 4),
-                    // 负面状态角标与血量同一行，不额外占面板高度：
-                    // 禁疗（紫）/定身（青）只在生效期间出现，秒数向上取整。
-                    child: ValueListenableBuilder<double>(
-                      valueListenable: hud.healBlockRemain,
-                      builder: (context, block, _) =>
-                          ValueListenableBuilder<double>(
-                        valueListenable: hud.rootRemain,
-                        builder: (context, root, _) => Row(
-                          children: <Widget>[
-                            Expanded(
-                              child: Text(
-                                '❤ ${hp.round()}/${maxHp.round()}',
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  fontSize: 12,
-                                  color: JourneyTheme.textPrimary,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                            ),
-                            if (block > 0)
-                              _statusBadge(
-                                '禁疗 ${block.ceil()}s',
-                                const Color(0xFFB07CD4),
-                              ),
-                            if (root > 0) ...<Widget>[
-                              if (block > 0) const SizedBox(width: 4),
-                              _statusBadge(
-                                '定身 ${root.ceil()}s',
-                                const Color(0xFF9AD5C8),
-                              ),
-                            ],
-                          ],
-                        ),
+                    child: Text(
+                      '❤ ${hp.round()}/${maxHp.round()}',
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: JourneyTheme.textPrimary,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                   ),
@@ -140,6 +114,9 @@ class JourneyHudPanel extends StatelessWidget {
               ),
             ),
           ),
+          // 负面态角标预留固定高度，空态也占位，状态变化不挤压其他行；
+          // 独立于血量重建，避免每次掉血重算角标折叠。
+          JourneyStatusStrip(controller: controller),
           // 经验条（两段式动画：升级先充满再归零，见引擎 exp part；
           // expReset 变化时按新 key 重建 TweenAnimationBuilder——
           // 重建即落位，避免「从满倒退」的反向 tween）；
@@ -221,26 +198,6 @@ class JourneyHudPanel extends StatelessWidget {
             size: 20,
             color: JourneyTheme.gold,
           ),
-        ),
-      ),
-    );
-  }
-
-  /// 负面状态角标：与血量同排的紧凑胶囊，颜色与角色本体负面光效同源。
-  Widget _statusBadge(String label, Color color) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.16),
-        borderRadius: BorderRadius.circular(6),
-        border: Border.all(color: color.withValues(alpha: 0.7), width: 0.8),
-      ),
-      child: Text(
-        label,
-        style: TextStyle(
-          fontSize: 10,
-          color: color,
-          fontWeight: FontWeight.w700,
         ),
       ),
     );

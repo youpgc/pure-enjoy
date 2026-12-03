@@ -141,8 +141,9 @@ class JourneyMinimapWindow extends StatelessWidget {
     this.onTap,
   });
 
-  /// 点阵窗边长：左上状态面板高度与之共用，保证两块 HUD 板等高。
-  static const double size = 132;
+  /// 点阵窗边长：左上状态面板高度与之共用，保证两块 HUD 板等高；
+  /// 同时为面板内的负面态角标行留出固定高度，槽栏与罗盘均由本值推导。
+  static const double size = 178;
 
   final JourneyBattleController controller;
 

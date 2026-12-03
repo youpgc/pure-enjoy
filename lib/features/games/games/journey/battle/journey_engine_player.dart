@@ -77,6 +77,9 @@ class JourneyPlayerComponent extends PositionComponent {
   double skillDotPerTick = 0;
   /// DOT 施法者：盾抵 DOT 时照妖镜反震/破盾加成的来源，换源或到期即清空。
   JourneyMonsterComponent? skillDotOwner;
+
+  /// 持续伤害是否来自毒雾：角标文案、角色光效与飘字按此取毒绿或朱砂。
+  bool skillDotIsPoison = false;
   double _skillDotTimer = 0;
 
   /// 妖王技能负面态统一推进：计时到点归零并清理派生状态。
@@ -109,6 +112,7 @@ class JourneyPlayerComponent extends PositionComponent {
       if (skillDotRemain <= 0) {
         skillDotPerTick = 0;
         skillDotOwner = null;
+        skillDotIsPoison = false;
         resetSkillDotTimer();
       }
     }
@@ -181,17 +185,7 @@ class JourneyPlayerComponent extends PositionComponent {
     if (game._ended) return;
 
     tickBossDebuffs(dt);
-    // 妖王毒雾/灼烧领域：持续伤害按后台节拍结算，禁疗不挡伤害
-    final dotTick = game.battleNum('boss', 'skill_dot_tick', 1.0)
-        .clamp(0.1, 60.0);
-    if (skillDotRemain > 0 && skillDotPerTick > 0) {
-      _skillDotTimer += dt;
-      if (_skillDotTimer >= dotTick) {
-        _skillDotTimer -= dotTick;
-        takeDamage(skillDotPerTick,
-            rawAmount: skillDotPerTick, attacker: skillDotOwner);
-      }
-    }
+    settleSkillDot(dt);
 
     // 西行里程基准点：本帧位移/推离全部落定前记录位置，帧尾取净位移
     final prevPos = position.clone();
@@ -250,10 +244,10 @@ class JourneyPlayerComponent extends PositionComponent {
         .clamp(_radius + 8, game.worldSize - _radius - 8);
 
     // 怪物占位：玩家不可穿过/挤开怪物；冲撞中的妖王例外（由击退处理）
-    _blockByMonsters();
+    resolveMonsterOverlap();
 
     // 参照物圆碰撞推离（unbreakable + 未破坏 breakable）
-    _pushOutOfMapObjects();
+    resolveMapObjectOverlap();
 
     // 西行里程：按本帧净位移累计（挂机/定身/撞墙推离/冲撞击退/技能牵引不算）；
     // 无妖主线章回以此替代纯时长作为通关口径（1 里=25 世界单位）
@@ -262,79 +256,8 @@ class JourneyPlayerComponent extends PositionComponent {
             _skillShiftDir * skillShiftStep)
         .length;
 
-    // 木系自动回复（倒马毒桩禁疗期间失效）
-    if (regen > 0 && healBlockTimer <= 0) {
-      _regenTimer += dt;
-      if (_regenTimer >= 1) {
-        _regenTimer -= 1;
-        if (hp < maxHp) {
-          hp = (hp + regen).clamp(0.0, maxHp);
-          game.onPlayerHpChanged();
-        }
-      }
-    }
-    if (healBlockTimer > 0) {
-      healBlockTimer -= dt;
-    }
-
-    // 金身佛光（tang 特殊能力）：周期回复最大生命比例（禁疗期间失效）。
-    // 计时到周期即停住，满血不空转；一旦缺血立即回血并重新计时。
-    if (game.hasAbility('tang') && healBlockTimer <= 0) {
-      final period = game.battleNum('ability', 'tang_heal_period_sec', 10);
-      if (game._jinshenTimer < period) {
-        game._jinshenTimer = math.min(period, game._jinshenTimer + dt);
-      }
-      if (game._jinshenTimer >= period && hp < maxHp) {
-        game._jinshenTimer = 0;
-        final amount =
-            maxHp * game.battleNum('ability', 'tang_heal_ratio', 0.08);
-        hp = (hp + amount).clamp(0.0, maxHp);
-        game.onPlayerHpChanged();
-        game.spawnFloatText(
-          position + Vector2(0, -36),
-          '金身佛光 +${amount.round()}',
-          const Color(0xFFF6E3B4),
-        );
-        // GameAudio.instance.journeyAura();
-      }
-    }
-
-    // 无敌帧（三根毫毛）：递减计时，期间免疫接触伤害
-    if (invulnTimer > 0) {
-      invulnTimer -= dt;
-    }
-
-    // 玉净瓶甘露（扩展被动）：周期回复 heal 比例生命（params.period/params.heal；
-    // 禁疗期间失效）。计时到周期即停住，满血不空转；一旦缺血立即回血并重新计时。
-    if (game.passiveSlotCodes.contains('yujing_ping') &&
-        healBlockTimer <= 0) {
-      final period = game.weaponParam('yujing_ping', 'period', 20);
-      if (_ganluTimer < period) {
-        _ganluTimer = math.min(period, _ganluTimer + dt);
-      }
-      if (_ganluTimer >= period && hp < maxHp) {
-        _ganluTimer = 0;
-        final amount = maxHp * game.weaponParam('yujing_ping', 'heal', 0.20);
-        hp = (hp + amount).clamp(0.0, maxHp);
-        game.onPlayerHpChanged();
-        game.spawnFloatText(
-          position + Vector2(0, -36),
-          '甘露 +${amount.round()}',
-          const Color(0xFF9AD5C3),
-        );
-      }
-    }
-
-    final hud = game.controller.hud;
-    final rootRemain = rootTimer > 0 ? (rootTimer * 10).ceil() / 10 : 0.0;
-    if (hud.rootRemain.value != rootRemain) {
-      hud.rootRemain.value = rootRemain;
-    }
-    final blockRemain =
-        healBlockTimer > 0 ? (healBlockTimer * 10).ceil() / 10 : 0.0;
-    if (hud.healBlockRemain.value != blockRemain) {
-      hud.healBlockRemain.value = blockRemain;
-    }
+    tickRecoveryAndAbilities(dt);
+    syncDebuffHud();
     auraBlend.advance(
       journeyPlayerAura(game),
       dt,
@@ -342,56 +265,6 @@ class JourneyPlayerComponent extends PositionComponent {
     );
 
     _reportCompass();
-  }
-
-  /// 怪物占位：玩家进入怪物接触圈时只推回自身，不挤开怪物（接触边界
-  /// 保留重叠量供节拍伤害结算）。多怪叠压时两轮解算，沿法线自然滑动；
-  /// 冲撞突进中的妖王不在此阻挡，由冲撞击退统一处理。挂摘休眠的怪已不在
-  /// 组件树内，位置冻结在摘除瞬间，不参与占位，否则玩家会被看不见的怪挡住。
-  void _blockByMonsters() {
-    for (var pass = 0; pass < 2; pass++) {
-      for (final m in game.monsters) {
-        if (m.isDead || !m.worldAttached || m.isCharging) continue;
-        final d = position - m.position;
-        final minDist = m.radius + _radius - kJourneyContactOverlap;
-        final len = d.length;
-        if (len >= minDist) continue;
-        position = len > 0.01
-            ? m.position + d * (minDist / len)
-            : m.position + Vector2(minDist, 0);
-      }
-    }
-    position.x = position.x
-        .clamp(_radius + 8, game.worldSize - _radius - 8);
-    position.y = position.y
-        .clamp(_radius + 8, game.worldSize - _radius - 8);
-  }
-
-  /// 参照物圆碰撞推离：玩家与实体参照物重叠时被推出
-  /// o.radius+玩家半径（线性遍历，参照物总量小；chest_point/milestone/
-  /// waypoint 等非实体参照物不阻挡）。
-  void _pushOutOfMapObjects() {
-    final objs = game.runtime.mapObjects;
-    if (objs.isEmpty) return;
-    for (var i = 0; i < objs.length; i++) {
-      if (!game.isMapObjectSolid(i)) continue;
-      final o = objs[i];
-      final toObj = Vector2(o.x, o.y);
-      final d = position - toObj;
-      final len = d.length;
-      final minDist = o.radius + _radius;
-      if (len >= minDist) continue;
-      if (len < 0.01) {
-        // 完全重叠：沿 x 轴正向推出
-        position = toObj + Vector2(minDist, 0);
-      } else {
-        position = toObj + d.normalized() * minDist;
-      }
-    }
-    position.x = position.x
-        .clamp(_radius + 8, game.worldSize - _radius - 8);
-    position.y = position.y
-        .clamp(_radius + 8, game.worldSize - _radius - 8);
   }
 
   /// 妖王罗盘上报（低频去重）：bearing=指向据点的世界角，progress=接近度
@@ -545,14 +418,16 @@ class JourneyPlayerComponent extends PositionComponent {
   void takeDamage(
     double amount, {
     bool trueDamage = false,
+    bool allowExecute = true,
     JourneyMonsterComponent? attacker,
     double? rawAmount,
   }) {
     if (hp <= 0) return;
     // 无敌帧（三根毫毛免死窗口）：免疫接触伤害，也不触发妖王处决
     if (invulnTimer > 0) return;
-    // 妖王处决能力：判定在扣血与护盾抵扣之前，命中直接清血条（穿透护盾）
-    if (game.tryExecutePlayer(attacker: attacker)) return;
+    // 妖王处决能力：判定在扣血与护盾抵扣之前，命中直接清血条（穿透护盾）。
+    // 持续伤害逐跳结算不走处决，否则领域一跳即清血并显示放大的毒伤飘字。
+    if (allowExecute && game.tryExecutePlayer(attacker: attacker)) return;
     final raw = rawAmount ?? amount;
     // 破盾妖王：角色带盾时伤害加成，在减伤与护盾抵扣之前生效
     final shieldBonus = game.shieldBreakBonus(attacker);

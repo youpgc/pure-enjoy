@@ -87,7 +87,9 @@ extension JourneyInteract on JourneyFlameGame {
     player.skillDotRemain = 0;
     player.skillDotPerTick = 0;
     player.skillDotOwner = null;
+    player.skillDotIsPoison = false;
     player.resetSkillDotTimer();
+    player.syncDebuffHud();
     player.hp = player.maxHp *
         battleNum('economy', 'revive_hp_ratio', 0.6);
     final pushFrom = battleNum('economy', 'revive_push_from', 300);

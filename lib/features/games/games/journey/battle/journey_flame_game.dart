@@ -14,12 +14,17 @@ import '../models/journey_models.dart';
 import '../services/journey_config_service.dart';
 import '../services/journey_progress_service.dart';
 import '../services/journey_seed.dart';
+import '../widgets/journey_theme.dart';
 import 'journey_battle_controller.dart';
 import 'journey_sprites.dart';
 
 part 'journey_engine_world.dart';
 part 'journey_engine_setup.dart';
 part 'journey_engine_player.dart';
+part 'journey_engine_player_hud.dart';
+part 'journey_engine_player_dot.dart';
+part 'journey_engine_player_recovery.dart';
+part 'journey_engine_player_collision.dart';
 part 'journey_engine_monster_effects.dart';
 part 'journey_boss_skill_layer.dart';
 part 'journey_engine_boss_skill_effects.dart';

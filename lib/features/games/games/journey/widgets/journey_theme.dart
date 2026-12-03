@@ -31,6 +31,52 @@ class JourneyTheme {
   static const Color success = jade;
   static const Color danger = cinnabar;
 
+  // ---- 玩家负面态色（HUD 角标、角色光效、飘字同源）----
+  static const Color debuffPoison = Color(0xFF7FA85C); // 中毒
+  static const Color debuffDot = cinnabar; // 持续伤（灼烧/绞杀/困形）
+  static const Color debuffRoot = Color(0xFF9AD5C8); // 定身
+  static const Color debuffHealBlock = Color(0xFFB07CD4); // 禁疗
+  static const Color debuffImprison = Color(0xFFD4A017); // 困形
+  static const Color debuffBlind = Color(0xFFD98AD9); // 致盲
+  static const Color debuffChill = Color(0xFF7FA8D8); // 减速
+  static const Color debuffArmorBreak = Color(0xFFE8703A); // 破甲
+  static const Color debuffSeal = Color(0xFFC8A24A); // 封印
+  static const Color debuffDrain = Color(0xFFB08A3C); // 套取增益
+  static const Color debuffSting = debuffHealBlock; // 毒刺叠层
+  static const Color debuffSilk = Color(0xFFD4709A); // 情丝叠层
+
+  /// 负面态角标字号：紧凑胶囊与折叠计数共用。
+  static const double badgeFontSize = 10;
+
+  // ---- 怪物状态环色（局内怪物减益环，与玩家负面态语义独立）----
+  static const Color monsterBurn = Color(0xFFE8703A); // 灼烧
+  static const Color monsterRoot = Color(0xFF9AD5C8); // 定身
+  static const Color monsterWeak = Color(0xFFB07CD4); // 虚弱
+  static const Color monsterChill = Color(0xFF7FA8D8); // 减速
+  static const Color monsterHunt = Color(0xFFD4593F); // 寻猎
+  static const Color monsterBell = Color(0xFFD98AD9); // 铃印
+  static const Color monsterSeed = Color(0xFFF08A5C); // 火种
+  static const Color monsterFrenzy = Color(0xFFE04545); // 血怒
+
+  // ---- 能力/护体光效色（玩家能力激活态，与怪物状态环语义独立）----
+  static const Color auraNezha = Color(0xFFFFB27A); // 哪吒·三头六臂
+  static const Color auraLaojun = Color(0xFFF08A5C); // 老君·兜率炉火
+  static const Color auraWukong = Color(0xFFF6D98A); // 大圣威压
+  static const Color auraFumo = Color(0xFFFFE9A8); // 伏魔就绪
+  static const Color auraGuard = Color(0xFFC9A86A); // 八戒护体
+
+  // ---- 周期回复飘字色 ----
+  static const Color recoveryDew = Color(0xFF9AD5C3); // 玉净瓶甘露青
+
+  // ---- 妖王视觉色（预警圈、冲撞残影、血条）----
+  static const Color bossDashTrail = Color(0xFF8E2F3C); // 冲撞残影深红
+
+  // ---- 特效结构色（状态环基线、刻点与槽底，非状态语义）----
+  static const Color glyphWhite = Color(0xFFFFFFFF); // 飘字贴图调制基色
+  static const Color ringBaseline = Color(0x33999999); // 状态环基线灰
+  static const Color fenghuoMark = Color(0xFFFFF3D0); // 风火轮传代刻点暖白
+  static const Color hpBarTrack = Color(0x66000000); // 血条底槽
+
   // ---- 品质档（法宝/卡牌通用，低→高）----
   static const List<Color> qualityColors = <Color>[
     Color(0xFF8D8698), // 凡品

@@ -8,47 +8,53 @@ part of 'journey_flame_game.dart';
 /// 三头六臂 > 兜率炉火 > 身外身法 > 大圣威压 > 伏魔就绪。
 (Color, double)? journeyWeaponAura(JourneyFlameGame game) {
   final breath = 0.72 + 0.28 * math.sin(game._elapsed * 5.2);
-  if (game._nezhaWindow > 0) return (const Color(0xFFFFB27A), breath);
-  if (game._laojunWindow > 0) return (const Color(0xFFF08A5C), breath);
-  if (game._shenfenTimer > 0) return (const Color(0xFFF6E3B4), breath);
-  if (game._wukongBuffTimer > 0) return (const Color(0xFFF6D98A), breath);
-  if (game._fumoCharged) return (const Color(0xFFFFE9A8), 1.0);
+  if (game._nezhaWindow > 0) return (JourneyTheme.auraNezha, breath);
+  if (game._laojunWindow > 0) return (JourneyTheme.auraLaojun, breath);
+  if (game._shenfenTimer > 0) return (JourneyTheme.goldSoft, breath);
+  if (game._wukongBuffTimer > 0) return (JourneyTheme.auraWukong, breath);
+  if (game._fumoCharged) return (JourneyTheme.auraFumo, 1.0);
   return null;
 }
 
-/// 角色本体光效：无敌金身优先于禁疗/定身负面态，负面态优先于护盾，
+/// 角色本体光效：无敌金身优先于定身/禁疗/持续伤负面态，负面态优先于护盾，
 /// 护盾优先于铜皮铁骨减伤窗口；同帧多态只取一色，避免叠色糊成一片。
 (Color, double)? journeyPlayerAura(JourneyFlameGame game) {
   final breath = 0.72 + 0.28 * math.sin(game._elapsed * 6.0);
   if (game.player.invulnTimer > 0) {
-    return (const Color(0xFFF6E3B4), breath);
+    return (JourneyTheme.goldSoft, breath);
   }
   if (game.player.rootTimer > 0) {
-    return (const Color(0xFF9AD5C8), 0.8);
+    return (JourneyTheme.debuffRoot, 0.8);
   }
   if (game.player.healBlockTimer > 0) {
-    return (const Color(0xFFB07CD4), 0.8);
+    return (JourneyTheme.debuffHealBlock, 0.8);
+  }
+  if (game.player.skillDotRemain > 0) {
+    return game.player.skillDotIsPoison
+        ? (JourneyTheme.debuffPoison, 0.85)
+        : (JourneyTheme.debuffDot, 0.85);
   }
   if (game.player.shield > 0) {
-    return (const Color(0xFFE8C470), breath);
+    return (JourneyTheme.gold, breath);
   }
   if (game._bajieGuard > 0) {
-    return (const Color(0xFFC9A86A), 0.7);
+    return (JourneyTheme.auraGuard, 0.7);
   }
   return null;
 }
 
 /// 怪物状态环固定槽位：索引即圆周角度槽，追加新状态不影响既有弧段位置。
 /// 前 7 位为施加给怪物的减益，末位为怪物自身增益（血怒）。
+/// 颜色取怪物状态环专用色表，与玩家负面态色表语义独立。
 const List<(String, Color)> kJourneyMonsterStateSlots = <(String, Color)>[
-  ('灼烧', Color(0xFFE8703A)),
-  ('定身', Color(0xFF9AD5C8)),
-  ('虚弱', Color(0xFFB07CD4)),
-  ('减速', Color(0xFF7FA8D8)),
-  ('寻猎', Color(0xFFD4593F)),
-  ('铃印', Color(0xFFD98AD9)),
-  ('火种', Color(0xFFF08A5C)),
-  ('血怒', Color(0xFFE04545)),
+  ('灼烧', JourneyTheme.monsterBurn),
+  ('定身', JourneyTheme.monsterRoot),
+  ('虚弱', JourneyTheme.monsterWeak),
+  ('减速', JourneyTheme.monsterChill),
+  ('寻猎', JourneyTheme.monsterHunt),
+  ('铃印', JourneyTheme.monsterBell),
+  ('火种', JourneyTheme.monsterSeed),
+  ('血怒', JourneyTheme.monsterFrenzy),
 ];
 
 const int kJourneyLingSlot = 5;
@@ -77,7 +83,7 @@ int journeyMonsterBuffMask(JourneyMonsterComponent monster) =>
 /// [weight] 为整体显隐权重（0=完全隐去，1=完全显现）。新增态从透明
 /// 淡入，消失态淡出，消除换色与出现/消失的突变。
 class JourneyAuraBlend {
-  Color _color = const Color(0xFFE8C470);
+  Color _color = JourneyTheme.gold;
   double _strength = 0;
 
   double weight = 0;
@@ -143,7 +149,7 @@ class JourneyFxLayer extends Component {
   void spawnRing(
     Vector2 pos,
     double radius, {
-    Color color = const Color(0xFFE8C470),
+    Color color = JourneyTheme.gold,
   }) {
     particles.spawnShockwave(pos, radius, color: color);
   }
@@ -214,7 +220,7 @@ class _FxText {
   double life = 0;
   Vector2 pos = Vector2.zero();
   String text = '';
-  Color color = const Color(0xFFFFFFFF);
+  Color color = JourneyTheme.glyphWhite;
 }
 
 /// 怪物身上的持续状态视觉：减益状态环、妖王冲撞预警/残影、受击血条。
@@ -231,7 +237,7 @@ extension JourneyMonsterVisual on JourneyMonsterComponent {
       Offset.zero,
       r,
       Paint()
-        ..color = const Color(0x33999999)
+        ..color = JourneyTheme.ringBaseline
         ..style = PaintingStyle.stroke
         ..strokeWidth = 1.2,
     );
@@ -268,7 +274,7 @@ extension JourneyMonsterVisual on JourneyMonsterComponent {
           canvas.drawCircle(
             Offset(math.cos(a) * (r - 5), math.sin(a) * (r - 5)),
             1.6,
-            Paint()..color = const Color(0xFFFFF3D0),
+            Paint()..color = JourneyTheme.fenghuoMark,
           );
         }
       }
@@ -286,13 +292,13 @@ extension JourneyMonsterVisual on JourneyMonsterComponent {
         radius + 18,
         Paint()
           ..color =
-              const Color(0xFFD4593F).withValues(alpha: blink * _warningFade),
+              JourneyTheme.cinnabar.withValues(alpha: blink * _warningFade),
       );
       canvas.drawCircle(
         Offset.zero,
         radius + 18,
         Paint()
-          ..color = const Color(0xFFD4593F)
+          ..color = JourneyTheme.cinnabar
               .withValues(alpha: (blink + 0.2).clamp(0.0, 1.0) * _warningFade)
           ..style = PaintingStyle.stroke
           ..strokeWidth = 2.6,
@@ -304,8 +310,8 @@ extension JourneyMonsterVisual on JourneyMonsterComponent {
           Offset(-_chargeDir.x * 14 * i, -_chargeDir.y * 14 * i),
           radius * (1 - 0.18 * i),
           Paint()
-            ..color =
-                const Color(0xFF8E2F3C).withValues(alpha: 0.4 * _dashFade),
+            ..color = JourneyTheme.bossDashTrail
+                .withValues(alpha: 0.4 * _dashFade),
         );
       }
     }
@@ -328,13 +334,14 @@ extension JourneyMonsterVisual on JourneyMonsterComponent {
       width: w,
       height: 4,
     );
-    canvas.drawRect(rect, Paint()..color = const Color(0x66000000));
+    canvas.drawRect(rect, Paint()..color = JourneyTheme.hpBarTrack);
     canvas.drawRect(
       Rect.fromLTWH(rect.left, rect.top, w * (hp / maxHp), 4),
       Paint()
-        ..color =
-            (model.isBoss ? const Color(0xFFE8C470) : const Color(0xFFD4593F))
-                .withValues(alpha: alpha),
+        ..color = (model.isBoss
+                ? JourneyTheme.gold
+                : JourneyTheme.cinnabar)
+            .withValues(alpha: alpha),
     );
   }
 }

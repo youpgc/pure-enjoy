@@ -213,7 +213,9 @@ mixin JourneySpawnMixin {
         : null;
     pos ??= avoidSafeValley(game, () {
       if (spreadAllMap) return randomMapPosition(game);
-      if (_isEndless(game) || _isDaily(game)) return _aroundPlayerPosition(game);
+      if (_isEndless(game) || _isDaily(game)) {
+        return _aroundPlayerPosition(game);
+      }
       return storySpawnPosition(game, nearbyFull: nearbyFull);
     });
     final comp = JourneyMonsterComponent(
@@ -333,6 +335,7 @@ mixin JourneySpawnMixin {
     p.silkTimer = 0;
     p.imprisonedTimer = 0;
     p.imprisonedSpan = 0;
+    p.syncDebuffHud();
     // 罗盘/小地图显隐复位；大血条由每帧 syncBossHud 按新体交战状态入列。
     game.controller.hud.bossPresent.value = true;
     final note = bossFightNote(game, fightNo);

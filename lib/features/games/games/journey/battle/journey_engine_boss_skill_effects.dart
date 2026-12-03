@@ -18,6 +18,14 @@ part of 'journey_flame_game.dart';
 /// - dispel：杨柳甘露，驱散玩家负面态（power=驱散种类数上限）；
 /// - ghost_fog：玄阴黑雾，同帧施加致盲/减速/毒伤三负面（power=毒层数）。
 /// 无敌帧（免死窗口）只免疫伤害类效果，控制与负面态照常施加。
+/// 毒雾持续伤害的妖王 code：倒马毒桩、根系缠绕均为毒雾领域；
+/// 金铙困形、象鼻绞杀、火铃灼烧等其余持续场按朱砂「持续伤」展示。
+/// 新增毒系妖王时在此登记，展示层不散落硬编码。
+const Set<String> kJourneyPoisonDotOwners = <String>{
+  'xiezi_jing',
+  'shibagong',
+};
+
 const Set<String> _invulnImmuneEffects = <String>{
   'hit',
   'fire_hit',
@@ -50,8 +58,7 @@ extension JourneyBossSkillEffects on JourneyFlameGame {
       case 'fire_hit':
         final dmg = rawDamage > 0
             ? rawDamage
-            : (owner?.contactDamage ?? 0) *
-                param('skill_hit_ratio', 0.6);
+            : (owner?.contactDamage ?? 0) * param('skill_hit_ratio', 0.6);
         if (dmg <= 0) return;
         // 火系技能先过辟火罩减免，再与常规技能共用护甲减伤与最终减伤区。
         final afterFire = effect == 'fire_hit' ? dmg * (1 - p.fireResist) : dmg;
@@ -61,8 +68,8 @@ extension JourneyBossSkillEffects on JourneyFlameGame {
                   JourneyDamageTickMixin.armorReductionRatio(
                     p.effectiveArmor,
                     curveK: armorCurveK,
-                    cap: battleNum('damage', 'player_armor_cap',
-                        kJourneyPlayerArmorCap),
+                    cap: battleNum(
+                        'damage', 'player_armor_cap', kJourneyPlayerArmorCap),
                   )),
           attacker: owner,
           rawAmount: dmg,
@@ -90,44 +97,43 @@ extension JourneyBossSkillEffects on JourneyFlameGame {
       case 'slow':
         // 领域带来的减速按领域存活时长施加；其他通道回落 slow_sec。
         // 这样 prison_sec / frost_sec / mountain_sec 等逐能力时长才真正生效。
-        p.chillTimer = math.max(p.chillTimer,
-            effectDuration ?? param('slow_sec', 3.0));
+        p.chillTimer =
+            math.max(p.chillTimer, effectDuration ?? param('slow_sec', 3.0));
         p.chillFactor = (1 - power.clamp(0.0, 0.9));
         break;
       case 'heal_block':
         p.healBlockTimer = math.max(p.healBlockTimer, power);
         break;
       case 'armor_break':
-        p.armorBreakTimer = math.max(p.armorBreakTimer,
-            param('armor_break_sec', 4.0));
+        p.armorBreakTimer =
+            math.max(p.armorBreakTimer, param('armor_break_sec', 4.0));
         p.armorBreakRatio = power.clamp(0.0, 0.9);
         break;
       case 'pull':
         if (owner == null) break;
         final dir = owner.position - p.position;
         if (dir.length > 1) {
-          p.applySkillShift(dir, power,
-              param('pull_shift_sec', 0.6));
+          p.applySkillShift(dir, power, param('pull_shift_sec', 0.6));
         }
         break;
       case 'push':
         if (owner == null) break;
         final dir = p.position - owner.position;
         if (dir.length > 1) {
-          p.applySkillShift(dir, power,
-              param('push_shift_sec', 0.6));
+          p.applySkillShift(dir, power, param('push_shift_sec', 0.6));
         }
         break;
       case 'dot':
         // 单来源 DOT 通道：伤害与时长必须整体替换。若各自取 max，
         // 多个领域叠加会拼出「A 的高伤害 × B 的长时长」这一不存在的组合。
         // 以总伤（每跳伤害×持续秒数）比大小，强者整体覆盖弱者。
-        if (rawDamage * power >=
-            p.skillDotPerTick * p.skillDotRemain) {
+        if (rawDamage * power >= p.skillDotPerTick * p.skillDotRemain) {
           p.skillDotPerTick = rawDamage;
           p.skillDotRemain = power;
           // 记录来源：盾抵 DOT 时照妖镜反震/破盾加成需命中该妖王
           p.skillDotOwner = owner;
+          // 毒雾与灼烧/绞杀/困形共用此通道，单记毒源供角标、光效、飘字取色
+          p.skillDotIsPoison = kJourneyPoisonDotOwners.contains(code);
           p.resetSkillDotTimer();
         }
         break;
@@ -135,15 +141,13 @@ extension JourneyBossSkillEffects on JourneyFlameGame {
         _applySting(code, power, owner, abilityKey);
         break;
       case 'drain':
-        p.drainTimer = math.max(p.drainTimer,
-            param('drain_sec', 4.0));
+        p.drainTimer = math.max(p.drainTimer, param('drain_sec', 4.0));
         break;
       case 'seal':
         final slots = weaponSlots.where((s) => s.level > 0).toList();
         if (slots.isNotEmpty) {
           p.sealedSlotCode = slots[rng.nextInt(slots.length)].code;
-          p.sealTimer = math.max(p.sealTimer,
-              param('seal_sec', 4.0));
+          p.sealTimer = math.max(p.sealTimer, param('seal_sec', 4.0));
         }
         break;
       case 'shield':
@@ -172,10 +176,9 @@ extension JourneyBossSkillEffects on JourneyFlameGame {
         final silkNeed = param('silk_max', 4).round().clamp(1, 20);
         if (p.silkStacks >= silkNeed) {
           p.silkStacks = 0;
-          p.rootTimer = math.max(
-              p.rootTimer, param('silk_root', 1.6));
-          spawnFloatText(p.position + Vector2(0, -36), '情丝缚魂',
-              const Color(0xFFD4709A));
+          p.rootTimer = math.max(p.rootTimer, param('silk_root', 1.6));
+          spawnFloatText(
+              p.position + Vector2(0, -36), '情丝缚魂', const Color(0xFFD4709A));
         }
         break;
       case 'dispel':
@@ -256,11 +259,10 @@ extension JourneyBossSkillEffects on JourneyFlameGame {
     if (p.stingStacks < need) return;
     p.stingStacks = 0;
     // 满层真伤：接触伤害×爆发倍率，绕甲结算
-    final burst = (owner?.contactDamage ?? 0) *
-        param('sting_burst_ratio', 1.2);
+    final burst = (owner?.contactDamage ?? 0) * param('sting_burst_ratio', 1.2);
     p.takeDamage(burst, trueDamage: true, attacker: owner, rawAmount: burst);
-    spawnFloatText(p.position + Vector2(0, -36), '倒马毒桩·爆发',
-        const Color(0xFFB07CD4));
+    spawnFloatText(
+        p.position + Vector2(0, -36), '倒马毒桩·爆发', const Color(0xFFB07CD4));
   }
 }
 
