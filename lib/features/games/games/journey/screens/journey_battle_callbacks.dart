@@ -14,6 +14,14 @@ extension _JourneyBattleCallbacks on _JourneyBattleScreenState {
       // 候选池构建在引擎侧（weapons part drawChoices：环绕成长+法宝槽位）
       choices: drawChoices(game),
       onPick: game.applyUpgrade,
+      meritCoins: game.controller.hud.meritCoins,
+      // 刷新次数与费用跨选卡弹窗累计，随新局引擎重建归零
+      choiceRefreshTimes: game.controller.hud.choiceRefreshTimes,
+      // 候选不足三张时灰掉刷新按钮，避免刷新后退化为二选一
+      canChoiceRefresh: game.controller.hud.canChoiceRefresh,
+      // 刷新走局内功德，不触碰全局功德；引擎扣款失败返回 null 保持原候选
+      onRefresh: (cost, current) =>
+          refreshUpgradeChoices(game, cost, current),
     ).then((_) {
       _levelUpSheetOpen = false;
       if (!mounted) return;

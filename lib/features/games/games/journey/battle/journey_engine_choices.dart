@@ -200,13 +200,24 @@ String _weaponChoiceDesc(
 /// 不参与轮空；维度槽/被动/触发按各自 code 识别。
 String _choiceKey(JourneyUpgradeChoice c) => '${c.category.name}:${c.code}';
 
-/// 三选一候选池（维度槽口径）：
-/// - 空槽且维度未入槽 → 「习得·X」（占 1 槽，Lv1）；
-/// - 已入槽且未达上限 → 「X · 顿悟」（等级 +1，展示下一级效果）；
-/// - 槽满：只出已有槽升级 + 通用成长项（不出现新维度）；
-/// - 通用成长项常驻（攻击卡累计达上限后不再入池，候选永不为空）；
-/// - 特效触发法宝卡：入池=图鉴已解锁且未持有。
-List<JourneyUpgradeChoice> drawChoices(JourneyFlameGame game) {
+/// 刷新排除用的卡身份：基础卡按 kind 区分，避免刷掉一张基础卡时把全部
+/// 基础卡一起误伤；保底成长卡另带 code 以保持身份独立；维度/法宝仍按
+/// 类别+编码识别。
+String _refreshChoiceKey(JourneyUpgradeChoice c) =>
+    c.category == JourneyChoiceCategory.base
+        ? 'base:${c.kind.name}:${c.code}'
+        : _choiceKey(c);
+
+/// 构建三选一候选池：维度槽/被动/触发法宝/基础成长卡，叠加轮空过滤、
+/// 刷新排除与空池保底。供抽卡与刷新可用性判定共用同一口径。
+/// [useRandomFallbackCode] 为 false 时保底卡用固定身份、不消耗随机数，
+/// 使仅关心池大小的可用性判定保持只读；实际抽卡用随机身份，
+/// 避免连续刷新时被上一轮排除键命中。
+List<JourneyUpgradeChoice> _buildChoicePool(
+  JourneyFlameGame game, {
+  Set<String> excludeKeys = const <String>{},
+  bool useRandomFallbackCode = true,
+}) {
   final pool = <JourneyUpgradeChoice>[];
   final defs = game.config?.slotDefMap() ?? _fallbackSlotDefs();
   final hasEmptySlot = game.weaponSlots.length < 6;
@@ -375,105 +386,55 @@ List<JourneyUpgradeChoice> drawChoices(JourneyFlameGame game) {
     }
   }
 
-  // 四类权重轮盘 + 槽满剔除：先按类权重选类别，再在类内均匀随机抽卡。
-  final drawn = _drawWeightedByCategory(pool, 3, game);
-  // 记录本轮展示的非基础卡；选卡后据此把未选中的转入下一轮轮空集合。
-  game._currentShownNonBase = {
-    for (final c in drawn)
-      if (c.category != JourneyChoiceCategory.base) _choiceKey(c),
-  };
-  return drawn;
+  // 刷新排除：被刷掉的卡键整轮剔除，确认弹窗承诺的「本次选项不再出现」
+  // 在任何时候都成立；剩余候选不足三张时按实际张数返回，不放宽排除。
+  if (excludeKeys.isNotEmpty) {
+    pool.removeWhere((c) => excludeKeys.contains(_refreshChoiceKey(c)));
+    // 候选全被排除时注入身份独立的保底成长卡，避免本轮无卡可选而卡死；
+    // 身份带随机后缀，连续刷新时不会被上一轮的排除键命中。
+    if (pool.isEmpty) {
+      final hpStep =
+          game.upgradeCardValue('max_hp', game.config?.upgradeHp ?? 20);
+      pool.add(JourneyUpgradeChoice(
+        JourneyUpgradeKind.maxHp,
+        code: useRandomFallbackCode
+            ? 'fallback_${game.rng.nextInt(1 << 30)}'
+            : 'fallback',
+        title: '蟠桃益气',
+        desc: '生命 +${hpStep.round()}',
+        category: JourneyChoiceCategory.base,
+      ));
+    }
+  }
+
+  return pool;
 }
 
-/// 按类权重轮盘抽 [count] 张：每轮先按「有剩余候选的类」的类权重选类别，
-/// 再在该类内均匀随机抽一张。候选被抽空（含槽满后该类无新卡）的类
-/// 权重剔除，不再参与后续轮盘——即「槽满不占权重」。类权重取后台 economy
-/// 组 choice_weight_*，缺省 1；全部退化为均匀随机。
-/// 武器维度槽、被动加持、触发法宝三类一次各最多取 2 张，避免三选一被
-/// 单一类别占满；仅剩该类时为抽满仍保留。
-List<JourneyUpgradeChoice> _drawWeightedByCategory(
-  List<JourneyUpgradeChoice> pool,
-  int count,
-  JourneyFlameGame game,
-) {
-  final rng = game.rng;
-  final remaining = List<JourneyUpgradeChoice>.from(pool);
-  final picked = <JourneyUpgradeChoice>[];
-
-  const categories = <JourneyChoiceCategory>[
-    JourneyChoiceCategory.slot,
-    JourneyChoiceCategory.passive,
-    JourneyChoiceCategory.effect,
-    JourneyChoiceCategory.base,
-  ];
-  double categoryWeight(JourneyChoiceCategory c) {
-    final key = switch (c) {
-      JourneyChoiceCategory.slot => 'choice_weight_slot',
-      JourneyChoiceCategory.passive => 'choice_weight_passive',
-      JourneyChoiceCategory.effect => 'choice_weight_effect',
-      JourneyChoiceCategory.base => 'choice_weight_base',
-    };
-    return game.battleNum('economy', key, 1);
-  }
-
-  // 维度槽/加持/触发法宝一次三选一各最多取 2 张，避免单一类别占满选项。
-  const maxPerCategoryPerDraw = 2;
-  const limitedCategories = <JourneyChoiceCategory>{
-    JourneyChoiceCategory.slot,
-    JourneyChoiceCategory.passive,
-    JourneyChoiceCategory.effect,
-  };
-
-  while (picked.length < count && remaining.isNotEmpty) {
-    // 候选被抽空的类不参与本轮（槽满/耗尽即权重剔除）。
-    var available = categories
-        .where((c) => remaining.any((x) => x.category == c))
-        .toList();
-    if (available.isEmpty) break;
-
-    // 已达上限的类别在有其它类候选时剔除；若仅剩该类则保留，
-    // 保证仍能抽满（例如图鉴未解锁导致其它类无候选）。
-    final overLimit = limitedCategories
-        .where((c) =>
-            picked.where((x) => x.category == c).length >=
-            maxPerCategoryPerDraw)
-        .toList();
-    if (overLimit.isNotEmpty) {
-      final others =
-          available.where((c) => !overLimit.contains(c)).toList();
-      if (others.isNotEmpty) available = others;
-    }
-
-    var total = 0.0;
-    for (final c in available) {
-      final w = categoryWeight(c);
-      if (w > 0) total += w;
-    }
-    JourneyChoiceCategory chosen;
-    if (total <= 0) {
-      // 类权重全部<=0：退化为在有候选的类之间均匀选类，保证仍出满。
-      chosen = available[rng.nextInt(available.length)];
-    } else {
-      var ticket = rng.nextDouble() * total;
-      chosen = available.last;
-      for (final c in available) {
-        final w = categoryWeight(c);
-        if (w <= 0) continue;
-        ticket -= w;
-        if (ticket <= 0) {
-          chosen = c;
-          break;
-        }
-      }
-    }
-
-    // 类内均匀随机抽一张（权重只在类别层配置，类内不设单项权重）。
-    final inClass = remaining.where((x) => x.category == chosen).toList();
-    final take = inClass[rng.nextInt(inClass.length)];
-    picked.add(take);
-    remaining.remove(take);
-  }
-  return picked;
+/// 三选一候选池（维度槽口径）：
+/// - 空槽且维度未入槽 → 「习得·X」（占 1 槽，Lv1）；
+/// - 已入槽且未达上限 → 「X · 顿悟」（等级 +1，展示下一级效果）；
+/// - 槽满：只出已有槽升级 + 通用成长项（不出现新维度）；
+/// - 通用成长项常驻（攻击卡累计达上限后不再入池，候选永不为空）；
+/// - 特效触发法宝卡：入池=图鉴已解锁且未持有。
+List<JourneyUpgradeChoice> drawChoices(
+  JourneyFlameGame game, {
+  Set<String> excludeKeys = const <String>{},
+}) {
+  final pool = _buildChoicePool(game, excludeKeys: excludeKeys);
+  // 四类权重轮盘 + 槽满剔除：先按类权重选类别，再在类内均匀随机抽卡。
+  final drawn = _drawWeightedByCategory(pool, 3, game);
+  // 累积本次选卡会话展示过的非基础卡（含刷新前的旧卡与刷新后的新卡）；
+  // 选卡后据此把未选中的转入下一轮轮空集合，被刷掉的卡同样进入该集合。
+  // 集合在每次 applyUpgrade 结算后清空，形成「上一轮展示未选→下一轮避让、
+  // 再下一轮恢复」的滚动链。
+  game._currentShownNonBase.addAll({
+    for (final c in drawn)
+      if (c.category != JourneyChoiceCategory.base) _choiceKey(c),
+  });
+  // 同步刷新可用性：以本轮展示卡为排除键判断能否再抽满三张，
+  // 供刷新按钮灰掉判定；与 refreshUpgradeChoices 的实际排除口径一致。
+  game.controller.hud.canChoiceRefresh.value = canRefreshChoices(game, drawn);
+  return drawn;
 }
 
 /// 内置维度定义兜底（远端 journey_weapon_slots 未就绪时）。

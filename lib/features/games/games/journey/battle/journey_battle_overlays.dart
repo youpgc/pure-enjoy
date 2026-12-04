@@ -209,6 +209,24 @@ abstract final class JourneyPromptSheets {
     );
   }
 
+  /// 三选一刷新确认：返回 true=确认消耗局内功德刷新本轮候选。
+  static Future<bool> showChoiceRefresh(
+    BuildContext context, {
+    required int cost,
+    required int meritBalance,
+  }) {
+    return _show(
+      context,
+      title: '刷新神通',
+      lines: <String>[
+        '消耗 $cost 局内功德重抽本轮神通？',
+        '当前局内功德 $meritBalance，刷新后本次选项不再出现',
+      ],
+      confirmText: '确认刷新',
+      confirmEnabled: meritBalance >= cost,
+    );
+  }
+
   /// 退出对局确认：返回 true=确认退出（放弃本局进度）；false=继续游戏。
   static Future<bool> showQuitConfirm(BuildContext context) {
     return _show(

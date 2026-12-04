@@ -172,6 +172,14 @@ class JourneyBattleHud {
   final ValueNotifier<int> kills = ValueNotifier<int>(0);
   final ValueNotifier<int> meritCoins = ValueNotifier<int>(0);
 
+  /// 三选一刷新累计次数（局内）：跨多次选卡弹窗保持，随新局重建归零。
+  /// 费用按此次数计算（见 journeyChoiceRefreshCost），由引擎扣费成功后递增。
+  final ValueNotifier<int> choiceRefreshTimes = ValueNotifier<int>(0);
+
+  /// 当前三选一是否还可刷新：排除本轮展示卡后剩余候选不足三张时置 false，
+  /// 避免刷新后出现二选一/单选。由引擎在每次抽卡后按同一候选池口径刷新。
+  final ValueNotifier<bool> canChoiceRefresh = ValueNotifier<bool>(true);
+
   /// 妖王罗盘：bearing=指向据点的世界弧度；progress=据点接近度（0→1）。
   final ValueNotifier<double> bearing = ValueNotifier<double>(0);
   final ValueNotifier<double> progress = ValueNotifier<double>(0);
@@ -289,6 +297,22 @@ class JourneyMinimapData {
 
 /// 三选一候选类别：用于类别层权重抽卡（维度槽/法宝/触发效果/基础值）。
 enum JourneyChoiceCategory { slot, passive, effect, base }
+
+/// 三选一刷新基础消耗（局内功德）：每次刷新消耗翻倍，封顶 [kJourneyChoiceRefreshMaxCost]。
+const int kJourneyChoiceRefreshBaseCost = 50;
+const int kJourneyChoiceRefreshMaxCost = 1600;
+
+/// 第 [times] 次刷新（从 0 起）的局内功德消耗：基础值逐次翻倍并钳到上限。
+int journeyChoiceRefreshCost(int times) {
+  if (times <= 0) return kJourneyChoiceRefreshBaseCost;
+  var cost = kJourneyChoiceRefreshBaseCost;
+  for (var i = 0; i < times && cost < kJourneyChoiceRefreshMaxCost; i++) {
+    cost *= 2;
+  }
+  return cost > kJourneyChoiceRefreshMaxCost
+      ? kJourneyChoiceRefreshMaxCost
+      : cost;
+}
 
 /// 局内成长三选一选项（维度槽 + 被动加持 + 通用成长）。
 enum JourneyUpgradeKind {

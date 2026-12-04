@@ -52,6 +52,8 @@ part 'journey_engine_attack_beam_fx.dart';
 part 'journey_weapon_render.dart';
 part 'journey_engine_slot_display.dart';
 part 'journey_engine_choices.dart';
+part 'journey_engine_choices_draw.dart';
+part 'journey_engine_choices_refresh.dart';
 part 'journey_weapon_effect_texts.dart';
 part 'journey_engine_kit.dart';
 part 'journey_engine_lifecycle.dart';
@@ -338,8 +340,9 @@ class JourneyFlameGame extends FlameGame
   /// 下次抽卡轮空一轮，避免同类卡连续出现；基础属性卡不受限。
   final Set<String> _lastShownUnpicked = <String>{};
 
-  /// 本次三选一展示的非基础卡键；选卡时据此刷新轮空集合。
-  Set<String> _currentShownNonBase = <String>{};
+  /// 本次选卡会话展示过的非基础卡键（含刷新前的旧卡）：刷新重抽时累积，
+  /// 选卡时据此刷新轮空集合并在结算后清空，形成跨轮滚动避让链。
+  final Set<String> _currentShownNonBase = <String>{};
 
   // ---- 周身环绕武器（电风扇模型）----
   /// 初始武器（角色特性法宝，1 件）从角色容器延伸到外环旋转收割。

@@ -246,6 +246,9 @@ extension JourneyLifecycle on JourneyFlameGame {
     _lastShownUnpicked
       ..clear()
       ..addAll(_currentShownNonBase.where((k) => k != _choiceKey(choice)));
+    // 结算后清空会话展示集合：下一轮从空集重新累积，使被本轮避让的卡在
+    // 再下一轮恢复入池，形成滚动避让链而非本局永久剔除。
+    _currentShownNonBase.clear();
 
     switch (choice.kind) {
       case JourneyUpgradeKind.slotLearn:
@@ -362,6 +365,15 @@ extension JourneyLifecycle on JourneyFlameGame {
   /// 浮动文字（暴击会心/功德/还魂/炼化等关键事件），渲染见 fx part。
   void spawnFloatText(Vector2 pos, String text, Color color) {
     fxLayer.spawnFloatText(pos, text, color);
+  }
+
+  /// 局内功德支出（三选一刷新）：只动本局功德，不触碰全局功德余额。
+  /// 余额不足返回 false，不扣款；成功同步 HUD 后返回 true。
+  bool spendMeritCoins(int cost) {
+    if (cost <= 0 || _meritCoins < cost) return false;
+    _meritCoins -= cost;
+    controller.hud.meritCoins.value = _meritCoins;
+    return true;
   }
 
   void addMeritCoins(int coins) {
