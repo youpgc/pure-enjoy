@@ -111,6 +111,14 @@ extension JourneyExp on JourneyFlameGame {
     while (_exp >= _expNeed - 1e-9 && _charLv < _charLevelCap) {
       _exp = math.max(0.0, _exp - _expNeed);
       _charLv++;
+      // 锦襕袈裟已入槽时每升一级追加护甲，与入槽按等级补发同源。
+      if (passiveSlotCodes.contains('jinlan_kasha')) {
+        player.armor += weaponParam(
+          'jinlan_kasha',
+          'armor_per_lv',
+          kJourneyKashaArmorPerLv,
+        );
+      }
       levelAttackTotal +=
           config?.levelAttackPerLv ?? kJourneyLevelAttackPerLv;
       // 固定额成长按蟠桃+生机比例同步放大，保持加成随生命成长持续提升；

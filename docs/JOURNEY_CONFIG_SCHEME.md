@@ -368,7 +368,7 @@ mult = 1 + 对局分钟 × 0.30(时间斜率) + 关卡难度 × 0.04，钳 ≤ 6
 | 三根毫毛 sanheng_mao | heal / invuln / cooldown | 30% / 1.5 秒 / 300 秒 | 冷却就绪时致命伤免死并进入冷却；冷却期间不再免死、被动槽图标灰化并显示剩余秒数。cooldown 配 0 时不进入冷却、本局仅触发一次（缺行回落 300 秒） |
 | 玉净瓶甘露 yujing_ping | period / heal | 20 秒 / 20% | 周期回血 |
 | 火眼金睛 huoyan_jingjing | elite | ⏳远端 1.2（乘法脏值）→ 0.2（加法） | 精英/妖王受伤 +基础值×20% |
-| 锦襕袈裟 jinlan_kasha | armor | +5/份 | 观音所赐，护体护甲（入槽即加 player.armor） |
+| 锦襕袈裟 jinlan_kasha | armor_per_lv | +5/级 | 观音所赐，护甲随局内角色等级线性成长：入槽按当前等级一次性补发，此后每升一级追加；旧 `armor` 固定值参数键停用 |
 | 飞龙宝杖 feilong_staff | knockback | +12/份 | 命中击退距离加成（与击退槽独立叠加） |
 | 辟火罩 bihuo_zhao | resist | 15%/份 | 火系伤害减免（在三昧真火结算乘算，钳 80%） |
 | 照妖镜 zhaoyao_jing | reflect_ratio / reflect_cap | 100% / 上限 300% | 护盾抵扣伤害时，按减伤前原值反震来源妖物；反震不吃护甲（怪物护罩仍按其规则抵扣）。破盾妖王使反震按 reflect_mult 衰减 |

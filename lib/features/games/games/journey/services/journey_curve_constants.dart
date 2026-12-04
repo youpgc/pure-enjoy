@@ -173,6 +173,10 @@ const double kJourneyExpGainCap = 24;
 const double kJourneyEndlessBossHpAmp = 0.02;
 
 
+/// 锦襕袈裟每级护甲：入槽按当前局内等级一次性补发，此后每升一级追加。
+/// journey_weapon_params.armor_per_lv 可覆盖。
+const double kJourneyKashaArmorPerLv = 5.0;
+
 /// 护甲减伤曲线分母 K：armor/(armor+K)。K 越大同护甲减伤越低，
 /// 用于拉开 50~200 护甲档位的区分度（journey_globals.armor_curve_k 可覆盖）。
 /// 参考减伤：25 甲≈23.8%、50≈38.5%、100≈55.6%、150≈65.2%、200≈71.4%。

@@ -105,6 +105,15 @@ extension JourneyPhantomEngine on JourneyFlameGame {
       player.maxHp += hpUp;
       player.hp += hpUp;
       _charLv++;
+      // 锦襕袈裟已入槽时补级也追加护甲，与正常升级链路同源；
+      // 入场自选已在 Lv1 入槽补发一级，此处补齐余下等级，合计按成型等级计算。
+      if (passiveSlotCodes.contains('jinlan_kasha')) {
+        player.armor += weaponParam(
+          'jinlan_kasha',
+          'armor_per_lv',
+          kJourneyKashaArmorPerLv,
+        );
+      }
       _checkRealmBreakthrough();
     }
     _exp = 0;
