@@ -111,7 +111,7 @@ extension JourneyExp on JourneyFlameGame {
     while (_exp >= _expNeed - 1e-9 && _charLv < _charLevelCap) {
       _exp = math.max(0.0, _exp - _expNeed);
       _charLv++;
-      // 锦襕袈裟已入槽时每升一级追加护甲，与入槽按等级补发同源。
+      // 锦襕袈裟已入槽时每升一级追加每级护甲；固定值已在入槽时补发一次。
       if (passiveSlotCodes.contains('jinlan_kasha')) {
         player.armor += weaponParam(
           'jinlan_kasha',

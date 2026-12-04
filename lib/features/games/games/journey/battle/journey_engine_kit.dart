@@ -162,10 +162,13 @@ extension JourneyKit on JourneyFlameGame {
         // 衍生伤害经 extraAmpFactor 吃到，两处同源不重复。
         extraAmp += weaponParam('shelizi', 'damage', 0.15);
         break;
-      case 'jinlan_kasha': // 锦襕袈裟：护甲随局内等级成长（params.armor_per_lv）
-        player.armor += _charLv *
-            weaponParam('jinlan_kasha', 'armor_per_lv',
-                kJourneyKashaArmorPerLv);
+      case 'jinlan_kasha': // 锦襕袈裟：固定护甲 + 局内等级 × 每级护甲
+        // 固定值只在入槽时补发一次；此后升级/补级只追加每级部分。
+        player.armor +=
+            weaponParam('jinlan_kasha', 'armor', kJourneyKashaArmor) +
+                _charLv *
+                    weaponParam('jinlan_kasha', 'armor_per_lv',
+                        kJourneyKashaArmorPerLv);
         break;
       case 'feilong_staff': // 飞龙宝杖：命中击退加成（params.knockback）
         player.bonusKnockback += weaponParam('feilong_staff', 'knockback', 12);

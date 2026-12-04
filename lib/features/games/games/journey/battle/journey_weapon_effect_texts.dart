@@ -119,7 +119,7 @@ String journeyPassiveEffectDesc(
     case 'huoyan_jingjing':
       return '精英/妖王受伤 +${pct('elite', 0.2)}';
     case 'jinlan_kasha':
-      return '每级护甲 +${amount('armor_per_lv', 5)}';
+      return '护甲 +${amount('armor', 5)}，每级 +${amount('armor_per_lv', 1)}';
     case 'feilong_staff':
       return '命中击退 +${amount('knockback', 12)}';
     case 'bihuo_zhao':
