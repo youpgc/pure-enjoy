@@ -118,7 +118,7 @@ List<Map<String, dynamic>> buildJourneyTalentBranchSeed() =>
 const List<Map<String, dynamic>> kJourneyUpgradeCardSeed =
     <Map<String, dynamic>>[
   {'code': 'attack', 'name': '伏魔真力', 'value': 50, 'enabled': true, 'sort_order': 1},
-  {'code': 'move_speed', 'name': '筋斗云气', 'value': 0.09, 'enabled': true, 'sort_order': 2},
+  {'code': 'move_speed', 'name': '筋斗云气', 'value': 22, 'enabled': true, 'sort_order': 2},
   {'code': 'max_hp', 'name': '蟠桃益气', 'value': 20, 'enabled': true, 'sort_order': 3},
   {'code': 'regen', 'name': '木灵回春', 'value': 1.0, 'enabled': true, 'sort_order': 4},
   {'code': 'pickup_range', 'name': '紫金磁引', 'value': 18, 'enabled': true, 'sort_order': 5},

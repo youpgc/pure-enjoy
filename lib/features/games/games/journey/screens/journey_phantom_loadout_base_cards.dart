@@ -17,7 +17,7 @@ extension _JourneyPhantomLoadoutBaseCards
       case 'max_hp':
         return config?.upgradeHp ?? 20;
       case 'move_speed':
-        return config?.upgradeMove ?? 0.09;
+        return config?.upgradeMove ?? kJourneyUpgradeMovePx;
       case 'regen':
         return config?.upgradeRegen ?? 1.0;
       case 'pickup_range':
@@ -112,7 +112,7 @@ extension _JourneyPhantomLoadoutBaseCards
       ('max_hp', '蟠桃益气',
           '生命 +${_baseCardValue('max_hp', 20).round()}'),
       ('move_speed', '筋斗云气',
-          '移速 +${(_baseCardValue('move_speed', 0.09) * 100).round()}%'),
+          '移速 +${_baseCardValue('move_speed', kJourneyUpgradeMovePx).round()}'),
       ('regen', '木灵回春',
           '回复 +${_baseCardValue('regen', 1.0).toStringAsFixed(1)}/秒'),
       ('pickup_range', '紫金磁引',

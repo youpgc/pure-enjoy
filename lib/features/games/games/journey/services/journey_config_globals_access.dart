@@ -244,8 +244,8 @@ extension JourneyConfigGlobalsAccess on JourneyConfigSnapshot {
 
   // ---- 通用成长卡/经验曲线（journey_globals 列；缺省走内置兜底）----
 
-  /// 三选一通用成长卡·移动速度加成。
-  double get upgradeMove => _doubleOr('upgrade_move', 0.09);
+  /// 三选一通用成长卡·移动速度加成（px/s 绝对值，换算乘区时除以基础移速）。
+  double get upgradeMove => _doubleOr('upgrade_move', kJourneyUpgradeMovePx);
 
   /// 三选一通用成长卡·生命上限。
   double get upgradeHp => _doubleOr('upgrade_hp', 20);

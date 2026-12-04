@@ -291,3 +291,7 @@ const double kJourneyQiankunShieldPerLv = 10;
 const double kJourneyPoisonRatioBase = 0.05;
 const double kJourneyPoisonRatioPerLv = 0.03125;
 const double kJourneyPoisonSeconds = 5;
+
+/// 筋斗云气每级移速成长（px/s，绝对值）：结算时按基础移速换算成乘区增量。
+/// journey_upgrade_cards.move_speed.value 可覆盖。
+const double kJourneyUpgradeMovePx = 22.0;

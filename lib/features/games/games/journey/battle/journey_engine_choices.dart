@@ -335,9 +335,9 @@ List<JourneyUpgradeChoice> drawChoices(JourneyFlameGame game) {
       JourneyUpgradeKind.attack,
       (v) => '攻击 +${v.round()}',
       available: game.cardAttackTotal < attackCap);
-  addBaseCard('move_speed', '筋斗云气', game.config?.upgradeMove ?? 0.09,
-      JourneyUpgradeKind.moveSpeed,
-      (v) => '移速 +${(v * 100).round()}%');
+  addBaseCard('move_speed', '筋斗云气',
+      game.config?.upgradeMove ?? kJourneyUpgradeMovePx,
+      JourneyUpgradeKind.moveSpeed, (v) => '移速 +${v.round()}');
   addBaseCard('max_hp', '蟠桃益气', game.config?.upgradeHp ?? 20,
       JourneyUpgradeKind.maxHp,
       (v) => '生命 +${v.round()}');

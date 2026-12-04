@@ -204,7 +204,12 @@ extension JourneyLifecycle on JourneyFlameGame {
   }) {
     switch (kind) {
       case JourneyUpgradeKind.moveSpeed:
-        moveSpeedAmp += upgradeCardValue('move_speed', config?.upgradeMove ?? 0.09);
+        // 筋斗云气按 px/s 绝对值成长，换算成乘区增量；基础移速异常时跳过。
+        final stepPx = upgradeCardValue(
+          'move_speed',
+          config?.upgradeMove ?? kJourneyUpgradeMovePx,
+        );
+        if (baseSpeed > 0) moveSpeedAmp += stepPx / baseSpeed;
         break;
       case JourneyUpgradeKind.maxHp:
         final hpUp = upgradeCardValue('max_hp', config?.upgradeHp ?? 20) *

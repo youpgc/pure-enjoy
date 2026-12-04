@@ -196,7 +196,7 @@ mult = 1 + 对局分钟 × 0.30(时间斜率) + 关卡难度 × 0.04，钳 ≤ 6
 | level_attack_per_lv | 12.00 | 每级攻击成长 |
 | level_hp_per_lv | 15.00 | 每级生命成长 |
 | upgrade_attack / attack_upgrade_cap | 30 / 1200 | 攻击卡单次/累计上限（表未配置时兜底；正常由 journey_upgrade_cards 提供） |
-| upgrade_hp / upgrade_regen / upgrade_pickup / upgrade_move | 20 / 1 / 18 / 0.09 | 三选一其余卡数值（同上，正常由 journey_upgrade_cards 提供） |
+| upgrade_hp / upgrade_regen / upgrade_pickup / upgrade_move | 20 / 1 / 18 / 22 | 三选一其余卡数值（同上，正常由 journey_upgrade_cards 提供）；upgrade_move 为 px/s 绝对值，结算时除以基础移速换算乘区 |
 | talent_drop_rate | 0.10 | 妖王伏诛掉天赋点概率 |
 | revive_merit_base | ⏳60 | 还魂价 = 基准 × 当前角色等级（pending⑧ 统一为 60；旧口径 ×关卡号） |
 | revive_merit_cap | ⏳2000 | 还魂功德封顶（pending⑧ 新增列，单局 1 次不变） |
@@ -266,10 +266,10 @@ mult = 1 + 对局分钟 × 0.30(时间斜率) + 关卡难度 × 0.04，钳 ≤ 6
 | 生命卡 | +20/次 | 三选一 |
 | 回复卡 | +1/秒/次 | 三选一 |
 | 拾取卡 | +18/次 | 三选一 |
-| 移速卡 | +9%/次 | 三选一 |
+| 移速卡 | +22 px/s/次（绝对值，换算乘区时除以基础移速） | 三选一 |
 | 维度槽习得/升级卡 | 见 §5 | 三选一 |
 
-> 三选一五张基础值卡（攻击/生命/回复/拾取/移速）由 `journey_upgrade_cards` 表独立管理（后台「基础值成长卡」页签）：名称、每级数值、是否入池后台可配；展示文案由 App 按编码+数值生成，改数值即改文案。抽卡权重只在四类之间配置（economy 组 `choice_weight_*`），基础值类内均匀随机抽取。上表数值为当前远端生效值；表未配置时 App 回落内置兜底。`attack` 卡累计达 `attack_upgrade_cap` 后不再入池。
+> 三选一五张基础值卡（攻击/生命/回复/拾取/移速）由 `journey_upgrade_cards` 表独立管理（后台「基础值成长卡」页签）：名称、每级数值、是否入池后台可配；展示文案由 App 按编码+数值生成，改数值即改文案。抽卡权重只在四类之间配置（economy 组 `choice_weight_*`），基础值类内均匀随机抽取。上表数值为当前远端生效值；表未配置时 App 回落内置兜底。`attack` 卡累计达 `attack_upgrade_cap` 后不再入池。移速卡 `move_speed` 的每级数值为 px/s 绝对值，卡面按该值展示；结算换算成移速乘区增量（每级 px/s ÷ 基础移速），与腾云槽/筋斗云法宝的乘区增量同区叠加，属性面板按基础移速×有效乘区显示具体 px/s。
 
 ---
 
