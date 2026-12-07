@@ -59,9 +59,9 @@ const List<Map<String, dynamic>> kJourneyEvoRecipeSeed =
 /// 解锁 = 达成成就 + 功德定价，未解锁不进三选一候选池）。
 const List<Map<String, dynamic>> kJourneyRelicUnlockSeed =
     <Map<String, dynamic>>[
-  {'seq': 1, 'weapon_code': 'kunxian_rope', 'achievement_code': 'journey_kills_5000', 'merit_cost': 300},
-  {'seq': 2, 'weapon_code': 'fanshang_thorns', 'achievement_code': 'journey_first_clear_7', 'merit_cost': 200},
-  {'seq': 3, 'weapon_code': 'baoji_thunder', 'achievement_code': 'journey_kills_1000', 'merit_cost': 400},
+  {'seq': 1, 'weapon_code': 'kunxian_rope', 'achievement_code': 'journey_kills_5000', 'merit_cost': 1200},
+  {'seq': 2, 'weapon_code': 'fanshang_thorns', 'achievement_code': 'journey_first_clear_7', 'merit_cost': 1200},
+  {'seq': 3, 'weapon_code': 'baoji_thunder', 'achievement_code': 'journey_kills_1000', 'merit_cost': 1800},
   // zijin_gourd 直购行已退役（改 jinjiao 角色绑定特性法宝，随角色解锁）
 ];
 

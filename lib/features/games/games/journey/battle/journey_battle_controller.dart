@@ -299,8 +299,8 @@ class JourneyMinimapData {
 enum JourneyChoiceCategory { slot, passive, effect, base }
 
 /// 三选一刷新基础消耗（局内功德）：每次刷新消耗翻倍，封顶 [kJourneyChoiceRefreshMaxCost]。
-const int kJourneyChoiceRefreshBaseCost = 50;
-const int kJourneyChoiceRefreshMaxCost = 1600;
+const int kJourneyChoiceRefreshBaseCost = 80;
+const int kJourneyChoiceRefreshMaxCost = 2560;
 
 /// 第 [times] 次刷新（从 0 起）的局内功德消耗：基础值逐次翻倍并钳到上限。
 int journeyChoiceRefreshCost(int times) {

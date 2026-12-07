@@ -62,7 +62,7 @@ const List<Map<String, dynamic>> kJourneyCharacterSeed =
     },
     'weapon_code': 'jingubang',
     'unlock_level_no': 8,
-    'unlock_merit_cost': 5000,
+    'unlock_merit_cost': 8000,
   },
   {
     'code': 'bajie',
@@ -75,7 +75,7 @@ const List<Map<String, dynamic>> kJourneyCharacterSeed =
     'aura_params': <String, double>{'pickup': 40, 'exp_amp': 0.15},
     'weapon_code': 'jiuchi_paba',
     'unlock_level_no': 12,
-    'unlock_merit_cost': 5000,
+    'unlock_merit_cost': 10000,
   },
   {
     'code': 'shaseng',
@@ -97,7 +97,7 @@ const List<Map<String, dynamic>> kJourneyCharacterSeed =
     },
     'weapon_code': 'jiangyao_bangzhang',
     'unlock_level_no': 16,
-    'unlock_merit_cost': 5000,
+    'unlock_merit_cost': 12000,
   },
   // ---- 非取经扩展角色（5；解锁难号按西游记原著出场章节锚定 81 难关名）----
   {
@@ -111,7 +111,7 @@ const List<Map<String, dynamic>> kJourneyCharacterSeed =
     'aura_params': <String, double>{'armor': 4},
     'weapon_code': 'zijin_gourd',
     'unlock_level_no': 25, // 莲花洞高悬（紫金葫芦被收）
-    'unlock_merit_cost': 12000,
+    'unlock_merit_cost': 24000,
   },
   {
     'code': 'honghaier',
@@ -124,7 +124,7 @@ const List<Map<String, dynamic>> kJourneyCharacterSeed =
     'aura_params': <String, double>{'damage_amp': 0.08},
     'weapon_code': 'huojian_spear',
     'unlock_level_no': 31, // 请圣降妖（观音收为善财童子）
-    'unlock_merit_cost': 12000,
+    'unlock_merit_cost': 28000,
   },
   {
     'code': 'nezha',
@@ -137,7 +137,7 @@ const List<Map<String, dynamic>> kJourneyCharacterSeed =
     'aura_params': <String, double>{'exp_amp': 0.15},
     'weapon_code': 'qiankun_circle',
     'unlock_level_no': 40, // 普天神难伏（金兜山助战）
-    'unlock_merit_cost': 25000,
+    'unlock_merit_cost': 60000,
   },
   {
     'code': 'laojun',
@@ -151,7 +151,7 @@ const List<Map<String, dynamic>> kJourneyCharacterSeed =
     'aura_params': <String, double>{'crit_damage': 0.2, 'crit_rate': 0.05},
     'weapon_code': 'sanmei_fire',
     'unlock_level_no': 41, // 问佛根源（老君收服独角兕）
-    'unlock_merit_cost': 25000,
+    'unlock_merit_cost': 70000,
   },
   {
     'code': 'tieshan',
@@ -164,7 +164,7 @@ const List<Map<String, dynamic>> kJourneyCharacterSeed =
     'aura_params': <String, double>{'damage_amp': 0.12},
     'weapon_code': 'bajiao_fan',
     'unlock_level_no': 49, // 收缚魔王（火焰山三调芭蕉扇）
-    'unlock_merit_cost': 50000,
+    'unlock_merit_cost': 140000,
   },
 ];
 

@@ -5,11 +5,11 @@ part of 'journey_seed.dart';
 /// 还魂复活功德基准价（journey_globals.revive_merit_base）；
 /// 实际消耗 = 基准 × 当前角色等级，但封顶 [kJourneyReviveMeritCap]，
 /// 单局 1 次（局内控制）。
-const int kJourneyReviveMeritBase = 60;
+const int kJourneyReviveMeritBase = 110;
 
 /// 还魂复活功德封顶：基准价随角色等级增长后钳在此值，避免高等级天价
 /// （journey_globals.revive_merit_cap 可覆盖）。
-const int kJourneyReviveMeritCap = 2000;
+const int kJourneyReviveMeritCap = 5500;
 
 /// 角色等级上限（journey_globals.char_level_cap 镜像；满级经验条恒满）。
 const int kJourneyCharLevelCap = 99;

@@ -57,7 +57,7 @@ extension JourneyProgressTalent on JourneyProgressService {
   }
 
   /// 点亮功德价：第 n 层 = cost_base × n（n=该分支已亮层数+1，分支内
-  /// 线性递增）；加强点取固定封顶价。cost_base 远端缺失回落 30。
+  /// 线性递增）；加强点取固定封顶价。cost_base 远端缺失时化形枝回落 55、其余回落 85。
   int talentMeritCost(String char, String element, String branch) {
     if (branch == kJourneyTalentEnhanceKey) {
       // 加强点为里程碑式封顶价，与分支层数解耦

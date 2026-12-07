@@ -43,7 +43,7 @@ class JourneyTalentBranchModel {
     required this.attrKey,
     this.valuePerLevel = 1,
     this.maxLv = 8,
-    this.costBase = 30,
+    this.costBase = 85,
     this.effectDesc = '',
   });
 
@@ -59,7 +59,8 @@ class JourneyTalentBranchModel {
       attrKey: json['attr_key'] as String? ?? '',
       valuePerLevel: json['value_per_level'] as num? ?? 1,
       maxLv: (json['max_lv'] as num?)?.toInt() ?? 8,
-      costBase: (json['cost_base'] as num?)?.toInt() ?? 30,
+      costBase: (json['cost_base'] as num?)?.toInt() ??
+          (json['branch_type'] == 'sig' ? 55 : 85),
       effectDesc: json['effect_desc'] as String? ?? '',
     );
   }
