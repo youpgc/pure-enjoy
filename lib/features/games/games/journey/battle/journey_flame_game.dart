@@ -157,8 +157,8 @@ class JourneyFlameGame extends FlameGame
   JourneyMonsterModel? bossModel;
   JourneyMonsterComponent? boss;
 
-  /// 降临预告虚影（纯表现，不参与战斗）；真身降临时由引擎撤除。
-  JourneyBossArrivalPhantom? bossArrivalPhantom;
+  /// 降临预告虚影（纯表现，不参与战斗）；一批妖王各有一只，真身降临时由引擎撤除。
+  final List<JourneyBossArrivalPhantom> bossArrivalPhantoms = [];
 
   /// 无尽妖潮降临预约：幻影期间先定怪与落点，归零再落真身。
   _EndlessBossArrival? _endlessBossArrival;

@@ -5,8 +5,8 @@ part of 'journey_flame_game.dart';
 ///   波统一并入妖潮期）；
 /// - **妖潮期**（妖潮起点起）：小怪淡出为「精英为主+少量小怪」
 ///   （guard_elite_ratio）；妖王波为**妖王潮配额制**——同波配额只
-///   依次降临（同场并发钳制 + 缺口出现按降临倒计时补位，不在同一
-///   时间刷新），种类从全妖王池随机，每只降临播报并赋软领地（锚点
+///   按批次降临（同场并发钳制 + 空位出现按降临冷却成批补位，同批妖王
+///   幻影同期落真身），种类从全妖王池随机，每只降临播报并赋软领地（锚点
 ///   散布+leash 杜绝群殴）；妖潮起点=波次表首个 boss_count>0 的波；
 /// - 波次配置 journey_endless_waves 优先：boss_count>0 即妖王波，怪种
 ///   仅决定普通段/护卫怪种；count 为本波护卫总量、elite_count 末尾精英数、
@@ -159,9 +159,9 @@ double _endlessTier(JourneyFlameGame game, int waveNo) {
   return math.max(game._charLv * lvGain, waveNo * waveGain);
 }
 
-/// 妖王潮降临节拍：同场并发钳制；配额内首只立即降临，此后缺口出现
-/// （击杀腾位）按降临倒计时依次补位——任意两次降临间隔 ≥ 倒计时，
-/// 不在同一时间刷新。倒计时仅控制补位节奏，不驱动罗盘位展示。
+/// 妖王潮降临节拍：同场并发钳制；配额内首批立即降临，此后空位出现
+/// （击杀腾位）按降临冷却成批补位，每批按批量数、空位与剩余配额取小。
+/// 冷却仅控制批次间隔，不驱动罗盘位展示。
 void _tickEndlessBossTide(
   JourneyFlameGame game,
   int n,
@@ -188,7 +188,7 @@ void _tickEndlessBossTide(
     game._endlessBossCd = 0;
     return;
   }
-  // 首只立即降临；后续缺口按降临倒计时补位（仅控制补位节奏，不驱动 HUD）
+  // 批次间冷却：首批立即降临，此后每批按降临倒计时补位（不驱动 HUD）。
   if (game._endlessBossSummoned > 0 && game._endlessBossCd <= 0) {
     game._endlessBossCd =
         game.config?.endlessBossArriveCd ?? kJourneyEndlessBossArriveCd;
@@ -198,38 +198,55 @@ void _tickEndlessBossTide(
     game._endlessBossCd -= dt;
     if (game._endlessBossCd > 0) return;
   }
-  _scheduleEndlessBossArrival(game, n, configuredCode, buff, tideStart);
+  // 一次补位一批：批量数、同屏空位、剩余配额三者取小，兼顾割草节奏与
+  // 并发上限；快速击杀时一次填满空位，消除逐只等待 cd 的空屏。
+  final batchSize = game
+      .battleNum('endless', 'boss_batch_size', kJourneyEndlessBossBatchSize)
+      .round()
+      .clamp(1, 10);
+  final freeSlots = concurrent - aliveBosses;
+  final remainQuota = quota - game._endlessBossSummoned;
+  final count = math.min(batchSize, math.min(freeSlots, remainQuota));
+  if (count <= 0) return;
+  _scheduleEndlessBossArrival(game, n, configuredCode, buff, tideStart, count);
 }
 
-/// 预约一只妖王的降临：先定下怪种与落点并显示幻影，倒计时归零再落真身；
-/// 关闭幻影时沿用直接降临。
+/// 预约一批妖王的降临：逐只定下怪种与落点并各显示一只幻影，倒计时归零
+/// 一并落真身；关闭幻影时沿用直接降临。
 void _scheduleEndlessBossArrival(
   JourneyFlameGame game,
   int n,
   String configuredCode,
   double buff,
-  int? tideStart,
-) {
+  int? tideStart, [
+  int count = 1,
+]) {
   final phantomSec = bossArrivalPhantomSec(game);
   if (phantomSec <= 0) {
-    _summonEndlessBoss(game, n, configuredCode, buff, tideStart);
+    for (var i = 0; i < count; i++) {
+      _summonEndlessBoss(game, n, configuredCode, buff, tideStart);
+    }
     return;
   }
-  final model = _randomTideBoss(game, configuredCode, n);
-  if (model == null) return;
-  final position = _endlessBossSpawnPos(game);
+  final items = <_EndlessBossArrivalItem>[];
+  for (var i = 0; i < count; i++) {
+    final model = _randomTideBoss(game, configuredCode, n);
+    if (model == null) break;
+    items.add(_EndlessBossArrivalItem(model, _endlessBossSpawnPos(game)));
+  }
+  if (items.isEmpty) return;
   game._endlessBossArrival = _EndlessBossArrival(
-    model: model,
-    position: position,
+    items: items,
     wave: n,
     buff: buff,
     tideStart: tideStart,
     remaining: phantomSec,
   );
-  ensureBossArrivalPhantom(game, model, position, phantomSec);
+  _ensureBossArrivalPhantoms(game, items, phantomSec);
 }
 
-/// 幻影到期：撤除虚影，按预约的怪种与落点落真身，保持预告与刷新同位。
+/// 幻影到期：撤除虚影，按预约的整批妖王与各自落点落真身，保持预告与
+/// 刷新同位。批量内逐只落地，summoned 计数由落真身入口逐只累加。
 void tickEndlessBossArrival(JourneyFlameGame game, double dt) {
   final arrival = game._endlessBossArrival;
   if (arrival == null) return;
@@ -237,14 +254,16 @@ void tickEndlessBossArrival(JourneyFlameGame game, double dt) {
   if (arrival.remaining > 0) return;
   game._endlessBossArrival = null;
   clearBossArrivalPhantom(game);
-  _summonEndlessBossAt(
-    game,
-    arrival.model,
-    arrival.position,
-    arrival.wave,
-    arrival.buff,
-    arrival.tideStart,
-  );
+  for (final item in arrival.items) {
+    _summonEndlessBossAt(
+      game,
+      item.model,
+      item.position,
+      arrival.wave,
+      arrival.buff,
+      arrival.tideStart,
+    );
+  }
 }
 
 /// 按全源取妖王并落位；幻影关闭时的直接降临入口。

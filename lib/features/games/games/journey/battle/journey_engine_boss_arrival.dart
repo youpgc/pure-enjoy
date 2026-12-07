@@ -1,19 +1,26 @@
 part of 'journey_flame_game.dart';
 
-/// 无尽妖潮降临预约：幻影期间先定下妖王与落点，倒计时归零再落真身，
-/// 让预告位置与真身刷新位置严格一致。
+/// 一批妖王降临预约中的单只：怪种与落点在预告时定下，真身按此落位。
+class _EndlessBossArrivalItem {
+  _EndlessBossArrivalItem(this.model, this.position);
+
+  final JourneyMonsterModel model;
+  final Vector2 position;
+}
+
+/// 无尽妖潮降临预约：幻影期间先定下整批妖王与各自落点，倒计时归零一并
+/// 落真身。每只妖王在自身落点各显示一只幻影预告，共享同一倒计时；批量
+/// 降临让快速击杀后不必逐只等待补位冷却，消除空屏等待。
 class _EndlessBossArrival {
   _EndlessBossArrival({
-    required this.model,
-    required this.position,
+    required this.items,
     required this.wave,
     required this.buff,
     required this.tideStart,
     required this.remaining,
   });
 
-  final JourneyMonsterModel model;
-  final Vector2 position;
+  final List<_EndlessBossArrivalItem> items;
   final int wave;
   final double buff;
   final int? tideStart;
@@ -25,7 +32,25 @@ double bossArrivalPhantomSec(JourneyFlameGame game) => game
     .battleNum('boss', 'arrival_phantom_sec', kJourneyBossArrivalPhantomSec)
     .clamp(0.0, 20.0);
 
-/// 确保落点已有该妖王的幻影；同场只留一只，换妖王时先撤旧影。
+/// 建一只妖王的幻影并挂入场景；同码幻影已存在时不重建，避免每帧刷新预告。
+JourneyBossArrivalPhantom _spawnPhantom(
+  JourneyFlameGame game,
+  JourneyMonsterModel model,
+  Vector2 position,
+  double duration,
+) {
+  final phantom = JourneyBossArrivalPhantom(
+    game: game,
+    model: model,
+    duration: duration,
+  )..position = position.clone();
+  game.bossArrivalPhantoms.add(phantom);
+  game.world.add(phantom);
+  return phantom;
+}
+
+/// 确保落点已有该妖王的幻影：普通关卡妖王只预告一只；同码幻影已存在
+/// 则跳过，换妖王时先撤旧影。
 void ensureBossArrivalPhantom(
   JourneyFlameGame game,
   JourneyMonsterModel model,
@@ -33,24 +58,45 @@ void ensureBossArrivalPhantom(
   double duration,
 ) {
   if (duration <= 0) return;
-  final existing = game.bossArrivalPhantom;
-  if (existing != null && existing.model.code == model.code) return;
+  final existing = game.bossArrivalPhantoms;
+  if (existing.length == 1 && existing.first.model.code == model.code) return;
   clearBossArrivalPhantom(game);
-  final phantom = JourneyBossArrivalPhantom(
-    game: game,
-    model: model,
-    duration: duration,
-  )..position = position.clone();
-  game.bossArrivalPhantom = phantom;
-  game.world.add(phantom);
+  _spawnPhantom(game, model, position, duration);
 }
 
-/// 撤回幻影：真身降临、换妖王或关卡结束前调用，避免虚影残留。
+/// 整批妖王各自建幻影预告：每只按自身落点显示虚影与读秒，共用同一倒计时。
+/// 批次未变（数量与怪种顺序一致）时不重建，避免每帧刷新预告。
+void _ensureBossArrivalPhantoms(
+  JourneyFlameGame game,
+  List<_EndlessBossArrivalItem> items,
+  double duration,
+) {
+  if (duration <= 0 || items.isEmpty) return;
+  final existing = game.bossArrivalPhantoms;
+  if (existing.length == items.length) {
+    var same = true;
+    for (var i = 0; i < items.length; i++) {
+      if (existing[i].model.code != items[i].model.code) {
+        same = false;
+        break;
+      }
+    }
+    if (same) return;
+  }
+  clearBossArrivalPhantom(game);
+  for (final item in items) {
+    _spawnPhantom(game, item.model, item.position, duration);
+  }
+}
+
+/// 撤回全部幻影：真身降临、换妖王或关卡结束前调用，避免虚影残留。
 void clearBossArrivalPhantom(JourneyFlameGame game) {
-  final phantom = game.bossArrivalPhantom;
-  if (phantom == null) return;
-  game.bossArrivalPhantom = null;
-  phantom.removeFromParent();
+  final phantoms = game.bossArrivalPhantoms;
+  if (phantoms.isEmpty) return;
+  for (final phantom in phantoms) {
+    phantom.removeFromParent();
+  }
+  phantoms.clear();
 }
 
 /// 妖王降临前的半透明虚影：复用该妖王精灵，随倒计时渐浓并伴地面聚拢环，
