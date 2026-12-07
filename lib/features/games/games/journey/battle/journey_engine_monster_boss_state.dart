@@ -3,15 +3,15 @@ part of 'journey_flame_game.dart';
 /// 妖王战斗状态：交战回血、受击护罩与冲撞相位机。
 /// 字段仍由实体持有，这里只承载推进逻辑，避免实体文件堆成上帝类。
 extension JourneyMonsterBossStateExt on JourneyMonsterComponent {
-  /// 妖王技能专属的战斗中回血（劲节十八公·根须汲取）：交战态按最大
-  /// 生命比例持续回复，区别于通用脱战回血；数值走逐怪 combat_regen。
+  /// 妖王技能专属的战斗中回血（劲节十八公·根须汲取）：交战态按固定
+  /// 生命值持续回复，不随妖王血量上限放大；数值走逐怪 combat_regen。
   void regenInCombat(double dt) {
     if (!model.isBoss || !model.hasAbility('root_bind') || hp >= maxHp) {
       return;
     }
-    final rate = game.monsterParam(model.code, 'combat_regen', 0.03);
+    final rate = game.monsterParam(model.code, 'combat_regen', 2000);
     if (rate <= 0) return;
-    hp = math.min(maxHp, hp + maxHp * rate * dt);
+    hp = math.min(maxHp, hp + rate * dt);
   }
 
   /// 受击写入护罩：按接触伤害×倍数授予，总量不超 maxHp 比例。
