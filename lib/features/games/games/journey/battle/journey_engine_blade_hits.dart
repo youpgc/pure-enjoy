@@ -99,6 +99,8 @@ extension JourneyBladeMapSweep on JourneyWeaponMixin {
         canHit: (b) => cds.canBladeHit(b),
       );
       if (hitBlade == null) continue;
+      // 致盲为对妖负面态，只作用于 _hitMonster 命中链；参照物扫掠走独立
+      // 伤害通道，不受未命中判定影响。
       game.damageMapObject(i, game.hitDamageBase);
       cds.markBladeHit(hitBlade, cd);
     }

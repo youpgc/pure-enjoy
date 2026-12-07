@@ -73,6 +73,13 @@ abstract interface class JourneyWeaponHost {
 /// - 灼烧不走命中：三路来源统一由臂展圆内驻留满阈值点燃（见 tickBurnAura）；
 /// - 维度槽操作（习得/升级/每级效果结算）。
 mixin JourneyWeaponMixin on FlameGame implements JourneyWeaponHost {
+  /// 致盲未命中专用随机序列：与全局 rng 隔离，避免影响暴击、掉落、刷怪与抽卡。
+  /// 无参构造按运行期熵播种，同一位置重试不会复现固定落空模式。
+  late final math.Random debuffMissRng = math.Random();
+
+  /// 致盲未命中提示上次弹出时刻：按间隔节流，避免高频命中刷屏。
+  double _lastBlindMissTextAt = -10;
+
   /// 屏幕逻辑宽度（宿主视图）：臂展钳制与百分比展示的基准。
   double get screenLogicalWidth {
     final view = ui.PlatformDispatcher.instance.implicitView;
@@ -231,6 +238,7 @@ mixin JourneyWeaponMixin on FlameGame implements JourneyWeaponHost {
           knockLv: knockLv,
           lifestealLv: lifestealLv,
           toM: toM);
+      // 致盲落空同样消耗扇叶豁免，避免同一扇叶在几何范围内对同目标连续重试。
       m.bladeHitCds.markBladeHit(hitBlade, hitCd);
     }
 
@@ -238,12 +246,40 @@ mixin JourneyWeaponMixin on FlameGame implements JourneyWeaponHost {
     game.sweepMapObjects(game, arm, dt);
   }
 
-  /// 命中结算：暴击判定 → 穿刺破甲（按比例无视护甲，在 takeDamage 内
-  /// 生效）→ 触发型法宝（幌金绳定身/暴击雷引闪电链）→ 汲取回复 → 击退。
-  /// 汲取与击退都只由环绕扇叶命中触发，弹道/回旋/光束共用本链但关闭两者。
-  /// 灼烧不随命中点燃，统一由臂展驻留判定驱动。
+  /// 致盲未命中判定：命中链入口统一调用，落空时弹节流提示。
+  /// 用独立随机序列，避免改变全局 rng 的暴击、掉落与抽卡序列。
+  bool _tryBlindMiss(JourneyFlameGame game, JourneyMonsterComponent m) {
+    if (game.player.blindTimer <= 0) return false;
+    final missRate =
+        game.battleNum('boss', 'blind_damage', 0.35).clamp(0.0, 0.95);
+    if (game.debuffMissRng.nextDouble() >= missRate) return false;
+    game.spawnBlindMissText(m.position + Vector2(0, -m.radius - 14));
+    return true;
+  }
+
+  /// 命中链随机采样：暴击/幌金绳/混天绫三处共用全局 rng，在致盲判定前
+  /// 一次性取齐。落空分支同样先取齐再返回，保证 miss 与命中消耗同样次数，
+  /// 不扰动掉落/抽卡/刷怪共享的全局随机序列。
+  ({double crit, double rope, double silk}) _takeHitRolls(
+    JourneyFlameGame game,
+  ) {
+    final crit = game.critRate > 0 ? game.rng.nextDouble() : 1.0;
+    final rope = game.effectWeapons.contains('kunxian_rope')
+        ? game.rng.nextDouble()
+        : 1.0;
+    final silk = game.effectWeapons.contains('huntian_ling')
+        ? game.rng.nextDouble()
+        : 1.0;
+    return (crit: crit, rope: rope, silk: silk);
+  }
+
+  /// 命中结算：致盲未命中判定 → 暴击判定 → 穿刺破甲（按比例无视护甲，在
+  /// takeDamage 内生效）→ 触发型法宝（幌金绳定身/暴击雷引闪电链）→
+  /// 汲取回复 → 击退。汲取与击退都只由环绕扇叶命中触发，弹道/回旋/光束
+  /// 共用本链但关闭两者。灼烧不随命中点燃，统一由臂展驻留判定驱动。
   /// 暴击/特效只弹关键浮动文字（普通命中不弹字，防刷屏）。
-  void _hitMonster(
+  /// 返回是否真正结算：致盲未命中时整条链跳过，返回 false。
+  bool _hitMonster(
     JourneyFlameGame game,
     JourneyMonsterComponent m,
     double damage, {
@@ -256,6 +292,10 @@ mixin JourneyWeaponMixin on FlameGame implements JourneyWeaponHost {
     bool allowKnockback = true,
     bool allowLifesteal = true,
   }) {
+    // 全局随机先取齐：保证落空与命中消耗同样次数，不扰动掉落/抽卡序列。
+    final rolls = _takeHitRolls(game);
+    // 致盲未命中：整条命中链（伤害/暴击/触发型法宝/汲取/击退）一并跳过。
+    if (_tryBlindMiss(game, m)) return false;
     var dmg = damage;
     // 伏魔重击（沙僧环绕专属爆发）：并行单位高频命中若也能消耗，
     // 会在小伤害上浪费 3 倍爆发并吞掉环绕定身，故按 allowSignature 屏蔽。
@@ -287,8 +327,8 @@ mixin JourneyWeaponMixin on FlameGame implements JourneyWeaponHost {
       dmg += (conditionBase ?? game.damageBaseValue) *
           game.weaponParam('huoyan_jingjing', 'elite', 0.2);
     }
-    // 暴击判定（§8）：率与倍率见主类字段
-    final isCrit = game.critRate > 0 && game.rng.nextDouble() < game.critRate;
+    // 暴击判定（§8）：率与倍率见主类字段，随机入口已取齐。
+    final isCrit = game.critRate > 0 && rolls.crit < game.critRate;
     if (isCrit) {
       dmg *= game.critDamage;
     }
@@ -321,14 +361,12 @@ mixin JourneyWeaponMixin on FlameGame implements JourneyWeaponHost {
     // 幌金绳：命中按概率定身；混天绫：命中按概率把妖物拖向玩家近身
     if (!m.isDead &&
         game.effectWeapons.contains('kunxian_rope') &&
-        game.rng.nextDouble() <
-            game.weaponParam('kunxian_rope', 'chance', 0.12)) {
+        rolls.rope < game.weaponParam('kunxian_rope', 'chance', 0.12)) {
       m.rootTimer = game.weaponParam('kunxian_rope', 'root', 1.5);
     }
     if (!m.isDead &&
         game.effectWeapons.contains('huntian_ling') &&
-        game.rng.nextDouble() <
-            game.weaponParam('huntian_ling', 'chance', 0.12)) {
+        rolls.silk < game.weaponParam('huntian_ling', 'chance', 0.12)) {
       final toPlayer = game.player.position - m.position;
       final drag = math.min(game.weaponParam('huntian_ling', 'drag', 90),
           toPlayer.length - m.radius - 20);
@@ -406,6 +444,7 @@ mixin JourneyWeaponMixin on FlameGame implements JourneyWeaponHost {
       // 抗击退把距离抵消到 0 时不计入冷却，避免吞掉窗口内后续有效击退。
       if (kb > 0) m.knockbackCd = game.knockbackHitCd;
     }
+    return true;
   }
 
   /// 暴击雷引：从受击怪出发，range 内最近 ≤targets 只其他怪各受

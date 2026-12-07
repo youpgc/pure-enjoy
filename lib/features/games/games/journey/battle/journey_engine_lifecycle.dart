@@ -368,6 +368,13 @@ extension JourneyLifecycle on JourneyFlameGame {
     fxLayer.spawnFloatText(pos, text, color);
   }
 
+  /// 致盲未命中提示：颜色取负面态色表中的致盲项，按间隔节流防刷屏。
+  void spawnBlindMissText(Vector2 pos) {
+    if (_elapsed - _lastBlindMissTextAt < 0.8) return;
+    _lastBlindMissTextAt = _elapsed;
+    spawnFloatText(pos, '未命中', JourneyTheme.debuffBlind);
+  }
+
   /// 局内功德支出（三选一刷新）：只动本局功德，不触碰全局功德余额。
   /// 余额不足返回 false，不扣款；成功同步 HUD 后返回 true。
   bool spendMeritCoins(int cost) {

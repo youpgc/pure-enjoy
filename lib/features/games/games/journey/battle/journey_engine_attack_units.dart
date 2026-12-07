@@ -212,8 +212,10 @@ class JourneyAttackUnits extends Component {
   bool _hit(JourneyAttackUnit unit, JourneyMonsterComponent m) {
     final cdSlot = _attackUnitSlot(unit.kind);
     if (m.isDead || m.attackUnitCds[cdSlot] > 0) return false;
+    // 命中冷却在致盲判定前消耗：未命中也占用，避免高频重试稀释落空概率，
+    // 与环绕扇叶豁免的口径一致。
     m.attackUnitCds[cdSlot] = game.battleNum('weapon', 'hit_cd', 0.3);
-    game._hitMonster(
+    final settled = game._hitMonster(
       game,
       m,
       damageOf(unit),
@@ -226,6 +228,9 @@ class JourneyAttackUnits extends Component {
       conditionBase: (unit.damage + game.attackBonus + game.character.baseAttack) *
           game.phantomAttackFactor,
     );
+    // 致盲未命中：整条结算链跳过，不点燃灼烧，也不占用弹体穿透与去重，
+    // 弹体继续飞行、后续帧仍可对其他目标重新判定。
+    if (!settled) return false;
     // 弹道轨命中点燃：按伤害比例的百分比型灼烧，经护甲；独立 source key
     // 不覆盖环绕驻留灼烧来源。
     _igniteProjectileBurn(unit, m);

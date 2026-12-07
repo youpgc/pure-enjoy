@@ -266,14 +266,12 @@ extension JourneyBossSkillEffects on JourneyFlameGame {
   }
 }
 
-/// 致盲/套取对玩家伤害的削减：在伤害基数上乘算，与增伤加法区隔离，
-/// 使妖王负面态不被增伤上限/暴击等乘区吞掉。
+/// 套取对玩家伤害的削减：在伤害基数上乘算，与增伤加法区隔离，
+/// 使妖王负面态不被增伤上限/暴击等乘区吞掉。致盲走命中链的未命中判定，
+/// 不再在伤害基数上削减。
 extension JourneyBossDebuffDamage on JourneyFlameGame {
   double get bossSkillDamageFactor {
     var f = 1.0;
-    if (player.blindTimer > 0) {
-      f *= 1 - battleNum('boss', 'blind_damage', 0.35).clamp(0.0, 1.0);
-    }
     if (player.drainTimer > 0) {
       f *= 1 - battleNum('boss', 'drain_damage', 0.25).clamp(0.0, 1.0);
     }

@@ -39,7 +39,7 @@ class JourneyPlayerComponent extends PositionComponent {
   double healBlockTimer = 0;
 
   // ---- 妖王技能负面态（逐帧递减，与角色能力态互不覆盖）----
-  /// 致盲剩余时间：命中精度下降，对妖武器伤害按系数削减。
+  /// 致盲剩余时间：命中按概率落空，落空时整条命中结算链跳过。
   double blindTimer = 0;
 
   /// 减速剩余时间与倍率：>0 时移动速度乘 slowFactor（0~1）。
