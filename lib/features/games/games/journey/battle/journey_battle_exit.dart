@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../../services/error_reporter.dart';
 import 'journey_battle_controller.dart';
 import 'journey_battle_overlays.dart';
 import 'journey_flame_game.dart';
@@ -52,6 +53,7 @@ mixin JourneyBattleExitMixin<T extends StatefulWidget> on State<T> {
       } catch (e, st) {
         // 结算异常不阻断退出，但保留日志便于排查未竟记录缺失。
         debugPrint('journey 放弃结算异常: $e\n$st');
+        ErrorReporter.report(e, st, module: 'games.journey');
       }
       if (mounted) popToHub();
     } else if (pauseForDialog && !game.isEnded) {

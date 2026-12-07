@@ -149,8 +149,9 @@ class GameRewardService {
           .map((r) => r is Map<String, dynamic> ? r['claim_key']?.toString() : null)
           .whereType<String>()
           .toSet();
-    } catch (e) {
+    } catch (e, st) {
       debugPrint('[GameRewardService] 已领档位批量查询失败：$e');
+      ErrorReporter.report(e, st, module: 'games', level: 'warning');
       return <String>{};
     }
   }

@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import '../../../../../services/api_client.dart';
+import '../../../../../services/error_reporter.dart';
 import '../../../../../services/supabase_service.dart';
 import '../models/journey_models.dart';
 import '../models/journey_talent_models.dart';
@@ -34,11 +35,18 @@ class JourneyProgressSync {
         returnRepresentation: false,
         note: 'journey:merit_record',
       );
-      if (!result.isSuccess && kDebugMode) {
-        debugPrint('journey 功德流水同步失败: ${result.errorMessage}');
+      if (!result.isSuccess) {
+        if (kDebugMode) {
+          debugPrint('journey 功德流水同步失败: ${result.errorMessage}');
+        }
+        ErrorReporter.reportMessage(
+          'journey 功德流水同步失败: ${result.errorMessage}',
+          module: 'games.journey',
+        );
       }
-    } catch (e) {
+    } catch (e, st) {
       if (kDebugMode) debugPrint('journey 功德流水同步异常: $e');
+      ErrorReporter.report(e, st, module: 'games.journey');
     }
   }
 
@@ -71,8 +79,9 @@ class JourneyProgressSync {
         bare.remove(column);
         if (await _postRunOnce(bare)) return;
       }
-    } catch (e) {
+    } catch (e, st) {
       if (kDebugMode) debugPrint('journey 西行记录同步异常: $e');
+      ErrorReporter.report(e, st, module: 'games.journey');
     }
   }
 
@@ -84,8 +93,14 @@ class JourneyProgressSync {
       returnRepresentation: false,
       note: 'journey:run_record',
     );
-    if (!result.isSuccess && kDebugMode) {
-      debugPrint('journey 西行记录同步失败: ${result.errorMessage}');
+    if (!result.isSuccess) {
+      if (kDebugMode) {
+        debugPrint('journey 西行记录同步失败: ${result.errorMessage}');
+      }
+      ErrorReporter.reportMessage(
+        'journey 西行记录同步失败: ${result.errorMessage}',
+        module: 'games.journey',
+      );
     }
     return result.isSuccess;
   }
@@ -121,8 +136,9 @@ class JourneyProgressSync {
       final rows = result.data ?? const <Map<String, dynamic>>[];
       if (rows.isEmpty) return 0;
       return (rows.first['kills'] as num?)?.toInt() ?? 0;
-    } catch (e) {
+    } catch (e, st) {
       if (kDebugMode) debugPrint('journey 妖王击杀数拉取异常: $e');
+      ErrorReporter.report(e, st, module: 'games.journey', level: 'warning');
       return 0;
     }
   }
@@ -151,8 +167,9 @@ class JourneyProgressSync {
       if (!result.isSuccess) return null;
       final rows = result.data ?? const <Map<String, dynamic>>[];
       return rows.isEmpty ? null : rows.first;
-    } catch (e) {
+    } catch (e, st) {
       if (kDebugMode) debugPrint('journey 进度拉取异常: $e');
+      ErrorReporter.report(e, st, module: 'games.journey', level: 'warning');
       return null;
     }
   }
@@ -183,8 +200,9 @@ class JourneyProgressSync {
         bare.remove(column);
         if (await _upsertOnce(userId, bare)) return;
       }
-    } catch (e) {
+    } catch (e, st) {
       if (kDebugMode) debugPrint('journey 进度同步异常: $e');
+      ErrorReporter.report(e, st, module: 'games.journey');
     }
   }
 
@@ -209,8 +227,14 @@ class JourneyProgressSync {
       returnRepresentation: false,
       note: 'journey:progress',
     );
-    if (!inserted.isSuccess && kDebugMode) {
-      debugPrint('journey 进度同步失败: ${inserted.errorMessage}');
+    if (!inserted.isSuccess) {
+      if (kDebugMode) {
+        debugPrint('journey 进度同步失败: ${inserted.errorMessage}');
+      }
+      ErrorReporter.reportMessage(
+        'journey 进度同步失败: ${inserted.errorMessage}',
+        module: 'games.journey',
+      );
     }
     return inserted.isSuccess;
   }
@@ -291,8 +315,9 @@ class JourneyProgressSync {
         if (posted.isSuccess) newly.add(code);
       }
       return newly;
-    } catch (e) {
+    } catch (e, st) {
       if (kDebugMode) debugPrint('journey 成就判定异常: $e');
+      ErrorReporter.report(e, st, module: 'games.journey', level: 'warning');
       return const <String>[];
     }
   }
@@ -344,8 +369,9 @@ class JourneyProgressSync {
         note: 'journey:phantom_achievement_unlock',
       );
       return posted.isSuccess;
-    } catch (e) {
+    } catch (e, st) {
       if (kDebugMode) debugPrint('journey 幻影成就解锁异常: $e');
+      ErrorReporter.report(e, st, module: 'games.journey');
       return false;
     }
   }
@@ -384,8 +410,9 @@ class JourneyProgressSync {
       ];
       _achievementDefsCache = defs;
       return defs;
-    } catch (e) {
+    } catch (e, st) {
       if (kDebugMode) debugPrint('journey 成就定义拉取异常: $e');
+      ErrorReporter.report(e, st, module: 'games.journey', level: 'warning');
       return const <JourneyAchievementDef>[];
     }
   }

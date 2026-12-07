@@ -59,7 +59,8 @@ class GameItemService {
           .where((it) => mode == null || it.mode.isEmpty || it.mode == mode)
           .toList();
       return items;
-    } catch (e) {
+    } catch (e, st) {
+      ErrorReporter.report(e, st, module: 'games', level: 'warning');
       return <GameItemModel>[];
     }
   }
@@ -97,7 +98,8 @@ class GameItemService {
         offset += 1000;
       }
       return map;
-    } catch (e) {
+    } catch (e, st) {
+      ErrorReporter.report(e, st, module: 'games', level: 'warning');
       return <String, int>{};
     }
   }
@@ -164,7 +166,8 @@ class GameItemService {
         'message': '购买成功，获得 1 张${item.name}',
         'owned': owned,
       };
-    } catch (e) {
+    } catch (e, st) {
+      ErrorReporter.report(e, st, module: 'games');
       return {'success': false, 'message': '购买失败，请稍后重试'};
     }
   }
@@ -246,7 +249,8 @@ class GameItemService {
         return ins.isSuccess;
       }
       return false;
-    } catch (e) {
+    } catch (e, st) {
+      ErrorReporter.report(e, st, module: 'games');
       return false;
     }
   }

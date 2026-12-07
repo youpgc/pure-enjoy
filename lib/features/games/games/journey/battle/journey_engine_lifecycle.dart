@@ -339,8 +339,9 @@ extension JourneyLifecycle on JourneyFlameGame {
     var confirmed = false;
     try {
       confirmed = await controller.onRevivePrompt(reviveCost);
-    } catch (_) {
+    } catch (e, st) {
       confirmed = false;
+      ErrorReporter.report(e, st, module: 'games.journey', level: 'warning');
     }
     // 等待弹窗期间可能因放弃/超时终局，await 返回后必须复检，
     // 终局后不再改动血量/次数，避免结算后还魂污染已结束的对局。

@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
+import '../../../services/error_reporter.dart';
 import '../models/game_achievement_model.dart';
 import '../services/achievement_service.dart';
 import '../services/game_service.dart';
@@ -64,10 +65,11 @@ class _AchievementListScreenState extends State<AchievementListScreen> {
       try {
         final config = await GameService.instance.fetchConfig();
         names = <String, String>{for (final g in config.games) g.id: g.name};
-      } catch (e) {
+      } catch (e, st) {
         if (kDebugMode) {
           debugPrint('[AchievementListScreen] 游戏名映射加载失败：$e');
         }
+        ErrorReporter.report(e, st, module: 'games', level: 'warning');
       }
       if (mounted) {
         setState(() {
@@ -75,8 +77,9 @@ class _AchievementListScreenState extends State<AchievementListScreen> {
           _gameNames = names;
         });
       }
-    } catch (e) {
+    } catch (e, st) {
       if (kDebugMode) debugPrint('[AchievementListScreen] 加载失败：$e');
+      ErrorReporter.report(e, st, module: 'games', level: 'warning');
     } finally {
       if (mounted) setState(() => _loading = false);
     }

@@ -128,8 +128,9 @@ class GameBadgeService {
         if (isNew) newly ??= composite;
       }
       return newly;
-    } catch (e) {
+    } catch (e, st) {
       debugPrint('[GameBadgeService] 复合荣誉判定失败：$e');
+      ErrorReporter.report(e, st, module: 'games', level: 'warning');
       return null;
     }
   }
@@ -217,8 +218,9 @@ class GameBadgeService {
         if (isNew) newly ??= g;
       }
       return newly;
-    } catch (e) {
+    } catch (e, st) {
       debugPrint('[GameBadgeService] 全局复合成就判定失败：$e');
+      ErrorReporter.report(e, st, module: 'games', level: 'warning');
       return null;
     }
   }

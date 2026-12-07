@@ -1,3 +1,4 @@
+import '../../../../services/error_reporter.dart';
 import '../../models/game_item_model.dart';
 import '../../services/game_item_service.dart';
 
@@ -68,8 +69,9 @@ class Match3Props {
         s.free = free;
         s.owned = owned < budget ? owned : budget;
       }
-    } catch (e) {
+    } catch (e, st) {
       // 载入失败不影响对局
+      ErrorReporter.report(e, st, module: 'games', level: 'warning');
     }
   }
 

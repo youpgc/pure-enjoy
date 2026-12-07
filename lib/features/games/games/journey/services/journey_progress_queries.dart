@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import '../../../../../services/api_client.dart';
+import '../../../../../services/error_reporter.dart';
 import '../models/journey_talent_models.dart';
 import 'journey_time.dart';
 
@@ -47,8 +48,9 @@ class JourneyProgressQueries {
       return (result.data ?? const <Map<String, dynamic>>[])
           .map((row) => JourneyMeritRecordModel.fromJson(_withBjCreatedAt(row)))
           .toList();
-    } catch (e) {
+    } catch (e, st) {
       if (kDebugMode) debugPrint('journey 功德流水分页拉取异常: $e');
+      ErrorReporter.report(e, st, module: 'games.journey', level: 'warning');
       return null;
     }
   }
@@ -76,8 +78,9 @@ class JourneyProgressQueries {
       return (result.data ?? const <Map<String, dynamic>>[])
           .map((row) => JourneyRunRecordModel.fromJson(_withBjCreatedAt(row)))
           .toList();
-    } catch (e) {
+    } catch (e, st) {
       if (kDebugMode) debugPrint('journey 西行记录分页拉取异常: $e');
+      ErrorReporter.report(e, st, module: 'games.journey', level: 'warning');
       return null;
     }
   }
@@ -122,8 +125,9 @@ class JourneyProgressQueries {
           if (row['achievement_id'] is String)
             idToCode[row['achievement_id'] as String] ?? '',
       }..remove('');
-    } catch (e) {
+    } catch (e, st) {
       if (kDebugMode) debugPrint('journey 已解锁成就回拉异常: $e');
+      ErrorReporter.report(e, st, module: 'games.journey', level: 'warning');
       return const <String>{};
     }
   }

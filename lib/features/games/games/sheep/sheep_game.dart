@@ -4,6 +4,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 
 import 'package:pure_enjoy/core/theme/app_theme.dart';
+import '../../../../services/error_reporter.dart';
 import '../../game_play_helpers.dart';
 import '../../models/game_level_model.dart';
 import '../../services/game_item_service.dart';
@@ -155,8 +156,9 @@ class _SheepGameState extends State<SheepGame> with WidgetsBindingObserver {
         _ownedLeft[prop] = owned < purchasedBudget ? owned : purchasedBudget;
       }
       if (mounted) setState(() {});
-    } catch (e) {
+    } catch (e, st) {
       // 载入失败不影响对局，仅道具不可用
+      ErrorReporter.report(e, st, module: 'games', level: 'warning');
     }
   }
 

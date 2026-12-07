@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import '../../../services/error_reporter.dart';
 import '../models/game_level_model.dart';
 import '../models/game_mode_model.dart';
 import '../models/game_model.dart';
@@ -116,8 +117,9 @@ class GameFlowRunner {
       snapshot = await GameService.instance.fetchConfig(force: force);
       states[GameFlowNode.modeGrid] = const FlowNodeState.configured();
       states[GameFlowNode.levelSelect] = const FlowNodeState.configured();
-    } catch (e) {
+    } catch (e, st) {
       debugPrint('[GameFlow] 配置节点异常，降级默认流程：$e');
+      ErrorReporter.report(e, st, module: 'games', level: 'warning');
       states[GameFlowNode.modeGrid] = const FlowNodeState.fallback('配置拉取异常');
       states[GameFlowNode.levelSelect] = const FlowNodeState.fallback('配置拉取异常');
       final shop = await _resolveShop(game);
@@ -132,8 +134,9 @@ class GameFlowRunner {
             .modesOf(game.id)
             .where(modeFlowEnabled)
             .toList(growable: false);
-      } catch (e) {
+      } catch (e, st) {
         debugPrint('[GameFlow] 模式节点异常，隐藏网格：$e');
+        ErrorReporter.report(e, st, module: 'games', level: 'warning');
         states[GameFlowNode.modeGrid] = const FlowNodeState.fallback('模式解析异常');
       }
     } else {
@@ -144,8 +147,9 @@ class GameFlowRunner {
     var levels = <GameLevelModel>[];
     try {
       levels = snapshot.levelsOf(game.id);
-    } catch (e) {
+    } catch (e, st) {
       debugPrint('[GameFlow] 关卡节点异常：$e');
+      ErrorReporter.report(e, st, module: 'games', level: 'warning');
       states[GameFlowNode.levelSelect] = const FlowNodeState.fallback('关卡解析异常');
       levels = const <GameLevelModel>[];
     }
@@ -154,8 +158,9 @@ class GameFlowRunner {
     var cleared = const <String>{};
     try {
       cleared = await GameScoreService.instance.fetchClearedLevelIds(game.id);
-    } catch (e) {
+    } catch (e, st) {
       debugPrint('[GameFlow] 通关进度节点异常：$e');
+      ErrorReporter.report(e, st, module: 'games', level: 'warning');
     }
 
     final shop = await _resolveShop(game);
@@ -207,8 +212,9 @@ class GameFlowRunner {
           );
           state = const FlowNodeState.configured();
         }
-      } catch (e) {
+      } catch (e, st) {
         debugPrint('[GameFlow] frontier 解析异常，使用默认关：$e');
+        ErrorReporter.report(e, st, module: 'games', level: 'warning');
       }
     }
 
@@ -246,8 +252,9 @@ class GameFlowRunner {
       final items =
           await GameItemService.instance.fetchItems(gameCode: game.code);
       return items.isNotEmpty;
-    } catch (e) {
+    } catch (e, st) {
       debugPrint('[GameFlow] 商城节点异常：$e');
+      ErrorReporter.report(e, st, module: 'games', level: 'warning');
       return false;
     }
   }

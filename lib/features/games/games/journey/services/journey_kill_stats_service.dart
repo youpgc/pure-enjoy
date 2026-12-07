@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import '../../../../../services/api_client.dart';
+import '../../../../../services/error_reporter.dart';
 import '../../../../../services/supabase_service.dart';
 
 /// 西行·击杀图鉴数据服务：终局分类型击杀上报（RPC 原子累加，防多端
@@ -46,8 +47,9 @@ abstract final class JourneyKillStatsService {
           if (row['monster_code'] is String)
             row['monster_code'] as String: (row['kills'] as num?)?.toInt() ?? 0,
       };
-    } catch (e) {
+    } catch (e, st) {
       if (kDebugMode) debugPrint('journey 击杀统计拉取异常: $e');
+      ErrorReporter.report(e, st, module: 'games.journey', level: 'warning');
       return const <String, int>{};
     }
   }

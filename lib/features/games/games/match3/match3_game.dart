@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import 'package:pure_enjoy/core/theme/app_theme.dart';
 import 'package:pure_enjoy/core/widgets/widgets.dart';
+import '../../../../services/error_reporter.dart';
 import '../../game_play_helpers.dart';
 import '../../game_item_shop_screen.dart';
 import '../../models/game_level_model.dart';
@@ -159,8 +160,9 @@ class _Match3GameState extends State<Match3Game> with WidgetsBindingObserver {
           _addTimeOwned = owned < purchasedBudget ? owned : purchasedBudget;
         });
       }
-    } catch (e) {
+    } catch (e, st) {
       // 载入失败不影响对局
+      ErrorReporter.report(e, st, module: 'games', level: 'warning');
     }
   }
 

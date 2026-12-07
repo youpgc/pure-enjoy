@@ -134,8 +134,9 @@ extension JourneyInteract on JourneyFlameGame {
       var confirmed = false;
       try {
         confirmed = await controller.onAlchemyPrompt(recipe.resultName);
-      } catch (_) {
+      } catch (e, st) {
         confirmed = false;
+        ErrorReporter.report(e, st, module: 'games.journey', level: 'warning');
       }
       if (confirmed) {
         _applyEvolution(

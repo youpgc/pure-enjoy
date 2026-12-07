@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../../services/error_reporter.dart';
 import '../../../services/supabase_service.dart';
 
 /// 累计型成就指标编码（与条件 `{"type":"cumulative","metric":...}` 同一口径）。
@@ -130,8 +131,9 @@ class GameCumulativeService {
         debugPrint('[GameCumulativeService] 已迁移 ${legacyKeys.length} 条旧累计'
             '计数（$legacy → $newUserId）');
       }
-    } catch (e) {
+    } catch (e, st) {
       debugPrint('[GameCumulativeService] 旧累计计数迁移失败：$e');
+      ErrorReporter.report(e, st, module: 'games', level: 'warning');
     }
   }
 
@@ -150,8 +152,9 @@ class GameCumulativeService {
       final v = prefs.getInt(_prefKey(userId, gameCode, metric)) ?? 0;
       _cache[ck] = v;
       return v;
-    } catch (e) {
+    } catch (e, st) {
       debugPrint('[GameCumulativeService] 读取计数失败：$e');
+      ErrorReporter.report(e, st, module: 'games', level: 'warning');
       return 0;
     }
   }
@@ -166,8 +169,9 @@ class GameCumulativeService {
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setInt(_prefKey(userId, gameCode, metric), value);
-    } catch (e) {
+    } catch (e, st) {
       debugPrint('[GameCumulativeService] 写入计数失败：$e');
+      ErrorReporter.report(e, st, module: 'games');
     }
   }
 }

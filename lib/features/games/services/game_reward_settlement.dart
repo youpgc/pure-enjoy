@@ -432,8 +432,9 @@ extension GameRewardSettlement on GameRewardService {
               r is Map<String, dynamic> ? r['claim_key']?.toString() : null)
           .whereType<String>()
           .toSet();
-    } catch (e) {
+    } catch (e, st) {
       debugPrint('[GameRewardService] 结算额度判定已领查询失败：$e');
+      ErrorReporter.report(e, st, module: 'games', level: 'warning');
       return <String>{};
     }
   }
