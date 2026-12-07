@@ -141,23 +141,29 @@ class JourneyStatusStrip extends StatelessWidget {
   }
 
   /// 紧凑胶囊：颜色统一取自负面态色表；角色光效与 DOT 飘字复用其中对应项。
+  /// 宽度按内容自适应（Row mainAxisSize.min），不用 alignment——后者会被
+  /// 包成 Expand 的 Align，在 Wrap 的宽松约束下撑满整行，退化成一行一个。
   Widget _badge(String label, Color color) {
     return Container(
       height: badgeHeight,
-      alignment: Alignment.centerLeft,
       padding: const EdgeInsets.symmetric(horizontal: 4),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.16),
         borderRadius: BorderRadius.circular(6),
         border: Border.all(color: color.withValues(alpha: 0.7), width: 0.8),
       ),
-      child: Text(
-        label,
-        style: TextStyle(
-          fontSize: JourneyTheme.badgeFontSize,
-          color: color,
-          fontWeight: FontWeight.w700,
-        ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: JourneyTheme.badgeFontSize,
+              color: color,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ],
       ),
     );
   }
