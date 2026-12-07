@@ -129,19 +129,19 @@ int endlessEliteCount(int waveNo) => math.min(14, 2 + waveNo ~/ 8);
 
 double endlessWaveBuff(int waveNo) => (100 + 3 * waveNo) / 100;
 
-/// 分阶怪池：普通段前期只出低血小妖，避免高血「伪普通」怪打断发育；
-/// 精英段按波号取对应经验档（与精英经验重标定的分档渐变对齐：
-/// 小型 22~28 / 中型 55~68 / 大型 140~170），强度随波次递进且
-/// 不会前期撞上顶阶精英。
+/// 分阶怪池：等级与波次双因子换挡——精英段按换挡档取对应经验档，
+/// 普通段按换挡档抬高血量门槛，战力成长可先于波次进度进入高档位；
+/// 高档位仍能回落到全池，避免候选为空时断刷。
 List<JourneyMonsterModel> endlessTierPool(
   JourneyFlameGame game, {
   required int waveNo,
   required bool elite,
 }) {
   final all = game.pool.where((m) => !m.isBoss).toList(growable: false);
+  final tier = _endlessTier(game, waveNo).round();
   if (elite) {
-    final lo = waveNo <= 10 ? 0 : (waveNo <= 60 ? 40 : 120);
-    final hi = waveNo <= 10 ? 35 : (waveNo <= 60 ? 120 : 200);
+    final lo = tier <= 10 ? 0 : (tier <= 60 ? 40 : 120);
+    final hi = tier <= 10 ? 35 : (tier <= 60 ? 120 : 200);
     final band = all
         .where((m) => m.isElite && m.expDrop >= lo && m.expDrop <= hi)
         .toList(growable: false);
@@ -149,8 +149,12 @@ List<JourneyMonsterModel> endlessTierPool(
     return all.where((m) => m.isElite).toList(growable: false);
   }
   final commons = all.where((m) => !m.isElite).toList(growable: false);
-  if (waveNo < 40) {
-    final low = commons.where((m) => m.baseHp <= 200).toList(growable: false);
+  final hpGain =
+      game.battleNum('endless', 'common_hp_gain', kJourneyCommonHpGain);
+  final hpGate = 200 + tier * hpGain;
+  if (tier < 40) {
+    final low =
+        commons.where((m) => m.baseHp <= hpGate).toList(growable: false);
     if (low.isNotEmpty) return low;
   }
   return commons.isNotEmpty ? commons : all;

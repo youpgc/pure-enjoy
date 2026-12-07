@@ -151,6 +151,14 @@ int _endlessBossQuota(JourneyFlameGame game, int n, int? tideStart) {
   return ((n - tideStart + 1) * gain).floor().clamp(1, cap);
 }
 
+/// 无尽换挡档：角色等级与波次进度双因子取大者，战力成长可先于波次换挡。
+double _endlessTier(JourneyFlameGame game, int waveNo) {
+  final lvGain = game.battleNum('endless', 'tier_lv_gain', kJourneyTierLvGain);
+  final waveGain =
+      game.battleNum('endless', 'tier_wave_gain', kJourneyTierWaveGain);
+  return math.max(game._charLv * lvGain, waveNo * waveGain);
+}
+
 /// 妖王潮降临节拍：同场并发钳制；配额内首只立即降临，此后缺口出现
 /// （击杀腾位）按降临倒计时依次补位——任意两次降临间隔 ≥ 倒计时，
 /// 不在同一时间刷新。倒计时仅控制补位节奏，不驱动罗盘位展示。
@@ -207,7 +215,7 @@ void _scheduleEndlessBossArrival(
     _summonEndlessBoss(game, n, configuredCode, buff, tideStart);
     return;
   }
-  final model = _randomTideBoss(game, configuredCode);
+  final model = _randomTideBoss(game, configuredCode, n);
   if (model == null) return;
   final position = _endlessBossSpawnPos(game);
   game._endlessBossArrival = _EndlessBossArrival(
@@ -247,7 +255,7 @@ void _summonEndlessBoss(
   double buff,
   int? tideStart,
 ) {
-  final model = _randomTideBoss(game, configuredCode);
+  final model = _randomTideBoss(game, configuredCode, n);
   if (model == null) return;
   _summonEndlessBossAt(
     game,
@@ -333,28 +341,50 @@ JourneyMonsterModel? _bossModelOf(JourneyFlameGame game, String code) {
   return null;
 }
 
-/// 妖潮期降临取怪：按玩家等级限定候选妖王的血量上限，低等级只在低血档
-/// 随机，同波配额内仍可出现多种妖王。上限 = 基数 + 每级血量档 × 玩家等级，
-/// 由通用战斗参数 endless 分组配置；无妖王落在档内时取全池最低血妖王，
-/// 保证妖王波有怪可降。候选池为空（远端怪物表缺失且种子无妖王）时按
-/// 配置 code 回落兜底。
-JourneyMonsterModel? _randomTideBoss(JourneyFlameGame game, String code) {
+/// 妖潮期降临取怪：按等级与波次双因子限定候选妖王的血量档位，档内随机。
+/// 上限 = 基数 + 每级增量 × 等级 × (1+(等级−1)×加速) + 每波增量 ×(波号−1)，
+/// 并钳到池内最高血量 × 上限倍率；下限 = 上限 × 下限比例 × 等级渐入系数。
+/// 低血妖王随成长退出、后期妖王可提前登场；档内无妖王时取最接近下限的一只。
+/// 参数由通用战斗参数 endless 分组配置；候选池为空时按配置 code 回落兜底。
+JourneyMonsterModel? _randomTideBoss(
+  JourneyFlameGame game,
+  String code,
+  int waveNo,
+) {
   final bosses = _monsterSource(game)
       .where((m) => m.isBoss && !kJourneyEndlessEggBossCodes.contains(m.code))
       .toList();
   if (bosses.isEmpty) return _bossModelOf(game, code);
+  final lv = game._charLv;
   final hpBase = game.battleNum('endless', 'boss_pool_hp_base', 0);
   final hpPerLv = game.battleNum('endless', 'boss_pool_hp_per_lv', 3000);
-  final cap = hpBase + hpPerLv * game._charLv;
-  final eligible = bosses.where((m) => m.baseHp <= cap).toList();
+  final accel =
+      game.battleNum('endless', 'boss_pool_lv_accel', kJourneyBossPoolLvAccel);
+  final waveGain = game.battleNum(
+      'endless', 'boss_pool_wave_hp_gain', kJourneyBossPoolWaveHpGain);
+  final maxHp = bosses.map((m) => m.baseHp).reduce(math.max);
+  final ceiling = game.battleNum(
+      'endless', 'boss_pool_cap_ceiling', kJourneyBossPoolCapCeiling);
+  final rawCap =
+      hpBase + hpPerLv * lv * (1 + (lv - 1) * accel) + waveGain * (waveNo - 1);
+  final cap = math.min(rawCap, maxHp * ceiling);
+  final ratio = game
+      .battleNum('endless', 'boss_pool_floor_ratio', kJourneyBossPoolFloorRatio)
+      .clamp(0.0, 1.0);
+  final fullLv = game.battleNum(
+      'endless', 'boss_pool_floor_full_lv', kJourneyBossPoolFloorFullLv);
+  final ramp = fullLv > 1 ? ((lv - 1) / (fullLv - 1)).clamp(0.0, 1.0) : 1.0;
+  final lo = cap * ratio * ramp;
+  final eligible =
+      bosses.where((m) => m.baseHp >= lo && m.baseHp <= cap).toList();
   if (eligible.isNotEmpty) {
     return eligible[game.rng.nextInt(eligible.length)];
   }
-  var weakest = bosses.first;
+  var closest = bosses.first;
   for (final m in bosses) {
-    if (m.baseHp < weakest.baseHp) weakest = m;
+    if ((m.baseHp - lo).abs() < (closest.baseHp - lo).abs()) closest = m;
   }
-  return weakest;
+  return closest;
 }
 
 /// 无尽怪池挑选：精英段强制走分阶精英池；普通段尊重后台配置的怪种
@@ -369,8 +399,14 @@ JourneyMonsterModel? _pickEndlessMonster(
   bool tideGuard = false,
 }) {
   if (!elite && tideGuard && eliteSpawnUnlocked(game)) {
-    final ratio = game.config?.endlessBossGuardEliteRatio ??
+    final baseRatio = game.config?.endlessBossGuardEliteRatio ??
         kJourneyEndlessBossGuardEliteRatio;
+    final gain = game.battleNum(
+        'endless', 'guard_elite_ratio_gain', kJourneyGuardEliteRatioGain);
+    final cap = game.battleNum(
+        'endless', 'guard_elite_ratio_cap', kJourneyGuardEliteRatioCap);
+    final ratio =
+        (baseRatio + _endlessTier(game, waveNo) * gain).clamp(0.0, cap);
     if (game.rng.nextDouble() < ratio) {
       final pool = endlessTierPool(game, waveNo: waveNo, elite: true);
       if (pool.isNotEmpty) return pool[game.rng.nextInt(pool.length)];

@@ -172,6 +172,41 @@ const double kJourneyExpGainCap = 24;
 /// 满级也需操作。结果仍受 buff_mult_cap 钳制（12）。0=还原共用乘区。
 const double kJourneyEndlessBossHpAmp = 0.02;
 
+/// 妖王候选池等级加速系数：等级项 = 每级增量 × 等级 × (1+(等级−1)×本值)。
+/// 低等级贴近原档位、高等级快速抬升，后期妖王随战力提前入池。
+const double kJourneyBossPoolLvAccel = 0.10;
+
+/// 妖王候选池每波血量增量：波次进度同样抬高候选上限，与等级项共同定档。
+const double kJourneyBossPoolWaveHpGain = 1000;
+
+/// 妖王候选池下限比例：下限 = 上限 × 本比例 × 渐入系数；渐入系数自 1 级
+/// 的 0 线性升到满档等级的 1，低等级不淘汰早期妖王。
+const double kJourneyBossPoolFloorRatio = 0.35;
+
+/// 妖王候选下限满档等级：达到该等级后下限比例完整生效。
+const double kJourneyBossPoolFloorFullLv = 20;
+
+/// 妖王候选上限相对池内最高血量的倍率：钳住上限随等级无限膨胀，
+/// 高等级稳定落在顶档池，不因下限越界导致候选塌缩。
+const double kJourneyBossPoolCapCeiling = 1.15;
+
+/// 无尽换挡每级档数：换挡档 = max(等级 × 本值, 波次 × 每波档数)，
+/// 两因子取大者让战力成长可先于波次进度换挡。
+const double kJourneyTierLvGain = 2.5;
+
+/// 无尽换挡每波档数：波次进度对换挡档的贡献系数。
+const double kJourneyTierWaveGain = 1.0;
+
+/// 普通怪血量档增量：普通怪血量门槛 = 200 + 换挡档 × 本值，
+/// 高档位纳入更大血量的普通怪，不再固定在低血小妖。
+const double kJourneyCommonHpGain = 50;
+
+/// 妖潮精英占比每档增量：精英占比 = 基础占比 + 换挡档 × 本值，钳 ≤ 上限；
+/// 高换挡档下低血小怪进一步淡出，保留割草节奏由上限控制。
+const double kJourneyGuardEliteRatioGain = 0.002;
+
+/// 妖潮精英占比上限：始终保留少量小怪维持割草节奏。
+const double kJourneyGuardEliteRatioCap = 0.96;
 
 /// 锦襕袈裟固定护甲：入槽时补发一次，与每级护甲叠加。
 /// journey_weapon_params.armor 可覆盖。
