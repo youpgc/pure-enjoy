@@ -55,6 +55,7 @@ class ReminderCard extends StatelessWidget {
   }
 }
 
+/*
 class ReminderEditDialog extends StatefulWidget {
   final ReminderModel? reminder;
 
@@ -205,3 +206,4 @@ class _ReminderEditDialogState extends State<ReminderEditDialog> {
     );
   }
 }
+*/

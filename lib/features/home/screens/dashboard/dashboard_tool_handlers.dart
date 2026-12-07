@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:uuid/uuid.dart';
 
 import '../../../../core/widgets/widgets.dart';
 import '../../../../services/api_client.dart';
@@ -115,7 +114,7 @@ void dashboardHandleToolTap(
       );
       break;
     case 'reminder':
-      showAddReminderSheet(
+      showAddReminderPage(
         context,
         onSave: (reminder) => dashboardPostRecord(
           context,
@@ -131,52 +130,12 @@ void dashboardHandleToolTap(
       );
       break;
     case 'habit':
-      showAddHabitSheet(
+      showAddHabitPage(
         context,
-        onSave: (habit, reminderSchedule) async {
-          try {
-            final result = await ApiClient.post(
-              'habits',
-              habit.toJson(),
-              returnRepresentation: false,
-            );
-            if (result.isSuccess) {
-              // 保存提醒计划（补齐 id/user_id，空串会触发 PostgREST 22P02 uuid 解析失败）
-              if (reminderSchedule != null) {
-                final saved = reminderSchedule.copyWith(
-                  id: reminderSchedule.id.isEmpty
-                      ? const Uuid().v4()
-                      : reminderSchedule.id,
-                  habitId: habit.id,
-                  userId: reminderSchedule.userId.isEmpty
-                      ? habit.userId
-                      : reminderSchedule.userId,
-                );
-                await ApiClient.post(
-                  'reminder_schedules',
-                  saved.toJson(),
-                  returnRepresentation: false,
-                );
-                // 设置本地提醒横幅
-                await NotificationService.instance.scheduleHabitReminder(
-                  schedule: saved,
-                  habitName: habit.name,
-                );
-              }
-              // 新增习惯成功 → 广播事件，首页「今日打卡」区块经监听 invalidate 缓存并刷新
-              EventBus.instance.fire(EventType.habitUpdated);
-              if (context.mounted) {
-                Navigator.pop(context);
-                showSnackBar(context, '习惯添加成功');
-              }
-            } else {
-              throw Exception(result.errorMessage ?? '请求失败');
-            }
-          } catch (e) {
-            if (context.mounted) {
-              showSnackBar(context, '添加失败，请稍后重试', isError: true);
-            }
-          }
+        onSaved: () {
+          // 新增习惯成功 → 首页「今日打卡」区块经监听刷新
+          EventBus.instance.fire(EventType.habitUpdated);
+          if (context.mounted) showSnackBar(context, '习惯添加成功');
         },
       );
       break;

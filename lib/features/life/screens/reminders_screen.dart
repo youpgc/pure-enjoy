@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:uuid/uuid.dart';
 import '../../../services/supabase_service.dart';
 import '../../../services/api_client.dart';
 import '../../../services/notification_service.dart';
@@ -8,9 +7,7 @@ import '../../../utils/cache_helper.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../widgets/common_widgets.dart';
 import '../models/reminder_model.dart';
-import '../models/remind_offset.dart';
-import '../widgets/remind_offset_selector.dart';
-import '../widgets/app_date_picker.dart';
+import './reminder_edit_screen.dart';
 import '../../../core/utils/event_bus.dart';
 
 part 'reminders_parts.dart';
@@ -99,9 +96,9 @@ class _RemindersScreenState extends State<RemindersScreen> {
   }
 
   Future<void> _addReminder() async {
-    final result = await showDialog<ReminderModel>(
-      context: context,
-      builder: (context) => const ReminderEditDialog(),
+    final result = await Navigator.push<ReminderModel>(
+      context,
+      MaterialPageRoute(builder: (_) => const ReminderEditScreen()),
     );
     if (result != null) {
       setState(() => _isLoading = true);
@@ -129,9 +126,11 @@ class _RemindersScreenState extends State<RemindersScreen> {
   }
 
   Future<void> _editReminder(ReminderModel reminder) async {
-    final result = await showDialog<ReminderModel>(
-      context: context,
-      builder: (context) => ReminderEditDialog(reminder: reminder),
+    final result = await Navigator.push<ReminderModel>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => ReminderEditScreen(reminder: reminder),
+      ),
     );
     if (result != null) {
       setState(() => _isLoading = true);

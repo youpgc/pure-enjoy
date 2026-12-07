@@ -8,7 +8,7 @@ import '../models/reminder_schedule_model.dart';
 import '../widgets/habit_card.dart';
 import '../widgets/habit_history_dialog.dart';
 import '../data/habit_repository.dart';
-import './habit_edit_dialog.dart';
+import './habit_edit_screen.dart';
 import '../../../core/utils/event_bus.dart';
 import '../helpers/habit_screen_helpers.dart';
 import '../helpers/habit_reminder_sync.dart';
@@ -274,16 +274,20 @@ class _HabitsScreenState extends State<HabitsScreen> {
     }
   }
 
-  Future<void> _showEditDialog({HabitModel? habit}) {
-    return showHabitEditDialog(
-      context: context,
-      habit: habit,
-      reminderSchedules: _reminderSchedules,
-      currentUserId: _userId,
-      onSaved: () {
-        _loadHabits(refresh: true);
-        EventBus.instance.fire(EventType.habitUpdated);
-      },
+  Future<void> _showEditDialog({HabitModel? habit}) async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => HabitEditScreen(
+          habit: habit,
+          reminderSchedules: _reminderSchedules,
+          currentUserId: _userId,
+          onSaved: () {
+            _loadHabits(refresh: true);
+            EventBus.instance.fire(EventType.habitUpdated);
+          },
+        ),
+      ),
     );
   }
 

@@ -1,12 +1,13 @@
 import 'package:flutter/material.dart';
 import '../../../../utils/date_time_utils.dart';
-import '../../../life/models/habit_model.dart';
 import '../../../life/models/mood_diary_model.dart';
 import '../../../life/models/expense_model.dart';
 import '../../../life/models/weight_record_model.dart';
 import '../../../life/models/note_model.dart';
 import '../../../life/models/reminder_model.dart';
-import '../../../life/models/reminder_schedule_model.dart';
+import '../../../life/screens/reminder_edit_screen.dart';
+import '../../../life/screens/habit_edit_screen.dart';
+import '../../../../services/supabase_service.dart';
 import '../sheets/sheets.dart';
 
 /// 格式化时间显示（优先创建时间，非同一天则展示选择日期）
@@ -72,24 +73,32 @@ void showAddNoteSheet(BuildContext context,
   );
 }
 
-/// 显示添加提醒弹窗
-void showAddReminderSheet(BuildContext context,
-    {required void Function(ReminderModel) onSave}) {
-  showModalBottomSheet(
-    context: context,
-    isScrollControlled: true,
-    builder: (_) => AddReminderSheet(onSave: onSave),
+/// 打开添加提醒页面（保存后由调用方持久化）
+Future<void> showAddReminderPage(
+  BuildContext context, {
+  required void Function(ReminderModel) onSave,
+}) async {
+  final result = await Navigator.push<ReminderModel>(
+    context,
+    MaterialPageRoute(builder: (_) => const ReminderEditScreen()),
   );
+  if (result != null && context.mounted) onSave(result);
 }
 
-/// 显示添加习惯弹窗
-void showAddHabitSheet(BuildContext context,
-    {required Future<void> Function(HabitModel, ReminderScheduleModel?)
-        onSave}) {
-  showModalBottomSheet(
-    context: context,
-    isScrollControlled: true,
-    builder: (_) => AddHabitSheet(onSave: onSave),
+/// 打开添加习惯页面（页面内完成持久化）
+Future<void> showAddHabitPage(
+  BuildContext context, {
+  required VoidCallback onSaved,
+}) async {
+  await Navigator.push(
+    context,
+    MaterialPageRoute(
+      builder: (_) => HabitEditScreen(
+        reminderSchedules: const {},
+        currentUserId: AuthService.instance.currentUserId,
+        onSaved: onSaved,
+      ),
+    ),
   );
 }
 

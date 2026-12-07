@@ -7,7 +7,7 @@ import '../../../core/widgets/widgets.dart';
 import '../../../core/widgets/paginated_list_mixin.dart';
 import '../models/anniversary_model.dart';
 import '../widgets/anniversary_card.dart';
-import '../widgets/anniversary_edit_dialog.dart';
+import './anniversary_edit_screen.dart';
 import '../../../utils/cache_helper.dart';
 import './anniversary_helpers.dart';
 
@@ -177,13 +177,17 @@ class _AnniversariesScreenState extends State<AnniversariesScreen> with Paginate
   }
 
   Future<void> _showEditDialog({AnniversaryModel? anniversary}) async {
-    await showAnniversaryEditDialog(
+    await Navigator.push(
       context,
-      anniversary: anniversary,
-      filterType: widget.filterType,
-      userId: _userId,
-      userNickname: _userNickname,
-      onSaved: () => _loadAnniversaries(refresh: true),
+      MaterialPageRoute(
+        builder: (_) => AnniversaryEditScreen(
+          anniversary: anniversary,
+          filterType: widget.filterType,
+          userId: _userId,
+          userNickname: _userNickname,
+          onSaved: () => _loadAnniversaries(refresh: true),
+        ),
+      ),
     );
   }
 
