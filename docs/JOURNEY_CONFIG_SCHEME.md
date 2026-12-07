@@ -104,6 +104,13 @@ mult = 1 + 对局分钟 × 0.30(时间斜率) + 关卡难度 × 0.04，钳 ≤ 6
 （boss_spawn_delay_sec / boss_warn_sec / boss_respawn_cd_sec 后台可配）
 ```
 
+**多场妖王战（boss_fights > 1，如第 20 难「贬退心猿」/第 64 难「请佛收魔」）**：
+首场按上面公式降临并锁定当时的血量时间项快照；后续场次血量 = `base_hp × 首场时间项快照 × (1 + 场号 × stage_hp_gain)`，只靠逐场倍率递进，不再随每场耗时重算时间项——避免「时间项随时长滚大 × 逐场倍率」双重叠乘把后段血量放大数倍。`stage_hp_gain` 默认 0.30（journey_battle_params.boss，后台可调）。接触伤害逐场递增同时受两个参数影响：逐场重生的 `buffMult` 已乘 `stage_hp_gain` 并经接触伤害基数生效，`scaleStageDamage` 再乘 `stage_damage_gain`（默认 0.25）；二者口径并不独立，调低 `stage_hp_gain` 会连带降低后续场次的接触伤害。
+```
+首场（1 打）= base_hp × 首场时间项（锁定）
+第 N 场     = base_hp × 首场时间项 × (1 + (N−1) × 0.30)
+```
+
 ### 0.6 经验与等级
 
 ```

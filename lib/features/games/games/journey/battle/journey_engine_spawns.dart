@@ -13,6 +13,11 @@ part of 'journey_flame_game.dart';
 mixin JourneySpawnMixin {
   double _spawnTimer = 0;
 
+  /// 多场妖王战首场降临时的妖王血量时间项（首场 bossHpBuffMult 快照）。
+  /// 后续场次复用该快照而非按当前 _elapsed 重算，避免逐场耗时把时间项
+  /// 越滚越大、再与逐场倍率相乘放大后段血量；0 表示尚未锁定，回落实时值。
+  double _bossStageHpTimeBase = 0;
+
   // ---- 无尽妖潮（虚拟关 kind=endless）波次状态 ----
   int _endlessWave = 1; // 当前波（1 起，999 封顶）
   int _endlessSpawned = 0; // 本波已刷只数
@@ -262,6 +267,9 @@ mixin JourneySpawnMixin {
     final model = game.bossModel;
     if (model == null) return;
     final bossPos = game.bossPos;
+    // 首场降临时锁定妖王血量时间项：多场战后续场次复用此刻快照，
+    // 使逐场血量只由逐场倍率递进，不叠每场耗时带来的时间项增长。
+    _bossStageHpTimeBase = game.bossHpBuffMult;
     final comp = JourneyMonsterComponent(
       game: game,
       model: model,
@@ -314,14 +322,16 @@ mixin JourneySpawnMixin {
     // 取到与 game.bossModel 同一只怪，保持改造前行为不变。
     final model = bossModelForFight(game, fightNo) ?? game.bossModel;
     if (model == null) return;
-    final hpGain =
-        game.battleNum('boss', 'stage_hp_gain', 0.55);
+    final hpGain = game.battleNum('boss', 'stage_hp_gain', 0.30);
+    // 时间项取首场锁定快照（未锁定时回落实时值）；逐场递进只乘倍率，
+    // 杜绝「时间项随每场耗时增长 × 逐场倍率」双重叠乘放大后段血量。
+    final hpTimeBase =
+        _bossStageHpTimeBase > 0 ? _bossStageHpTimeBase : game.bossHpBuffMult;
     final comp = JourneyMonsterComponent(
       game: game,
       model: model,
       buffMult: game.buffMult * (1.0 + game._bossStage * hpGain),
-      hpBuffMult: game.bossHpBuffMult *
-          (1.0 + game._bossStage * hpGain),
+      hpBuffMult: hpTimeBase * (1.0 + game._bossStage * hpGain),
       position: game.bossPos.clone(),
     );
     comp.scaleStageDamage(game._bossStage);

@@ -390,7 +390,8 @@ class JourneyMonsterComponent extends PositionComponent
     drawHpBar(canvas);
   }
 
-  /// 多场妖王战的逐场伤害增强（缺省 +25%/场，血量由 buffMult 承担）。
+  /// 多场妖王战的逐场接触伤害增强（缺省 +25%/场，由 stage_damage_gain 控制）。
+  /// 血量走独立乘区 hpBuffMult，由 respawnBoss 传入，不在此处处理。
   void scaleStageDamage(int stage) {
     if (stage <= 0) return;
     _contactDamageVal = _contactDamageVal *
