@@ -4,8 +4,8 @@ part of 'journey_flame_game.dart';
 /// 再在该类内均匀随机抽一张。候选被抽空（含槽满后该类无新卡）的类
 /// 权重剔除，不再参与后续轮盘——即「槽满不占权重」。类权重取后台 economy
 /// 组 choice_weight_*，缺省 1；全部退化为均匀随机。
-/// 武器维度槽、被动加持、触发法宝三类一次各最多取 2 张，避免三选一被
-/// 单一类别占满；仅剩该类时为抽满仍保留。
+/// 四类一次各最多取 2 张，避免三选一被单一类别占满；仅剩该类时为抽满
+/// 仍保留，保证候选耗尽时仍能出满。
 List<JourneyUpgradeChoice> _drawWeightedByCategory(
   List<JourneyUpgradeChoice> pool,
   int count,
@@ -31,12 +31,13 @@ List<JourneyUpgradeChoice> _drawWeightedByCategory(
     return game.battleNum('economy', key, 1);
   }
 
-  // 维度槽/加持/触发法宝一次三选一各最多取 2 张，避免单一类别占满选项。
+  // 四类一次三选一各最多取 2 张，避免单一类别（含基础值）占满选项。
   const maxPerCategoryPerDraw = 2;
   const limitedCategories = <JourneyChoiceCategory>{
     JourneyChoiceCategory.slot,
     JourneyChoiceCategory.passive,
     JourneyChoiceCategory.effect,
+    JourneyChoiceCategory.base,
   };
 
   while (picked.length < count && remaining.isNotEmpty) {
