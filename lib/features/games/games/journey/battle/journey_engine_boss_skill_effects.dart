@@ -134,6 +134,9 @@ extension JourneyBossSkillEffects on JourneyFlameGame {
           p.skillDotOwner = owner;
           // 毒雾与灼烧/绞杀/困形共用此通道，单记毒源供角标、光效、飘字取色
           p.skillDotIsPoison = kJourneyPoisonDotOwners.contains(code);
+          // 火系灼烧（赛太岁紫金铃·火铃）单记火源，跳伤时吃辟火罩 DOT 减免；
+          // 按能力键识别，不按妖王编码，后续别的火系领域可直接复用该能力键。
+          p.skillDotIsFire = abilityKey == 'three_bells';
           p.resetSkillDotTimer();
         }
         break;
@@ -204,6 +207,8 @@ extension JourneyBossSkillEffects on JourneyFlameGame {
           p.skillDotRemain = 0;
           p.skillDotPerTick = 0;
           p.skillDotOwner = null;
+          p.skillDotIsPoison = false;
+          p.skillDotIsFire = false;
           p.resetSkillDotTimer();
           cleaned++;
         }

@@ -88,6 +88,7 @@ extension JourneyInteract on JourneyFlameGame {
     player.skillDotPerTick = 0;
     player.skillDotOwner = null;
     player.skillDotIsPoison = false;
+    player.skillDotIsFire = false;
     player.resetSkillDotTimer();
     player.syncDebuffHud();
     player.hp = player.maxHp *

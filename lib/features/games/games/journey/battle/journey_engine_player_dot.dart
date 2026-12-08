@@ -12,8 +12,14 @@ extension JourneyPlayerDot on JourneyPlayerComponent {
     if (_skillDotTimer < dotTick) return;
     _skillDotTimer -= dotTick;
 
+    // 火系灼烧先过辟火罩的 DOT 减免，再走护盾与最终减伤区；
+    // 毒雾/困形/绞杀等非火持续伤不减免。减免比例入槽时已钳 80%，此处不再重复钳。
+    final tickDamage = skillDotIsFire
+        ? skillDotPerTick * (1 - fireDotResist)
+        : skillDotPerTick;
     final hpBefore = hp;
-    takeDamage(skillDotPerTick,
+    // 反震与盾破震荡取减伤前原值，与火系直伤通道口径一致。
+    takeDamage(tickDamage,
         rawAmount: skillDotPerTick,
         attacker: skillDotOwner,
         allowExecute: false);

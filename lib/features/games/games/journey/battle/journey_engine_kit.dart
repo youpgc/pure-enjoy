@@ -173,9 +173,13 @@ extension JourneyKit on JourneyFlameGame {
       case 'feilong_staff': // 飞龙宝杖：命中击退加成（params.knockback）
         player.bonusKnockback += weaponParam('feilong_staff', 'knockback', 12);
         break;
-      case 'bihuo_zhao': // 辟火罩：火系伤害减免（params.resist）
+      case 'bihuo_zhao': // 辟火罩：火系伤害减免（params.resist / fire_dot_resist）
         player.fireResist = (player.fireResist +
                 weaponParam('bihuo_zhao', 'resist', 0.15))
+            .clamp(0.0, 0.8);
+        // 灼烧 DOT 走独立参数，后台可单独调节持续火伤的减免强度；
+        // 入槽即钳 80%，结算处直接读取，与火系直伤减免口径一致。
+        player.fireDotResist = weaponParam('bihuo_zhao', 'fire_dot_resist', 0.15)
             .clamp(0.0, 0.8);
         break;
       // zijin_gourd 已改角色绑定特性法宝（紫金葫芦），被动加持槽位退役

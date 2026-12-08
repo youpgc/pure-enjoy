@@ -80,6 +80,10 @@ class JourneyPlayerComponent extends PositionComponent {
 
   /// 持续伤害是否来自毒雾：角标文案、角色光效与飘字按此取毒绿或朱砂。
   bool skillDotIsPoison = false;
+
+  /// 持续伤害是否来自火系灼烧：跳伤时额外吃辟火罩的火系 DOT 减免。
+  /// 与毒雾互斥，只有火铃灼烧等火系领域置位。
+  bool skillDotIsFire = false;
   double _skillDotTimer = 0;
 
   /// 妖王技能负面态统一推进：计时到点归零并清理派生状态。
@@ -113,6 +117,7 @@ class JourneyPlayerComponent extends PositionComponent {
         skillDotPerTick = 0;
         skillDotOwner = null;
         skillDotIsPoison = false;
+        skillDotIsFire = false;
         resetSkillDotTimer();
       }
     }
@@ -145,6 +150,10 @@ class JourneyPlayerComponent extends PositionComponent {
 
   /// 辟火罩被动：火系伤害减免比例（0~1，在火伤结算读取）。
   double fireResist = 0;
+
+  /// 辟火罩被动：火系持续伤害减免比例（0~1，在灼烧 DOT 跳伤读取）。
+  /// 与 fireResist 分开取值，便于后台单独调节灼烧通道的强度。
+  double fireDotResist = 0;
 
   /// 风火轮触发计时（周期点燃火种，灼烧随后逐代扩散）。
   double fenghuoTick = 0;
