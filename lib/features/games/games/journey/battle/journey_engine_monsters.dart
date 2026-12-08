@@ -408,8 +408,8 @@ class JourneyMonsterComponent extends PositionComponent
       ward -= absorbed;
       amount -= absorbed;
     }
-    // 护甲减免（与玩家同曲线 armor/(armor+K)，怪物侧上限 72% 高于玩家
-    // 60%，保 150~200 甲档位区分度）；穿刺命中按 armorIgnore 比例无视
+    // 护甲减免（与玩家同曲线 armor/(armor+K)，怪物侧上限 72% 与玩家侧
+    // 独立钳制，保 150~200 甲档位区分度）；穿刺命中按 armorIgnore 比例无视
     // 护甲（其余衍生伤害不受益）
     if (bonusArmor > 0) {
       final effArmor = bonusArmor * (1 - armorIgnore.clamp(0.0, 1.0));

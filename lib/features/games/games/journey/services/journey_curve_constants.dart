@@ -234,10 +234,11 @@ const double kJourneyKashaArmorPerLv = 1.0;
 /// 参考减伤：25 甲≈23.8%、50≈38.5%、100≈55.6%、150≈65.2%、200≈71.4%。
 const double kJourneyArmorCurveK = 80.0;
 
-/// 玩家侧护甲减伤上限：单次接触伤害至少保留原值的 40%。
-const double kJourneyPlayerArmorCap = 0.60;
+/// 玩家侧护甲减伤上限：单次接触伤害至少保留原值的 25%。
+/// 上限提高使袈裟与护甲槽叠加后的护甲成长延伸至更高档位。
+const double kJourneyPlayerArmorCap = 0.75;
 
-/// 怪物侧护甲减伤上限：高于玩家侧，使 150~200 甲档位仍可区分
+/// 怪物侧护甲减伤上限：与玩家侧独立钳制，使 150~200 甲档位仍可区分
 /// （journey_globals.monster_armor_reduction_cap 可覆盖）。
 const double kJourneyMonsterArmorCap = 0.72;
 
@@ -254,7 +255,7 @@ const double kJourneyBossArmorFallback = 80;
 /// 妖王兜底护甲表（按西游背景定档，50~200 随章节递进；
 /// journey_monster_params.armor 逐怪覆盖优先）。
 /// 减伤参考（armor/(armor+80)）：50≈38.5%、80≈50%、120≈60%、
-/// 160≈66.7%、200≈71.4%（怪物侧钳 ≤72%）。
+/// 160≈66.7%、200≈71.4%；曲线在 240 甲达 75%，妖王侧钳 ≤72%。
 const Map<String, double> kJourneyBossArmorDefaults = {
   // 五行山~白虎岭（早期妖王 50~65）：寅将军虎皮初甲、黑熊精黑甲皮糙、
   // 黄风怪风怨身轻、白骨精枯骨无肉

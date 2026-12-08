@@ -41,7 +41,7 @@ extension JourneyConfigAccess on JourneyFlameGame {
       config?.armorCurveK ?? kJourneyArmorCurveK;
 
   /// 怪物侧护甲减伤上限（journey_globals.monster_armor_reduction_cap；
-  /// 缺省 72%，高于玩家 60%，保 150~200 甲档位区分度）。
+  /// 缺省 72%，与玩家侧独立钳制，保 150~200 甲档位区分度）。
   double get monsterArmorCap =>
       config?.monsterArmorCap ?? kJourneyMonsterArmorCap;
 

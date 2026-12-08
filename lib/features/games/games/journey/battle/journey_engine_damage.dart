@@ -6,12 +6,12 @@ mixin JourneyDamageTickMixin {
   double _hurtTimer = 0;
 
   /// 玩家侧护甲减伤上限（百分比口径钳死值）：无论护甲多高，单次接触伤害
-  /// 至少保留原值的 40%。怪物侧另用 [kJourneyMonsterArmorCap]（72%）。
+  /// 至少保留原值的 25%。怪物侧另用 [kJourneyMonsterArmorCap]（72%）。
   static const double armorReductionCap = kJourneyPlayerArmorCap;
 
   /// 护甲值 → 减伤比例：递减曲线 armor/(armor+K)（K 缺省 80，后台
   /// armor_curve_k 可调；100 甲=55.6%），再钳到 [cap] 以内。玩家/怪物
-  /// 双轨：玩家上限 60%、怪物上限 72%，使 50~200 甲档位仍可区分。
+  /// 双轨：玩家上限 75%、怪物上限 72%，使 50~240 甲档位仍可区分。
   static double armorReductionRatio(
     double armor, {
     double curveK = kJourneyArmorCurveK,

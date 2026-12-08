@@ -282,7 +282,7 @@ extension JourneyConfigGlobalsAccess on JourneyConfigSnapshot {
   /// 护甲减伤曲线分母 K：armor/(armor+K)，K 越大同护甲减伤越低。
   double get armorCurveK => _numOr('armor_curve_k', kJourneyArmorCurveK);
 
-  /// 怪物侧护甲减伤上限：高于玩家侧 60%，使 150~200 甲档位仍可区分。
+  /// 怪物侧护甲减伤上限：与玩家侧独立钳制，使 150~200 甲档位仍可区分。
   double get monsterArmorCap =>
       _numOr('monster_armor_reduction_cap', kJourneyMonsterArmorCap);
 
