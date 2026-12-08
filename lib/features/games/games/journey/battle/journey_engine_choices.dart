@@ -208,27 +208,20 @@ String _refreshChoiceKey(JourneyUpgradeChoice c) =>
         ? 'base:${c.kind.name}:${c.code}'
         : _choiceKey(c);
 
-/// 构建三选一候选池：维度槽/被动/触发法宝/基础成长卡，叠加轮空过滤、
-/// 刷新排除与空池保底。供抽卡与刷新可用性判定共用同一口径。
-/// [useRandomFallbackCode] 为 false 时保底卡用固定身份、不消耗随机数，
-/// 使仅关心池大小的可用性判定保持只读；实际抽卡用随机身份，
-/// 避免连续刷新时被上一轮排除键命中。
-List<JourneyUpgradeChoice> _buildChoicePool(
-  JourneyFlameGame game, {
-  Set<String> excludeKeys = const <String>{},
-  bool useRandomFallbackCode = true,
-}) {
-  final pool = <JourneyUpgradeChoice>[];
+/// 维度槽来源：空槽且未持有的维度出习得卡，已持有未满级出顿悟卡。
+/// 习得受互斥组与解锁门控约束，升级不受；同轮组内只保留一张，
+/// 避免三选一同屏出现两张互斥卡。
+void _collectSlotChoices(
+  JourneyFlameGame game,
+  List<JourneyUpgradeChoice> pool,
+) {
   final defs = game.config?.slotDefMap() ?? _fallbackSlotDefs();
   final hasEmptySlot = game.weaponSlots.length < 6;
   final heldSlotCodes = game.weaponSlots.map((s) => s.code).toSet();
   final exclusiveGroups = _exclusiveSlotGroups(game);
-  // 本轮已入池的维度槽，供互斥组去重：同轮只保留组内一张，
-  // 避免三选一同屏出现两张互斥卡。
   final addedSlotCodes = <String>{};
 
-  // 维度卡：习得（空槽）或升级（未满级）；描述只保留效果本身，
-  // 不追加括号补充（局内卡牌空间小，冗余文案会溢出且干扰决策）
+  // 描述只保留效果本身，不追加括号补充（局内卡牌空间小，冗余文案会溢出）
   for (final def in defs.values) {
     final held = game.weaponSlots.where((s) => s.code == def.code).toList();
     // 互斥只约束习得：已持有槽保留升级路径，避免后台调整分组后
@@ -262,8 +255,13 @@ List<JourneyUpgradeChoice> _buildChoicePool(
       addedSlotCodes.add(def.code);
     }
   }
+}
 
-  // 被动加持卡：扩展批功德解锁的三件仅在图鉴解锁后入池（不免费掉落）
+/// 被动加持卡来源：扩展批功德解锁的三件仅在图鉴解锁后入池（不免费掉落）。
+void _collectPassiveChoices(
+  JourneyFlameGame game,
+  List<JourneyUpgradeChoice> pool,
+) {
   if (game.passiveSlotCodes.length < 6) {
     final unlocked = JourneyProgressService.instance.state.unlockedWeapons;
     for (final p in kJourneyPassiveNames.entries) {
@@ -285,8 +283,13 @@ List<JourneyUpgradeChoice> _buildChoicePool(
       ));
     }
   }
+}
 
-  // 特效触发法宝卡（§6）：入池=已解锁、未持有且槽位未满 6
+/// 触发法宝来源：已解锁、未持有且槽位未满 6 的法宝才进池。
+void _collectEffectChoices(
+  JourneyFlameGame game,
+  List<JourneyUpgradeChoice> pool,
+) {
   if (game.effectWeapons.length < 6) {
     final unlocked = JourneyProgressService.instance.state.unlockedWeapons;
     for (final e in kJourneyEffectWeaponNames.entries) {
@@ -308,9 +311,14 @@ List<JourneyUpgradeChoice> _buildChoicePool(
       ));
     }
   }
+}
 
-  // 基础值成长卡（journey_upgrade_cards）：名称/每级数值/入池后台可配；
-  // 文案由 code + 数值生成，避免文案与数值两处脱节；enabled=false 不入池。
+/// 基础值成长卡来源（journey_upgrade_cards）：名称/每级数值/入池后台可配，
+/// 文案由 code + 数值生成，避免文案与数值两处脱节；enabled=false 不入池。
+void _collectBaseChoices(
+  JourneyFlameGame game,
+  List<JourneyUpgradeChoice> pool,
+) {
   final cardMap = game.config?.upgradeCardMap() ??
       const <String, JourneyUpgradeCardModel>{};
   JourneyUpgradeCardModel cardOf(String code, String name, double fallback) =>
@@ -358,6 +366,23 @@ List<JourneyUpgradeChoice> _buildChoicePool(
   addBaseCard('pickup_range', '紫金磁引', game.config?.upgradePickup ?? 18,
       JourneyUpgradeKind.pickupRange,
       (v) => '拾取范围 +${v.round()}');
+}
+
+/// 构建三选一候选池：四类来源汇总后叠加空池保底、轮空过滤与刷新排除。
+/// 供抽卡与刷新可用性判定共用同一口径。
+/// [useRandomFallbackCode] 为 false 时保底卡用固定身份、不消耗随机数，
+/// 使仅关心池大小的可用性判定保持只读；实际抽卡用随机身份，
+/// 避免连续刷新时被上一轮排除键命中。
+List<JourneyUpgradeChoice> _buildChoicePool(
+  JourneyFlameGame game, {
+  Set<String> excludeKeys = const <String>{},
+  bool useRandomFallbackCode = true,
+}) {
+  final pool = <JourneyUpgradeChoice>[];
+  _collectSlotChoices(game, pool);
+  _collectPassiveChoices(game, pool);
+  _collectEffectChoices(game, pool);
+  _collectBaseChoices(game, pool);
 
   // 候选池保底：极端情况下（所有基础卡被后台关闭、维度全满级、攻击封顶、
   // 被动/特效全持有）候选可能为空。空列表会让选卡弹窗无卡可选，而引擎仍处
