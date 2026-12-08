@@ -21,6 +21,7 @@ import 'journey_sprites.dart';
 part 'journey_engine_world.dart';
 part 'journey_engine_setup.dart';
 part 'journey_engine_player.dart';
+part 'journey_engine_player_combat.dart';
 part 'journey_engine_player_hud.dart';
 part 'journey_engine_player_dot.dart';
 part 'journey_engine_player_recovery.dart';

@@ -16,6 +16,7 @@ part of 'journey_flame_game.dart';
 /// - imprison：金铙困形，限移 + 视野收窄（power=秒数）；
 /// - silk_stack：情丝叠层，满层定身（power=本次叠层增量）；
 /// - dispel：杨柳甘露，驱散玩家负面态（power=驱散种类数上限）；
+/// - dot_purge：熄灭施法妖王自身被玩家点燃的灼烧来源，并压制新增点燃（power=压制秒数）；
 /// - ghost_fog：玄阴黑雾，同帧施加致盲/减速/毒伤三负面（power=毒层数）。
 /// 无敌帧（免死窗口）只免疫伤害类效果，控制与负面态照常施加。
 /// 毒雾持续伤害的妖王 code：倒马毒桩、根系缠绕均为毒雾领域；
@@ -232,6 +233,13 @@ extension JourneyBossSkillEffects on JourneyFlameGame {
           owner.hp = math.min(owner.maxHp,
               owner.hp + owner.contactDamage * param('dew_heal', 2.0));
         }
+        break;
+      case 'dot_purge':
+        // 芭蕉扇熄火：扇灭施法妖王自身被玩家点燃的灼烧/淬毒来源，并在
+        // power 秒内压制新增点燃；玩家身上的妖王 DOT 属敌方攻击，不在此清除。
+        if (owner == null) break;
+        owner.clearBurn();
+        owner.burnPurgeTimer = math.max(owner.burnPurgeTimer, power);
         break;
       case 'ghost_fog':
         // 玄阴黑雾：致盲 + 减速 + 毒伤叠层同帧施加，区别黑风群的吸拉领域

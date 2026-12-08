@@ -255,6 +255,17 @@ extension JourneyBossSkillsNew on JourneyFlameGame {
                 monsterParam(code, 'shield_break_raw', 1.0),
             owner: boss);
         break;
+      case 'armor_break': // 独立破甲能力：近身削甲，克护甲减伤流
+        if (dist <= monsterParam(code, 'break_range', 260)) {
+          applyBossSkillEffect('armor_break',
+              power: monsterParam(code, 'armor_break_ratio', 0.5),
+              abilityKey: key,
+              owner: boss);
+        }
+        break;
+      case 'seal': // 独立封槽能力：封印一维槽，克维度槽堆叠流
+        applyBossSkillEffect('seal', power: 0, abilityKey: key, owner: boss);
+        break;
       case 'sleeve_cosmos': // 镇元子·袖里乾坤：超远吸拉 + 极长定身 + 自身护罩
         final reach = monsterParam(code, 'cosmos_range', 520);
         if (dist <= reach) {
@@ -279,10 +290,13 @@ extension JourneyBossSkillsNew on JourneyFlameGame {
         applyBossSkillEffect('blind',
             power: monsterParam(code, 'eye_blind', 3.5), owner: boss);
         break;
-      case 'banana_storm': // 铁扇公主·芭蕉神扇：超大范围吹飞 + 火系落点
+      case 'banana_storm': // 铁扇公主·芭蕉神扇：超大范围吹飞 + 熄火 + 火系落点
         if (dist <= monsterParam(code, 'storm_range', 420)) {
           applyBossSkillEffect('push',
               power: monsterParam(code, 'storm_push', 320), owner: boss);
+          // 芭蕉扇熄火：扇灭施法妖王自身被点燃的灼烧并压制新增点燃。
+          applyBossSkillEffect('dot_purge',
+              power: monsterParam(code, 'purge_sec', 3.0), owner: boss);
         }
         bossSkillLayer.castTelegraph(p.position,
             radius: monsterParam(code, 'storm_radius', 170),

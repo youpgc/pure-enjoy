@@ -87,6 +87,17 @@ mixin JourneyBurnMixin on PositionComponent {
   final Map<String, (double, double, bool)> _burnSources =
       <String, (double, double, bool)>{};
 
+  /// 熄火压制剩余时间：>0 时新增灼烧来源不入账，已在烧的来源由清火入口熄灭。
+  double burnPurgeTimer = 0;
+
+  /// 熄灭全部灼烧来源并归位扩散代际，避免压制结束后风火轮沿用旧代际续烧。
+  void clearBurn() {
+    _burnSources.clear();
+    fenghuoGen = -1;
+    fenghuoSpreadTimer = 0;
+    burnDwell = 0;
+  }
+
   double get burnRemaining {
     var longest = 0.0;
     for (final source in _burnSources.values) {
@@ -103,6 +114,7 @@ mixin JourneyBurnMixin on PositionComponent {
   double fenghuoSpreadTimer = 0;
 
   void igniteFenghuo(double burnDps, double seconds, int gen) {
+    if (burnPurgeTimer > 0) return;
     ignite(source: 'fenghuo_lun', burnDps: burnDps, seconds: seconds);
     fenghuoGen = gen;
     fenghuoSpreadTimer = 0;
@@ -114,7 +126,7 @@ mixin JourneyBurnMixin on PositionComponent {
     required double seconds,
     bool trueDamage = false,
   }) {
-    if (isDead) return;
+    if (isDead || burnPurgeTimer > 0) return;
     _burnSources[source] = (burnDps, seconds, trueDamage);
   }
 
@@ -128,7 +140,7 @@ mixin JourneyBurnMixin on PositionComponent {
     required double monsterRadius,
   }) {
     final arm = game.weaponArm;
-    if (isDead || arm == null) {
+    if (isDead || arm == null || burnPurgeTimer > 0) {
       burnDwell = 0;
       return;
     }
@@ -193,6 +205,10 @@ mixin JourneyBurnMixin on PositionComponent {
   /// 推进各来源计时，返回本帧各来源的灼烧伤害明细：每条带来源键、伤害值、
   /// 是否真实伤害绕甲。调用方逐来源扣血，使各来源独立结算、互不相加。
   List<JourneyBurnTick> tickBurn(double dt) {
+    // 熄火压制与灼烧共用离屏冻结口径：远处目标不推进压制，回屏后继续。
+    if (burnPurgeTimer > 0) {
+      burnPurgeTimer = math.max(0, burnPurgeTimer - dt);
+    }
     if (_burnSources.isEmpty) return const [];
     final ticks = <JourneyBurnTick>[];
     final expired = <String>[];

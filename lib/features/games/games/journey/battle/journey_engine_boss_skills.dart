@@ -97,6 +97,8 @@ extension JourneyBossSkillCast on JourneyFlameGame {
         'lotus_guard' => 12.0,
         'ghost_fog' => 10.0,
         'divine_fire' => 10.0,
+        'armor_break' => 9.0,
+        'seal' => 11.0,
         _ => 0.0,
       };
 

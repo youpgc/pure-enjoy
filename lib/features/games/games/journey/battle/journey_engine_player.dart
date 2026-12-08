@@ -14,19 +14,17 @@ class JourneyPlayerComponent extends PositionComponent {
   double hp;
   double regen = 0;
 
-  /// 蟠桃生命上限加成比例，未获得时为 0。局内固定额生命成长按
-  /// (1 + 此比例) 放大，使蟠桃加成随角色生命成长同步提升；百分比成长
-  /// 直接按当前上限结算，已含蟠桃部分，不重复放大。
+  /// 蟠桃生命上限加成比例：固定额成长按此放大，百分比成长已含不重复。
   double pantaoHpRatio = 0;
   double armor = 0;
   double pickupRange = 80;
   double _regenTimer = 0;
   double _compassLogTimer = 0;
 
-  /// 无敌剩余时间（三根毫毛免死触发后按后台 invuln 参数，默认 2 秒）：>0 时免疫接触伤害。
+  /// 无敌剩余时间（免死触发，后台 invuln 参数）：>0 时免疫接触伤害。
   double invulnTimer = 0;
 
-  /// 玉净瓶甘露（扩展被动）：周期回血计时（每 20s 回 20% 生命）。
+  /// 玉净瓶甘露：周期回血计时（每 20s 回 20% 生命）。
   double _ganluTimer = 0;
 
   /// 甘露已累加秒数（HUD 时钟蒙层读取，剩余 = period - 此值）。
@@ -68,8 +66,7 @@ class JourneyPlayerComponent extends PositionComponent {
   /// 金铙困形剩余时间（黄眉）：>0 时视野收窄、限移，由渲染/移动读取。
   double imprisonedTimer = 0;
 
-  /// 本次困形的施加总时长（取自后台 cymbal_root）：暗角渐隐按此归一，
-  /// 后台改时长后视觉同步，不写死常量。
+  /// 困形施加总时长（后台 cymbal_root）：暗角渐隐归一用，视觉随配置同步。
   double imprisonedSpan = 0;
 
   /// 单体持续伤害来源：妖王领域灼烧/毒雾按每次 tick 结算。
@@ -81,8 +78,7 @@ class JourneyPlayerComponent extends PositionComponent {
   /// 持续伤害是否来自毒雾：角标文案、角色光效与飘字按此取毒绿或朱砂。
   bool skillDotIsPoison = false;
 
-  /// 持续伤害是否来自火系灼烧：跳伤时额外吃辟火罩的火系 DOT 减免。
-  /// 与毒雾互斥，只有火铃灼烧等火系领域置位。
+  /// 是否火系灼烧（跳伤吃辟火罩 DOT 减免，与毒雾互斥）。
   bool skillDotIsFire = false;
   double _skillDotTimer = 0;
 
@@ -170,8 +166,8 @@ class JourneyPlayerComponent extends PositionComponent {
   double _chargeKnockLeft = 0;
   double _chargeKnockSpeed = 0;
 
-  /// 妖王技能牵引（紫金摄魂拉近/三昧神风推离）：命中登记方向与总距离，
-  /// 逐帧推进给出可见位移过程；速度钳在玩家移速之下，且与摇杆同向时按
+  /// 妖王技能牵引（紫金摄魂拉近/神风推离）：登记方向与距离，逐帧推进，
+  /// 速度钳在移速之下，与摇杆同向时按
   /// 差额封顶不叠加（避免异常加速冲向妖王），反向摇杆仍可净挣脱（避免
   /// 被拉到贴脸连刀）。期间摇杆仍可操作，牵引位移不计入里程；与冲撞
   /// 队列各自独立，同帧并存不互相覆盖。
@@ -420,80 +416,5 @@ class JourneyPlayerComponent extends PositionComponent {
   void clearForcedDisplacement() {
     _chargeKnockLeft = 0;
     _skillShiftLeft = 0;
-  }
-
-  /// [rawAmount] 为护甲/最终减伤/护盾抵扣之前的原值，供盾反与盾破震荡取基准；
-  /// 未传时以进入本方法的伤害作为原值。[attacker] 决定破盾妖王的加成与反震衰减。
-  void takeDamage(
-    double amount, {
-    bool trueDamage = false,
-    bool allowExecute = true,
-    JourneyMonsterComponent? attacker,
-    double? rawAmount,
-  }) {
-    if (hp <= 0) return;
-    // 无敌帧（三根毫毛免死窗口）：免疫接触伤害，也不触发妖王处决
-    if (invulnTimer > 0) return;
-    // 妖王处决能力：判定在扣血与护盾抵扣之前，命中直接清血条（穿透护盾）。
-    // 持续伤害逐跳结算不走处决，否则领域一跳即清血并显示放大的毒伤飘字。
-    if (allowExecute && game.tryExecutePlayer(attacker: attacker)) return;
-    final raw = rawAmount ?? amount;
-    // 破盾妖王：角色带盾时伤害加成，在减伤与护盾抵扣之前生效
-    final shieldBonus = game.shieldBreakBonus(attacker);
-    if (shieldBonus > 0) amount *= 1 + shieldBonus;
-    if (!trueDamage) {
-      // 最终减伤区（乘算在护甲减伤之后）：金刚不坏（ward 维度）与坚韧光环
-      // （沙僧）加法合流后统一钳 ward_cap，避免两路独立乘算叠加破上限。
-      final wardLv = game.slotLevel('ward');
-      final wardRed =
-          wardLv > 0 ? game.linearSlotValue('ward', wardLv, 0.04) : 0.0;
-      final auraReduce = game.character.code == 'shaseng'
-          ? game.character.auraNum('hurt_reduce', 0.1)
-          : 0.0;
-      final totalReduce = (wardRed + auraReduce).clamp(
-        0.0,
-        game.battleNum('weapon', 'ward_cap', 0.5),
-      );
-      if (totalReduce > 0) amount *= 1 - totalReduce;
-    }
-    // 护体金光（shield 维度）：护盾先抵扣，余量再进扣血
-    final shieldBefore = shield;
-    var absorbed = 0.0;
-    if (shield > 0) {
-      absorbed = math.min(shield, amount);
-      shield -= absorbed;
-      amount -= absorbed;
-      game.controller.hud.shield.value = shield;
-    }
-    // 盾抵伤害的反震与盾破震荡：均取减伤前原值，避免被护甲/减伤二次缩放
-    if (absorbed > 0 && attacker != null) {
-      game.resolveShieldReflect(attacker, raw);
-    }
-    if (shieldBefore > 0 && shield <= 0) {
-      game.resolveShieldBurst(raw);
-    }
-    hp = (hp - amount).clamp(0.0, maxHp);
-    // 有效受击：屏幕边框呼吸灯按脉冲重启一次泛红提示
-    game.controller.hud.hitPulse.value++;
-    // 铜皮铁骨（bajie 特殊能力）：受击后 3s 内进入减伤/击退强化窗口
-    if (game.hasAbility('bajie')) {
-      game._bajieGuard = 3;
-      // GameAudio.instance.journeyAura();
-    }
-    game.onPlayerHpChanged();
-  }
-
-  void heal(double amount) {
-    // 倒马毒桩禁疗期间治疗失效
-    if (healBlockTimer > 0) return;
-    hp = (hp + amount).clamp(0.0, maxHp);
-    game.onPlayerHpChanged();
-  }
-
-  /// 护盾入账统一入口：拾取物、周期护盾与角色光环共用，上限为最大生命。
-  void gainShield(double amount) {
-    if (amount <= 0) return;
-    shield = math.min(maxHp, shield + amount);
-    game.controller.hud.shield.value = shield;
   }
 }
