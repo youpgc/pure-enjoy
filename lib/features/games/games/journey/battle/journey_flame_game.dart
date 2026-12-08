@@ -196,10 +196,10 @@ class JourneyFlameGame extends FlameGame
   /// 挂机/定身/撞墙不累计，替代旧的纯时长坚持口径。
   double traveledUnits = 0;
 
-  /// 汲取滑动窗口：记录最近 1s 内每次实际回复的（时刻, 数值），合计钳到
-  /// 最大生命 10%，防多目标高频命中的叠乘失控；时刻与 _elapsed 同源，
-  /// 暂停期同步冻结。
-  final List<(double, double)> _lifestealHeals = <(double, double)>[];
+  /// 汲取 1s 滑动窗口（时刻, 数值）：合计钳到最大生命回血比例上限；
+  /// 乾坤下次可获盾时刻：全局冷却，与 _elapsed 同源、暂停冻结。
+  final _lifestealHeals = <(double, double)>[];
+  double _qiankunShieldReadyAt = 0;
 
   /// 分类型击杀累计（monster_code → 本局次数；击杀图鉴上报源）。
   final Map<String, int> killsByCode = <String, int>{};
@@ -345,10 +345,8 @@ class JourneyFlameGame extends FlameGame
   final Set<String> _currentShownNonBase = <String>{};
 
   // ---- 周身环绕武器（电风扇模型）----
-  /// 初始武器（角色特性法宝，1 件）从角色容器延伸到外环旋转收割。
-  /// 6 主动槽=维度槽（属性/特效）：初始武器占 1 特效槽，空槽由三选一
-  /// 「习得」卡填入，各维度带等级上限（journey_weapon_slots 配置）；
-  /// 被动加持占被动槽 6 格。
+  /// 初始武器（角色特性法宝）从角色容器延伸到外环旋转收割；6 主动槽=维度槽，
+  /// 初始武器占 1 特效槽，空槽由三选一习得卡填入（上限见 journey_weapon_slots）；被动加持占 6 格。
   @override
   JourneyWeaponArm? weaponArm;
 

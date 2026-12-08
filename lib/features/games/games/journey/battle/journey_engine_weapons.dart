@@ -1,10 +1,7 @@
 part of 'journey_flame_game.dart';
 
-/// 周身环绕武器（电风扇模型）：
-/// 环带从角色容器延伸到外环，**初始武器（角色特性法宝，1 件）**随环绕
-/// 速度旋转收割——扇叶扫到哪里哪里受击。6 主动槽=维度槽（非多件武器）：
-/// 初始武器占 1 特效槽，空槽可习得新维度（属性/特效），各维度带等级
-/// 上限（运营配置）。
+/// 周身环绕武器（电风扇模型）：环带从角色容器延伸到外环，初始武器（角色特性法宝）随环绕旋转收割。
+/// 6 主动槽=维度槽：初始武器占 1 特效槽，空槽可习得新维度，各维度等级上限由运营配置。
 class JourneyWeaponArm {
   JourneyWeaponArm({
     required this.speedBase,
@@ -63,15 +60,10 @@ abstract interface class JourneyWeaponHost {
   JourneyPlayerComponent get player;
 }
 
-/// 武器系统：
-/// - 判定=扇形扫掠：怪与玩家连线角落在扇叶角 ± atan(半宽/距离) 内，
-///   且怪距落在 [内环-怪半径, 外环+怪半径] → 扇叶扫到哪里哪里受击；
-/// - 每个扇叶各自持有命中豁免（weapon.hit_cd，缺省 0.3 秒），
-///   扇叶之间互不共享，同一扇叶在豁免窗口内不再结算伤害与命中效果；
-/// - 命中结算维度特效：穿刺（破甲：按比例无视目标护甲）/击退（推开）/
-///   汲取（回复）；
-/// - 灼烧不走命中：三路来源统一由臂展圆内驻留满阈值点燃（见 tickBurnAura）；
-/// - 维度槽操作（习得/升级/每级效果结算）。
+/// 武器系统：扇叶扇形扫掠判定（怪连线角落在扇叶角 ± atan(半宽/距离) 内、
+/// 距离落在 [内环-怪半径, 外环+怪半径]），每扇叶独立命中豁免（hit_cd 缺省 0.3 秒）；
+/// 命中结算穿刺/击退/汲取/触发型法宝，灼烧不走命中（臂展圆驻留满阈值点燃，见 tickBurnAura）；
+/// 另负责维度槽习得/升级/每级效果结算。
 mixin JourneyWeaponMixin on FlameGame implements JourneyWeaponHost {
   /// 致盲未命中专用随机序列：与全局 rng 隔离，避免影响暴击、掉落、刷怪与抽卡。
   /// 无参构造按运行期熵播种，同一位置重试不会复现固定落空模式。
@@ -129,9 +121,8 @@ mixin JourneyWeaponMixin on FlameGame implements JourneyWeaponHost {
         slotValue(code, perLevelFallback) * (level - 1);
   }
 
-  /// 汲取比例（lv<=0 返回 0）：1 级取 base_value（未配回落 lifesteal_base），
-  /// 每级增量取维度槽 value_per_level（远端可覆盖），钳 lifesteal_cap。
-  /// 环绕与并行单位共用，保证同名参数在两条命中链上口径一致。
+  /// 汲取比例（lv<=0 返回 0）：1 级取 base_value（回落 lifesteal_base），每级取
+  /// value_per_level（远端可覆盖），钳 lifesteal_cap；环绕与并行单位共用同口径。
   double lifestealRatioOf(int lv) {
     if (lv <= 0) return 0;
     return slotValueAtLevel(
@@ -155,10 +146,8 @@ mixin JourneyWeaponMixin on FlameGame implements JourneyWeaponHost {
     );
   }
 
-  /// 法宝/被动槽变更通知 HUD：槽栏由 ValueListenableBuilder 监听
-  /// slotsRevision。onLoad 建立初始环绕时处于 GameWidget 构建期，同步写
-  /// ValueNotifier 会令监听 widget 在 build 中被标脏（markNeedsBuild during
-  /// build）；构建期统一推迟到帧尾，其余时刻即时写。
+  /// 槽变更通知 HUD：构建期同步写 ValueNotifier 会触发 markNeedsBuild during
+  /// build，故该阶段推迟到帧尾，其余时刻即时写。
   void bumpSlotsRevision() {
     void apply() => controller.hud.slotsRevision.value++;
     if (SchedulerBinding.instance.schedulerPhase ==
@@ -273,12 +262,10 @@ mixin JourneyWeaponMixin on FlameGame implements JourneyWeaponHost {
     return (crit: crit, rope: rope, silk: silk);
   }
 
-  /// 命中结算：致盲未命中判定 → 暴击判定 → 穿刺破甲（按比例无视护甲，在
-  /// takeDamage 内生效）→ 触发型法宝（幌金绳定身/暴击雷引闪电链）→
-  /// 汲取回复 → 击退。汲取与击退都只由环绕扇叶命中触发，弹道/回旋/光束
-  /// 共用本链但关闭两者。灼烧不随命中点燃，统一由臂展驻留判定驱动。
-  /// 暴击/特效只弹关键浮动文字（普通命中不弹字，防刷屏）。
-  /// 返回是否真正结算：致盲未命中时整条链跳过，返回 false。
+  /// 命中结算：致盲判定 → 暴击 → 穿刺破甲 → 触发型法宝 → 汲取 → 击退；
+  /// 随机入口在 _takeHitRolls 一次取齐，落空分支同样取齐以不扰动共享 rng。
+  /// 汲取/击退仅环绕扇叶触发（弹道/回旋/光束共用本链但关闭两者），灼烧由臂展驻留驱动；
+  /// 仅关键浮动文字提示（普通命中不弹字防刷屏）；返回是否真正结算，落空返回 false。
   bool _hitMonster(
     JourneyFlameGame game,
     JourneyMonsterComponent m,
@@ -390,7 +377,8 @@ mixin JourneyWeaponMixin on FlameGame implements JourneyWeaponHost {
     final qiankunLv = game.slotLevel('qiankun');
     if (qiankunLv > 0) {
       // 乾坤：命中获盾，1 级初始值（未配回落 qiankun_base）与每级增量
-      // 后台可配；gainShield 封顶最大生命，与护体/拾取护盾共用同一盾池。
+      // 后台可配；走全局冷却节流，回盾速率=单次点数/冷却，与扇叶数解耦，
+      // 防多扇叶高频命中瞬间堆满盾；与护体/拾取共用盾池、封顶最大生命。
       final add = game.slotValueAtLevel(
         'qiankun',
         qiankunLv,
@@ -401,7 +389,7 @@ mixin JourneyWeaponMixin on FlameGame implements JourneyWeaponHost {
           kJourneyQiankunShieldBase,
         ),
       );
-      game.player.gainShield(add);
+      game.addQiankunShield(add);
     }
     final poisonLv = game.slotLevel('poison');
     if (poisonLv > 0 && !m.isDead) {
@@ -447,10 +435,8 @@ mixin JourneyWeaponMixin on FlameGame implements JourneyWeaponHost {
     return true;
   }
 
-  /// 暴击雷引：从受击怪出发，range 内最近 ≤targets 只其他怪各受
-  /// chain 比例本击伤害（params.range/params.targets/params.chain，
-  /// 直接结算，不计暴击）。电弧属低频大场面反馈：仅一次波及 3 只及以上
-  /// 目标时画，单体暴击不再每击连线。
+  /// 暴击雷引：从受击怪出发，range 内最近 ≤targets 只怪各受 chain 比例本击伤害
+  /// （params.range/targets/chain，不计暴击）；仅波及 ≥3 只时画电弧，避免每击连线刷屏。
   void _lightningChain(
     JourneyFlameGame game,
     JourneyMonsterComponent from,

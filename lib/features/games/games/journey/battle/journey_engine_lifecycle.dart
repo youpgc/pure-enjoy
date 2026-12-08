@@ -423,6 +423,22 @@ extension JourneyLifecycle on JourneyFlameGame {
     player.heal(granted);
   }
 
+  /// 乾坤获盾入账：全局冷却节流，每次获盾后冷却内不再获盾，
+  /// 回盾速率=单次点数/冷却，与扇叶数、命中频率解耦。满盾不占用冷却，
+  /// 冷却时刻与 _elapsed 同源、暂停期同步冻结。
+  void addQiankunShield(double amount) {
+    if (amount <= 0) return;
+    if (player.shield >= player.maxHp) return;
+    final cd = battleNum('weapon', 'qiankun_shield_cd', kJourneyQiankunShieldCd);
+    if (cd <= 0) {
+      player.gainShield(amount);
+      return;
+    }
+    if (_elapsed < _qiankunShieldReadyAt) return;
+    _qiankunShieldReadyAt = _elapsed + cd;
+    player.gainShield(amount);
+  }
+
   /// 终局清场：撤除在途技能实体与幻影，停更并解除接管等待。
   void _closeRuntime() {
     _ended = true;

@@ -67,6 +67,12 @@ const double kJourneyLifestealHealFloor = 2.0;
 /// 防止扇叶扫掠多目标时回复叠乘失控。
 const double kJourneyLifestealSecCapRatio = 0.10;
 
+/// 乾坤获盾冷却（秒）：每次命中获盾后进入全局冷却，冷却内不再获盾，
+/// 使回盾速率=单次获盾点数/冷却，与扇叶数、命中频率解耦。
+/// 乾坤按固定点数获盾，故用冷却而非生命百分比节流，避免血量膨胀放大回盾。
+/// journey_battle_params.weapon.qiankun_shield_cd 可覆盖，0=无冷却。
+const double kJourneyQiankunShieldCd = 0.5;
+
 /// 穿刺破甲比例（无视目标护甲比例）：1 级基准，每级按
 /// journey_weapon_slots.pierce.value_per_level（缺省 +2.5%）递增，钳 ≤ 上限。
 const double kJourneyPierceBaseRatio = 0.10;
