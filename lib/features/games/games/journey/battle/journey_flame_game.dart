@@ -33,6 +33,7 @@ part 'journey_engine_boss_skills.dart';
 part 'journey_engine_boss_skills_new.dart';
 part 'journey_engine_monsters.dart';
 part 'journey_engine_monster_stage.dart';
+part 'journey_engine_bond.dart';
 part 'journey_engine_monster_boss_state.dart';
 part 'journey_engine_monster_visuals.dart';
 part 'journey_engine_boss_arrival.dart';
@@ -164,6 +165,9 @@ class JourneyFlameGame extends FlameGame
 
   /// 无尽妖潮降临预约：幻影期间先定怪与落点，归零再落真身。
   _EndlessBossArrival? _endlessBossArrival;
+
+  /// 金角银角羁绊状态：配对成员、救援倒计时与复活场次。
+  JourneyBondState? _bond;
 
   /// 大血条当前展示的妖王队列（最多三条，顺序稳定）：一只一条横幅；
   /// 在列妖王不因走位重排，新进按优先级插入，退出后其余顺位上移。
@@ -475,6 +479,8 @@ class JourneyFlameGame extends FlameGame
     tickBossSpawnCountdown(this, dt);
     // 妖王阵亡冷却（多场战）：归零后据点重生并播「妖王降临」横幅
     tickBossRespawnCountdown(this, dt);
+    // 金角银角羁绊救援窗口：归零则先倒者原地复活
+    tickBondRescue(dt);
     // 无尽妖潮幻影到期：按预约的怪与落点替换为真身
     tickEndlessBossArrival(this, dt);
 

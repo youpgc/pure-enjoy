@@ -143,6 +143,14 @@ const int kJourneyEndlessBossRefinePerWave = 2;
 /// 前 N-1 次原地分魂重生并逐场增强；journey_battle_params.endless.baigu_fights 可覆盖。
 const double kJourneyEndlessBaiguFights = 3;
 
+/// 金角银角羁绊救援窗口（秒）：先倒者倒下后伙伴须在此时间内击败，
+/// 超时则先倒者原地复活逐次增强；journey_battle_params.boss.bond_rescue_sec 可覆盖。
+const double kJourneyBondRescueSec = 10;
+
+/// 金角银角羁绊配对间距（世界单位）：伙伴相对本体的落点水平偏移；
+/// journey_battle_params.boss.bond_pair_offset 可覆盖。
+const double kJourneyBondPairOffset = 90;
+
 /// 无尽模式专属升级需求曲线参数（主线/每日保持 12+7×lv^1.5 不变）：
 /// need(lv) = base + per_lv × lv^pow。产出侧三类怪（普通/精英/妖王）
 /// 的经验共享同一个波次成长乘区（exp_wave_gain），妖王经验另用独立

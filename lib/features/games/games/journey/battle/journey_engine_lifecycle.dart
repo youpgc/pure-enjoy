@@ -32,7 +32,13 @@ mixin JourneyResumeGateMixin on FlameGame {
 /// 击杀结算、通关条件达成、主动结算、三选一应用、死亡与还魂、浮动文字。
 extension JourneyLifecycle on JourneyFlameGame {
   // ---- 伤害/击杀（damage part 调用）----
-  void onMonsterKilled(JourneyMonsterComponent m) {
+  /// [settle]=false 只做清理不结算收益（金角银角羁绊先倒者等待救援）；
+  /// [bossFlow]=false 跳过多场战/伏诛分支（羁绊双杀由配对状态机统一触发结束）。
+  void onMonsterKilled(
+    JourneyMonsterComponent m, {
+    bool settle = true,
+    bool bossFlow = true,
+  }) {
     // 施法者死亡即断开持续伤害来源，避免死源残留期间反震/破盾加成指向空壳
     if (identical(player.skillDotOwner, m)) player.skillDotOwner = null;
     // 结算快照取走后不再改写局内计数与掉落
@@ -41,6 +47,7 @@ extension JourneyLifecycle on JourneyFlameGame {
     if (m.isDecoy) return;
     // 施法者死亡后清掉它在途的弹道/预警/领域，避免死后延迟技仍命中
     bossSkillLayer.clearByOwner(m);
+    if (!settle) return;
     _kills++;
     controller.hud.kills.value = _kills;
     // 分类型击杀累计（击杀图鉴数据源；妖怪/妖王共用 model.code）
@@ -110,7 +117,8 @@ extension JourneyLifecycle on JourneyFlameGame {
     spawnLoot(this, m);
 
     // 多场妖王战（如「三打白骨精」）：打完一场增强再战，末场进伏诛抉择
-    if (m == boss && !_ended) {
+    // 羁绊双杀由配对状态机统一触发结束，跳过此处避免单只先行伏诛。
+    if (bossFlow && m == boss && !_ended) {
       // 大血条由每帧 syncBossHud 按存活妖王收起；末场伏诛后罗盘与妖王点
       // 一并熄灭，多场战重生时再置回 true。
       controller.hud.bossPresent.value = false;

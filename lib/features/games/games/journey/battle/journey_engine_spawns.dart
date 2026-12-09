@@ -284,6 +284,31 @@ mixin JourneySpawnMixin {
     game.boss = comp;
     game.monsters.add(comp);
     game.world.add(comp);
+    game.trackBondSpawn(comp);
+    // 金角银角羁绊：配对妖王在据点附近同场降临另一只（boss 级），
+    // 两只按相同时间项成型；幻影试炼不叠加羁绊，保持其独立编排。
+    final partnerCode = journeyBondPartnerOf(model.code);
+    if (partnerCode != null && !_isPhantom(game)) {
+      final partners = game.pool.where((m) => m.code == partnerCode).toList();
+      if (partners.isNotEmpty) {
+        final offset =
+            game.battleNum('boss', 'bond_pair_offset', kJourneyBondPairOffset);
+        final partner = JourneyMonsterComponent(
+          game: game,
+          model: partners.first,
+          buffMult: game.buffMult,
+          hpBuffMult: game.bossHpBuffMult,
+          bossLvHpTerm: true,
+          position: Vector2(
+            (bossPos.x + offset).clamp(60.0, game.worldSize - 60),
+            bossPos.y.clamp(60.0, game.worldSize - 60),
+          ),
+        );
+        game.monsters.add(partner);
+        game.world.add(partner);
+        game.trackBondSpawn(partner);
+      }
+    }
     // 罗盘/小地图的妖王显隐开关；大血条由每帧 syncBossHud 按交战与血量
     // 自行出入列。onLoad 挂载期 HUD 通知调度帧尾（防 markNeedsBuild during build）。
     WidgetsBinding.instance.addPostFrameCallback((_) {

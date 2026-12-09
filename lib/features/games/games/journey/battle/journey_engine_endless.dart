@@ -65,8 +65,7 @@ void journeyEndlessTick(JourneyFlameGame game, double dt) {
   // 部按已降临数自停）。推波要求配额已耗尽，故召唤不能随铺怪完成而停止，
   // 否则清怪快于补位节奏时配额永远补不满，卡在当前波。
   if (bossQuota > 0) {
-    _tickEndlessBossTide(
-        game, n, configuredCode, buff, tideStart, bossQuota, dt);
+    _tickEndlessBossTide(game, n, buff, tideStart, bossQuota, dt);
   }
 
   if (game._endlessSpawned >= count) {
@@ -165,7 +164,6 @@ double _endlessTier(JourneyFlameGame game, int waveNo) {
 void _tickEndlessBossTide(
   JourneyFlameGame game,
   int n,
-  String configuredCode,
   double buff,
   int? tideStart,
   int quota,
@@ -208,7 +206,7 @@ void _tickEndlessBossTide(
   final remainQuota = quota - game._endlessBossSummoned;
   final count = math.min(batchSize, math.min(freeSlots, remainQuota));
   if (count <= 0) return;
-  _scheduleEndlessBossArrival(game, n, configuredCode, buff, tideStart, count);
+  _scheduleEndlessBossArrival(game, n, buff, tideStart, count);
 }
 
 /// 预约一批妖王的降临：逐只定下怪种与落点并各显示一只幻影，倒计时归零
@@ -216,7 +214,6 @@ void _tickEndlessBossTide(
 void _scheduleEndlessBossArrival(
   JourneyFlameGame game,
   int n,
-  String configuredCode,
   double buff,
   int? tideStart, [
   int count = 1,
@@ -224,15 +221,21 @@ void _scheduleEndlessBossArrival(
   final phantomSec = bossArrivalPhantomSec(game);
   if (phantomSec <= 0) {
     for (var i = 0; i < count; i++) {
-      _summonEndlessBoss(game, n, configuredCode, buff, tideStart);
+      _summonEndlessBoss(game, n, buff, tideStart);
     }
     return;
   }
   final items = <_EndlessBossArrivalItem>[];
+  // 同批预约逐只去重：真身要等倒计时归零才落场，在途期间场内感知不到，
+  // 故把本批已选编码（含羁绊伙伴）即时计入排除，杜绝同批双开同名妖王。
+  final batchExcluded = <String>{};
   for (var i = 0; i < count; i++) {
-    final model = _randomTideBoss(game, configuredCode, n);
+    final model = _randomTideBoss(game, n, extraExcluded: batchExcluded);
     if (model == null) break;
     items.add(_EndlessBossArrivalItem(model, _endlessBossSpawnPos(game)));
+    batchExcluded.add(model.code);
+    final partnerCode = journeyBondPartnerOf(model.code);
+    if (partnerCode != null) batchExcluded.add(partnerCode);
   }
   if (items.isEmpty) return;
   game._endlessBossArrival = _EndlessBossArrival(
@@ -270,11 +273,10 @@ void tickEndlessBossArrival(JourneyFlameGame game, double dt) {
 void _summonEndlessBoss(
   JourneyFlameGame game,
   int n,
-  String configuredCode,
   double buff,
   int? tideStart,
 ) {
-  final model = _randomTideBoss(game, configuredCode, n);
+  final model = _randomTideBoss(game, n);
   if (model == null) return;
   _summonEndlessBossAt(
     game,
@@ -295,8 +297,10 @@ void _summonEndlessBossAt(
   Vector2 position,
   int n,
   double buff,
-  int? tideStart,
-) {
+  int? tideStart, {
+  bool countQuota = true,
+  bool allowBond = true,
+}) {
   final amp =
       game.config?.endlessBossAmpPerWave ?? kJourneyEndlessBossAmpPerWave;
   final hpAmp = game.config?.endlessBossHpAmp ?? kJourneyEndlessBossHpAmp;
@@ -319,8 +323,33 @@ void _summonEndlessBossAt(
   comp.territoryRadius =
       game.config?.endlessBossTerritoryRadius ??
           kJourneyEndlessBossTerritoryRadius;
-  game._endlessBossSummoned++;
+  if (countQuota) game._endlessBossSummoned++;
+  game.trackBondSpawn(comp);
   game.controller.onBossSpawn(model.name);
+
+  // 金角银角羁绊：本体降临时在近旁补一只伙伴，位置相近、属性同批。
+  // 伙伴不占本波配额、不再触发配对（防递归）；已成对则不重复生成。
+  final partnerCode = journeyBondPartnerOf(model.code);
+  if (allowBond && partnerCode != null && !(game._bond?.active ?? false)) {
+    final partners = game.pool.where((m) => m.code == partnerCode).toList();
+    if (partners.isNotEmpty) {
+      final offset = game.battleNum(
+          'boss', 'bond_pair_offset', kJourneyBondPairOffset);
+      _summonEndlessBossAt(
+        game,
+        partners.first,
+        Vector2(
+          (position.x + offset).clamp(60.0, game.worldSize - 60),
+          position.y.clamp(60.0, game.worldSize - 60),
+        ),
+        n,
+        buff,
+        tideStart,
+        countQuota: false,
+        allowBond: false,
+      );
+    }
+  }
 }
 
 /// 妖王降临点：全图均匀取样，与在场存活妖王的锚点（home）保持最小间距——
@@ -352,28 +381,28 @@ Vector2 _endlessBossSpawnPos(JourneyFlameGame game) {
   return best!;
 }
 
-/// 妖王波取怪：怪物全源按 code 取妖王（endless 刷怪池不含妖王）。
-JourneyMonsterModel? _bossModelOf(JourneyFlameGame game, String code) {
-  for (final m in _monsterSource(game)) {
-    if (m.code == code && m.isBoss) return m;
-  }
-  return null;
-}
-
 /// 妖潮期降临取怪：按等级与波次双因子限定候选妖王的血量档位，档内随机。
 /// 上限 = 基数 + 每级增量 × 等级 × (1+(等级−1)×加速) + 每波增量 ×(波号−1)，
 /// 并钳到池内最高血量 × 上限倍率；下限 = 上限 × 下限比例 × 等级渐入系数。
 /// 低血妖王随成长退出、后期妖王可提前登场；档内无妖王时取最接近下限的一只。
-/// 参数由通用战斗参数 endless 分组配置；候选池为空时按配置 code 回落兜底。
+/// 参数由通用战斗参数 endless 分组配置。
+/// 同名去重：已在场未伏诛（含白骨精三场未打满、羁绊未双杀的金角银角）的
+/// 妖王编码一律排除，同批预约已选编码由 [extraExcluded] 继续排除；去重后
+/// 候选为空则返回 null 由调用方跳过本次降临，绝不同屏出现同名妖王。
 JourneyMonsterModel? _randomTideBoss(
   JourneyFlameGame game,
-  String code,
-  int waveNo,
-) {
+  int waveNo, {
+  Set<String> extraExcluded = const <String>{},
+}) {
+  final unavailable = journeyUnavailableBossCodes(game);
   final bosses = _monsterSource(game)
-      .where((m) => m.isBoss && !kJourneyEndlessEggBossCodes.contains(m.code))
+      .where((m) =>
+          m.isBoss &&
+          !kJourneyEndlessEggBossCodes.contains(m.code) &&
+          !unavailable.contains(m.code) &&
+          !extraExcluded.contains(m.code))
       .toList();
-  if (bosses.isEmpty) return _bossModelOf(game, code);
+  if (bosses.isEmpty) return null;
   final lv = game._charLv;
   final hpBase = game.battleNum('endless', 'boss_pool_hp_base', 0);
   final hpPerLv = game.battleNum('endless', 'boss_pool_hp_per_lv', 3000);

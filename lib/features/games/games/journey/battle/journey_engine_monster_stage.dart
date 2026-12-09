@@ -103,6 +103,9 @@ extension JourneyMonsterStage on JourneyMonsterComponent {
       _aggro = wasAggro;
       return;
     }
+    // 金角银角羁绊：先倒者离场等救援、窗口内第二只倒下双杀；
+    // 接管后由状态机决定是否结算，避免单杀即发收益或触发伏诛。
+    if (game.onBondMonsterDown(this)) return;
     isDead = true;
     game.onMonsterKilled(this);
     removeFromParent();
