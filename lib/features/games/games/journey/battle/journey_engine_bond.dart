@@ -38,6 +38,9 @@ Set<String> journeyUnavailableBossCodes(JourneyFlameGame game) {
   }
   final bond = game._bond;
   if (bond != null) codes.addAll(bond.members.keys);
+  // 车迟三仙：三只绑定出场，组内任一未伏诛期间整组都挡重刷。
+  final triad = game._triad;
+  if (triad != null && !triad.allDown) codes.addAll(triad.members.keys);
   return codes;
 }
 

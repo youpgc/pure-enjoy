@@ -150,14 +150,6 @@ int _endlessBossQuota(JourneyFlameGame game, int n, int? tideStart) {
   return ((n - tideStart + 1) * gain).floor().clamp(1, cap);
 }
 
-/// 无尽换挡档：角色等级与波次进度双因子取大者，战力成长可先于波次换挡。
-double _endlessTier(JourneyFlameGame game, int waveNo) {
-  final lvGain = game.battleNum('endless', 'tier_lv_gain', kJourneyTierLvGain);
-  final waveGain =
-      game.battleNum('endless', 'tier_wave_gain', kJourneyTierWaveGain);
-  return math.max(game._charLv * lvGain, waveNo * waveGain);
-}
-
 /// 妖王潮降临节拍：同场并发钳制；配额内首批立即降临，此后空位出现
 /// （击杀腾位）按降临冷却成批补位，每批按批量数、空位与剩余配额取小。
 /// 冷却仅控制批次间隔，不驱动罗盘位展示。
@@ -218,26 +210,17 @@ void _scheduleEndlessBossArrival(
   int? tideStart, [
   int count = 1,
 ]) {
+  final items = _planEndlessBossBatch(game, n, count);
+  if (items.isEmpty) return;
   final phantomSec = bossArrivalPhantomSec(game);
   if (phantomSec <= 0) {
-    for (var i = 0; i < count; i++) {
-      _summonEndlessBoss(game, n, buff, tideStart);
+    // 幻影关闭时按预约的整批妖王落真身（含三仙整组），逐只各占配额。
+    for (final item in items) {
+      _summonEndlessBossAt(
+          game, item.model, item.position, n, buff, tideStart);
     }
     return;
   }
-  final items = <_EndlessBossArrivalItem>[];
-  // 同批预约逐只去重：真身要等倒计时归零才落场，在途期间场内感知不到，
-  // 故把本批已选编码（含羁绊伙伴）即时计入排除，杜绝同批双开同名妖王。
-  final batchExcluded = <String>{};
-  for (var i = 0; i < count; i++) {
-    final model = _randomTideBoss(game, n, extraExcluded: batchExcluded);
-    if (model == null) break;
-    items.add(_EndlessBossArrivalItem(model, _endlessBossSpawnPos(game)));
-    batchExcluded.add(model.code);
-    final partnerCode = journeyBondPartnerOf(model.code);
-    if (partnerCode != null) batchExcluded.add(partnerCode);
-  }
-  if (items.isEmpty) return;
   game._endlessBossArrival = _EndlessBossArrival(
     items: items,
     wave: n,
@@ -246,6 +229,55 @@ void _scheduleEndlessBossArrival(
     remaining: phantomSec,
   );
   _ensureBossArrivalPhantoms(game, items, phantomSec);
+}
+
+/// 预约一批妖王：逐只定编码与落点，同批去重（含羁绊伙伴与三仙整组）。
+/// 车迟三仙绑定出场、各占配额：抽到其中一只即一次性占满 3 个名额，
+/// 名额不足则跳过本组换抽其他妖王；三只按三角环绕落点同批预告。
+List<_EndlessBossArrivalItem> _planEndlessBossBatch(
+  JourneyFlameGame game,
+  int n,
+  int count,
+) {
+  final items = <_EndlessBossArrivalItem>[];
+  // 真身要等倒计时归零才落场，在途期间场内感知不到，故本批已选编码
+  // （含羁绊伙伴与三仙整组）即时计入排除，杜绝同批双开同名妖王。
+  final batchExcluded = <String>{};
+  var guard = 0;
+  while (items.length < count && guard++ < count * 4) {
+    final model = _randomTideBoss(game, n, extraExcluded: batchExcluded);
+    if (model == null) break;
+    final companions = journeyTriadCompanionsOf(model.code);
+    final pos = _endlessBossSpawnPos(game);
+    if (companions != null) {
+      // 三仙整组各占配额：须留足 3 个名额，不足则跳过本组换抽。
+      if (items.length + 3 > count) {
+        batchExcluded.add(model.code);
+        batchExcluded.addAll(companions);
+        continue;
+      }
+      items.add(_EndlessBossArrivalItem(model, pos));
+      var slot = 1;
+      for (final code in companions) {
+        // 伙伴取全源怪池：本关池刻意不含非本关妖王，取不到会拆散整组。
+        final mates = _monsterSource(game)
+            .where((m) => m.code == code && m.isBoss)
+            .toList(growable: false);
+        if (mates.isEmpty) continue;
+        items.add(_EndlessBossArrivalItem(
+            mates.first, journeyTriadSlotPos(game, pos, slot)));
+        slot++;
+      }
+      batchExcluded.add(model.code);
+      batchExcluded.addAll(companions);
+    } else {
+      items.add(_EndlessBossArrivalItem(model, pos));
+      batchExcluded.add(model.code);
+      final partnerCode = journeyBondPartnerOf(model.code);
+      if (partnerCode != null) batchExcluded.add(partnerCode);
+    }
+  }
+  return items;
 }
 
 /// 幻影到期：撤除虚影，按预约的整批妖王与各自落点落真身，保持预告与
@@ -267,25 +299,6 @@ void tickEndlessBossArrival(JourneyFlameGame game, double dt) {
       arrival.tideStart,
     );
   }
-}
-
-/// 按全源取妖王并落位；幻影关闭时的直接降临入口。
-void _summonEndlessBoss(
-  JourneyFlameGame game,
-  int n,
-  double buff,
-  int? tideStart,
-) {
-  final model = _randomTideBoss(game, n);
-  if (model == null) return;
-  _summonEndlessBossAt(
-    game,
-    model,
-    _endlessBossSpawnPos(game),
-    n,
-    buff,
-    tideStart,
-  );
 }
 
 /// 在指定落点降临一只妖王：经验/速度/接触伤害走共用乘区（波次 buff ×
@@ -325,13 +338,16 @@ void _summonEndlessBossAt(
           kJourneyEndlessBossTerritoryRadius;
   if (countQuota) game._endlessBossSummoned++;
   game.trackBondSpawn(comp);
+  game.trackTriadSpawn(comp);
   game.controller.onBossSpawn(model.name);
 
   // 金角银角羁绊：本体降临时在近旁补一只伙伴，位置相近、属性同批。
   // 伙伴不占本波配额、不再触发配对（防递归）；已成对则不重复生成。
   final partnerCode = journeyBondPartnerOf(model.code);
   if (allowBond && partnerCode != null && !(game._bond?.active ?? false)) {
-    final partners = game.pool.where((m) => m.code == partnerCode).toList();
+    final partners = _monsterSource(game)
+        .where((m) => m.code == partnerCode && m.isBoss)
+        .toList(growable: false);
     if (partners.isNotEmpty) {
       final offset = game.battleNum(
           'boss', 'bond_pair_offset', kJourneyBondPairOffset);
@@ -379,106 +395,4 @@ Vector2 _endlessBossSpawnPos(JourneyFlameGame game) {
   // anchors 为空时首轮即 return；非空时首轮 nearest≥0 > bestScore(-1)
   // 必赋值 best，故循环走完 best 恒非空
   return best!;
-}
-
-/// 妖潮期降临取怪：按等级与波次双因子限定候选妖王的血量档位，档内随机。
-/// 上限 = 基数 + 每级增量 × 等级 × (1+(等级−1)×加速) + 每波增量 ×(波号−1)，
-/// 并钳到池内最高血量 × 上限倍率；下限 = 上限 × 下限比例 × 等级渐入系数。
-/// 低血妖王随成长退出、后期妖王可提前登场；档内无妖王时取最接近下限的一只。
-/// 参数由通用战斗参数 endless 分组配置。
-/// 同名去重：已在场未伏诛（含白骨精三场未打满、羁绊未双杀的金角银角）的
-/// 妖王编码一律排除，同批预约已选编码由 [extraExcluded] 继续排除；去重后
-/// 候选为空则返回 null 由调用方跳过本次降临，绝不同屏出现同名妖王。
-JourneyMonsterModel? _randomTideBoss(
-  JourneyFlameGame game,
-  int waveNo, {
-  Set<String> extraExcluded = const <String>{},
-}) {
-  final unavailable = journeyUnavailableBossCodes(game);
-  final bosses = _monsterSource(game)
-      .where((m) =>
-          m.isBoss &&
-          !kJourneyEndlessEggBossCodes.contains(m.code) &&
-          !unavailable.contains(m.code) &&
-          !extraExcluded.contains(m.code))
-      .toList();
-  if (bosses.isEmpty) return null;
-  final lv = game._charLv;
-  final hpBase = game.battleNum('endless', 'boss_pool_hp_base', 0);
-  final hpPerLv = game.battleNum('endless', 'boss_pool_hp_per_lv', 3000);
-  final accel =
-      game.battleNum('endless', 'boss_pool_lv_accel', kJourneyBossPoolLvAccel);
-  final waveGain = game.battleNum(
-      'endless', 'boss_pool_wave_hp_gain', kJourneyBossPoolWaveHpGain);
-  final maxHp = bosses.map((m) => m.baseHp).reduce(math.max);
-  final ceiling = game.battleNum(
-      'endless', 'boss_pool_cap_ceiling', kJourneyBossPoolCapCeiling);
-  final rawCap =
-      hpBase + hpPerLv * lv * (1 + (lv - 1) * accel) + waveGain * (waveNo - 1);
-  final cap = math.min(rawCap, maxHp * ceiling);
-  final ratio = game
-      .battleNum('endless', 'boss_pool_floor_ratio', kJourneyBossPoolFloorRatio)
-      .clamp(0.0, 1.0);
-  final fullLv = game.battleNum(
-      'endless', 'boss_pool_floor_full_lv', kJourneyBossPoolFloorFullLv);
-  final ramp = fullLv > 1 ? ((lv - 1) / (fullLv - 1)).clamp(0.0, 1.0) : 1.0;
-  final lo = cap * ratio * ramp;
-  final eligible =
-      bosses.where((m) => m.baseHp >= lo && m.baseHp <= cap).toList();
-  if (eligible.isNotEmpty) {
-    return eligible[game.rng.nextInt(eligible.length)];
-  }
-  var closest = bosses.first;
-  for (final m in bosses) {
-    if ((m.baseHp - lo).abs() < (closest.baseHp - lo).abs()) closest = m;
-  }
-  return closest;
-}
-
-/// 无尽怪池挑选：精英段强制走分阶精英池；普通段尊重后台配置的怪种
-/// （配置断裂回落分阶随机池）；妖潮期普通段/护卫按 guard_elite_ratio
-/// 「精英为主+少量小怪」取样（少量小怪仍优先配置怪种），保证中后期
-/// 小怪淡出、精英成为经验发动机。
-JourneyMonsterModel? _pickEndlessMonster(
-  JourneyFlameGame game,
-  int waveNo,
-  String configuredCode, {
-  required bool elite,
-  bool tideGuard = false,
-}) {
-  if (!elite && tideGuard && eliteSpawnUnlocked(game)) {
-    final baseRatio = game.config?.endlessBossGuardEliteRatio ??
-        kJourneyEndlessBossGuardEliteRatio;
-    final gain = game.battleNum(
-        'endless', 'guard_elite_ratio_gain', kJourneyGuardEliteRatioGain);
-    final cap = game.battleNum(
-        'endless', 'guard_elite_ratio_cap', kJourneyGuardEliteRatioCap);
-    final ratio =
-        (baseRatio + _endlessTier(game, waveNo) * gain).clamp(0.0, cap);
-    if (game.rng.nextDouble() < ratio) {
-      final pool = endlessTierPool(game, waveNo: waveNo, elite: true);
-      if (pool.isNotEmpty) return pool[game.rng.nextInt(pool.length)];
-    }
-    // 少量小怪：优先配置怪种，断裂回落普通分阶池
-    if (configuredCode.isNotEmpty) {
-      final hit = game.pool
-          .where((m) => m.code == configuredCode)
-          .toList(growable: false);
-      if (hit.isNotEmpty) return hit[game.rng.nextInt(hit.length)];
-    }
-    final commonPool = endlessTierPool(game, waveNo: waveNo, elite: false);
-    if (commonPool.isNotEmpty) {
-      return commonPool[game.rng.nextInt(commonPool.length)];
-    }
-    // 普通池也空：回落全量精英池防死局
-  }
-  if (!elite && configuredCode.isNotEmpty) {
-    final hit = game.pool
-        .where((m) => m.code == configuredCode)
-        .toList(growable: false);
-    if (hit.isNotEmpty) return hit[game.rng.nextInt(hit.length)];
-  }
-  final pool = endlessTierPool(game, waveNo: waveNo, elite: elite);
-  if (pool.isEmpty) return null;
-  return pool[game.rng.nextInt(pool.length)];
 }

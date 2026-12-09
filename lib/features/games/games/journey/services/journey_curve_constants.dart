@@ -151,6 +151,10 @@ const double kJourneyBondRescueSec = 10;
 /// journey_battle_params.boss.bond_pair_offset 可覆盖。
 const double kJourneyBondPairOffset = 90;
 
+/// 车迟三仙同场间距（世界单位）：另两只相对本体的水平/前方偏移；
+/// journey_battle_params.boss.triad_pair_offset 可覆盖。
+const double kJourneyTriadPairOffset = 120;
+
 /// 无尽模式专属升级需求曲线参数（主线/每日保持 12+7×lv^1.5 不变）：
 /// need(lv) = base + per_lv × lv^pow。产出侧三类怪（普通/精英/妖王）
 /// 的经验共享同一个波次成长乘区（exp_wave_gain），妖王经验另用独立

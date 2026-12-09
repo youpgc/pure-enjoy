@@ -34,6 +34,11 @@ part 'journey_engine_boss_skills_new.dart';
 part 'journey_engine_monsters.dart';
 part 'journey_engine_monster_stage.dart';
 part 'journey_engine_bond.dart';
+part 'journey_engine_triad.dart';
+part 'journey_engine_lifecycle_recovery.dart';
+part 'journey_engine_endless_pool.dart';
+part 'journey_engine_boss_timers.dart';
+part 'journey_engine_frame_tick.dart';
 part 'journey_engine_monster_boss_state.dart';
 part 'journey_engine_monster_visuals.dart';
 part 'journey_engine_boss_arrival.dart';
@@ -73,6 +78,9 @@ part 'journey_engine_damage.dart';
 part 'journey_engine_shield.dart';
 part 'journey_engine_execute.dart';
 part 'journey_engine_spawns.dart';
+part 'journey_engine_boss_post.dart';
+part 'journey_engine_bootstrap.dart';
+part 'journey_engine_interact_state.dart';
 part 'journey_engine_spawn_gate.dart';
 part 'journey_engine_spawns_elite.dart';
 part 'journey_engine_spawns_pool.dart';
@@ -98,7 +106,8 @@ class JourneyFlameGame extends FlameGame
         JourneyLootMixin,
         JourneySpawnMixin,
         JourneyResumeGateMixin,
-        JourneyAbilityStateMixin
+        JourneyAbilityStateMixin,
+        JourneyInteractStateMixin
     implements JourneyWeaponHost {
   JourneyFlameGame({
     required this.level,
@@ -168,6 +177,9 @@ class JourneyFlameGame extends FlameGame
 
   /// 金角银角羁绊状态：配对成员、救援倒计时与复活场次。
   JourneyBondState? _bond;
+
+  /// 车迟三仙同场状态：三只绑定成员与全灭判定（无复活羁绊）。
+  JourneyTriadState? _triad;
 
   /// 大血条当前展示的妖王队列（最多三条，顺序稳定）：一只一条横幅；
   /// 在列妖王不因走位重排，新进按优先级插入，退出后其余顺位上移。
@@ -310,38 +322,6 @@ class JourneyFlameGame extends FlameGame
   /// 空间哈希网格（节点12 性能）：每帧重建，武器/接触伤害只查附近候选。
   final JourneySpatialGrid spatialGrid = JourneySpatialGrid();
 
-  // ---- 参照物运行时状态（§7/§2）----
-  /// 参照物破坏标记（下标对齐 runtime.mapObjects）。
-  late List<bool> _mapObjDead;
-
-  /// 可击破参照物剩余血量（仅 kind=breakable 且 hp>0 的行；
-  /// 行 hp<=0 未入表=一击破坏）。
-  final Map<int, double> _mapObjHp = <int, double>{};
-
-  /// 已触发的里程碑参照物（同一参照物只报一次）。
-  final Set<int> _milestoneHit = <int>{};
-
-  /// 参照物按扇叶独立命中豁免（时长取 weapon.hit_cd）：
-  /// 无豁免时高伤一帧即破坏，hp 配置失去「累积破坏」意义。
-  final Map<int, List<double>> _mapObjHitCd = <int, List<double>>{};
-
-  // ---- 还魂复活（§3）/ 宝箱炼化（§6）----
-  /// 本局剩余还魂次数（还魂丹口径：功德直接购买，单局 1 次）。
-  int revivesLeft = 1;
-
-  /// 还魂确认弹窗占用标记（防 takeDamage 重入连弹）。
-  bool _revivePending = false;
-
-  /// 本局是否已炼化（宝箱流水线一次性；渲染变化由对局页承接）。
-  bool evolved = false;
-
-  /// 炼化伤害倍率（配方 evo_mult 后台可配，炼化时写入；
-  /// 品阶刷新持续乘算，保证增幅不因升级刷新而丢失）。
-  double evoMult = 1.6;
-
-  /// 炼化确认弹窗占用标记。
-  bool _alchemyPending = false;
-
   /// 上一次三选一展示但未被选中的非基础卡键（维度槽/被动/触发）。
   /// 下次抽卡轮空一轮，避免同类卡连续出现；基础属性卡不受限。
   final Set<String> _lastShownUnpicked = <String>{};
@@ -405,101 +385,13 @@ class JourneyFlameGame extends FlameGame
   double weaponBaseDamage = 14.0;
 
   @override
-  Future<void> onLoad() async {
-    pool = _buildPool(this);
-    applyDailyMonsterPool(this);
-    // 幻影试炼：先回查场次配置（强度/护卫/重召依赖），再解析妖王降临。
-    initPhantomStage();
-    bossModel = _bossOfRegion(this);
-    initWaveProgress(this);
+  Future<void> onLoad() async => bootstrapOnLoad();
 
-    await JourneyFxTextures.ensureInitialized();
-    setupWorld();
-
-    // 妖王首次降临倒计时：幻影试炼用自己的降临延迟，末段沿用降临幻影预告；
-    // 其余模式按全局延迟留出发育窗口。
-    _bossSpawnCountdown = bossModel == null
-        ? 0
-        : (_isPhantom(this)
-            ? battleNum('phantom', 'boss_spawn_delay_sec',
-                kJourneyPhantomBossSpawnDelaySec)
-            : (config?.bossSpawnDelaySec ?? kJourneyBossSpawnDelaySec))
-            .toDouble();
-    // 其余模式照常铺场；幻影试炼护卫在入场成型后布置，强度按成型等级结算。
-    if (!_isPhantom(this)) {
-      seedInitialPack(this);
-    }
-    // 面包屑铜钱：沿出生点→据点直线均匀撒 6 枚（无妖章回落随机方向）
-    _seedBreadcrumbCoins();
-    // 无尽妖潮 / 每日游历：进场即亮「功成」结算钮（随时可主动结算，按当前
-    // 进度入账）；HUD 通知调度到帧尾（onLoad 处于构建期，防 markNeedsBuild）
-    if (_isEndless(this) || _isDaily(this)) {
-      _bossDefeated = true;
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        controller.hud.bossDefeated.value = true;
-      });
-    }
-    // 先建立角色武器臂（分身起步 1），再叠光环与天赋注入
-    _buildStarterArm();
-    _applyCharacterKit();
-    _applyLoadout();
-    // 幻影试炼：进场自选注入（预置槽/法宝）与等级对应选卡的基础属性卡，
-    // 均在成型加成之前结算；再按难度补齐等级并按最终上限施加属性加成。
-    applyPhantomLoadout();
-    applyPhantomBaseCards();
-    applyPhantomMaturity();
-    // 护卫在成型后铺场，血量按成型等级结算，与降临幻影强度同源。
-    if (_isPhantom(this)) {
-      seedPhantomGuards();
-    }
-    // 并行攻击单位在环绕臂与局外注入完成后构建（数值依赖 _charLv 与 config）。
-    attackUnits?.rebuild();
-
-    syncHudAfterLoad(this);
-  }
 
   @override
   void update(double dt) {
     if (shouldSkipFrameTick(this, dt)) return;
     super.update(dt);
-    if (_wukongBuffTimer > 0) {
-      _wukongBuffTimer -= dt;
-    }
-    // 特殊能力计时递减：身外身法增益窗口 / 铜皮铁骨减伤窗口
-    if (_shenfenTimer > 0) _shenfenTimer -= dt;
-    if (_bajieGuard > 0) _bajieGuard -= dt;
-    tickAutoHunt(this); // 全图追猎：逐帧判定，波末/选卡期关闭
-    if (_ended || _pendingLevelUps > 0) return;
-    _elapsed += dt;
-
-    tickAbilities(dt);
-
-    updateTravelGate(this);
-
-    tickBossSpawnCountdown(this, dt);
-    // 妖王阵亡冷却（多场战）：归零后据点重生并播「妖王降临」横幅
-    tickBossRespawnCountdown(this, dt);
-    // 金角银角羁绊救援窗口：归零则先倒者原地复活
-    tickBondRescue(dt);
-    // 无尽妖潮幻影到期：按预约的怪与落点替换为真身
-    tickEndlessBossArrival(this, dt);
-
-    updateSpawns(this, dt);
-    // 远怪挂摘：先按距离摘下/挂回组件树，再重建网格，确保网格只含在场怪
-    tickMonsterSleep(this, dt);
-    // 空间哈希（节点12）：刷怪后每帧重建，供武器/接触伤害查询附近候选
-    spatialGrid.rebuild(monsters);
-    // 环绕武器先结算命中，并行法宝随后补刀，保证武器命中是主要伤害来源。
-    updateWeapons(this, dt);
-    attackUnits?.step(dt);
-    updateDamageTick(this, dt);
-    // 大血条统一同步：全部实体与伤害结算后选取展示目标，避免多妖王串台
-    syncBossHud(this);
-    checkMilestones();
-    _sampleMinimap(dt);
-
-    // 清理已死亡/已拾取实体
-    monsters.removeWhere((m) => m.isDead);
-    pickups.removeWhere((p) => p.isMounted == false);
+    tickFrame(dt);
   }
 }
