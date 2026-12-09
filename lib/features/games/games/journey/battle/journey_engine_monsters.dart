@@ -182,8 +182,17 @@ class JourneyMonsterComponent extends PositionComponent
   bool isDecoy = false;
   double decoyLife = 0;
 
+  /// 白骨精分魂标记（每场一次）/ 牛魔王法天象地标记（每场一次）。
+  /// 由 stage part 的阶段能力判定读写。
+  bool splitDone = false;
+  bool giantTriggered = false;
+
   /// 无尽妖潮所属波次（除尽推进制：该波怪全灭才刷下一波）。
   int endlessWave = 0;
+
+  /// 无尽妖潮白骨精的已击败场次（0 起）：0=首场，每次分魂重生递增。
+  /// 其它怪恒为 0；主线多场战走 game._bossStage，与此互不干扰。
+  int endlessFightStage = 0;
 
   /// 幻影试炼护卫标记：补充护卫时按此判定清场，死亡走常规击杀结算。
   bool phantomGuard = false;
@@ -435,60 +444,8 @@ class JourneyMonsterComponent extends PositionComponent
     // 处决维度槽：任意伤害后血量落入阈值直接清血条，走既有击杀奖励链；
     // 置于阶段能力判定之前，处决命中后不再触发低血分裂/狂暴等阶段技。
     if (hp > 0) game.tryExecuteMonster(this);
-    // 法天象地（牛魔王）：血量首次跌破阈值后接触伤害永久提升（每场一次）
-    if (!isDecoy &&
-        model.hasAbility('unmovable') &&
-        !_giantTriggered &&
-        hp > 0 &&
-        hp < maxHp * game.monsterParam(model.code, 'giant_hp', 0.5)) {
-      _giantTriggered = true;
-      _contactDamageVal *= game.monsterParam(model.code, 'giant_damage', 1.4);
-      game.spawnFloatText(
-        position + Vector2(0, -radius - 14),
-        '法天象地！',
-        const Color(0xFFE04545),
-      );
-    }
-    // 分魂化形（白骨精）：血量首次跌破阈值分裂 2 只妖卫（每场一次）
-    if (!isDecoy &&
-        model.hasAbility('bone_split') &&
-        !_splitDone &&
-        hp > 0 &&
-        hp < maxHp * game.battleNum('monster', 'split_hp_ratio', 0.5)) {
-      _splitDone = true;
-      _spawnBoneSplinters();
-    }
-    if (hp <= 0) {
-      isDead = true;
-      game.onMonsterKilled(this);
-      removeFromParent();
-    }
-  }
-
-  bool _splitDone = false;
-  bool _giantTriggered = false;
-
-  /// 白骨妖卫 ×2：白骨精分魂（精英属性，血量 40% buff，落位本体两侧）。
-  void _spawnBoneSplinters() {
-    final pool = game.pool.where((m) => m.code == 'baigu_yaozu').toList();
-    if (pool.isEmpty) return;
-    final model = pool.first;
-    for (var i = 0; i < 2; i++) {
-      final comp = JourneyMonsterComponent(
-        game: game,
-        model: model,
-        buffMult: buffMult * game.battleNum('monster', 'split_hp_mult', 0.4),
-        position: position + Vector2(i == 0 ? -46 : 46, 0),
-      );
-      // 继承本体波次标记：无尽妖潮除尽推进不漏分裂怪
-      comp.endlessWave = endlessWave;
-      game.monsters.add(comp);
-      game.world.add(comp);
-    }
-    game.spawnFloatText(
-      position + Vector2(0, -radius - 14),
-      '分魂化形！',
-      const Color(0xFFB07CD4),
-    );
+    // 阶段能力与死亡结算（法天象地/分魂化形/无尽白骨精分魂重生）
+    // 见 stage part，三段维持原先后顺序。
+    handleStageAndDeath();
   }
 }

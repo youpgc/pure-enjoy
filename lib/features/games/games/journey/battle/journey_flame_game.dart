@@ -32,6 +32,7 @@ part 'journey_engine_boss_skill_effects.dart';
 part 'journey_engine_boss_skills.dart';
 part 'journey_engine_boss_skills_new.dart';
 part 'journey_engine_monsters.dart';
+part 'journey_engine_monster_stage.dart';
 part 'journey_engine_monster_boss_state.dart';
 part 'journey_engine_monster_visuals.dart';
 part 'journey_engine_boss_arrival.dart';

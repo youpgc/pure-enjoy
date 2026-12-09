@@ -1,0 +1,110 @@
+part of 'journey_flame_game.dart';
+
+/// 怪物阶段能力与死亡结算（extension，同 library 访问宿主私有成员）：
+/// 法天象地（牛魔王）、分魂化形（白骨精），以及无尽妖潮白骨精的
+/// 多场分魂重生。由 takeDamage 在扣血/反伤/处决后统一委托调用。
+extension JourneyMonsterStage on JourneyMonsterComponent {
+  /// 法天象地（牛魔王）：血量首次跌破阈值后接触伤害永久提升（每场一次）。
+  void _maybeUnmovable() {
+    if (isDecoy ||
+        !model.hasAbility('unmovable') ||
+        giantTriggered ||
+        hp <= 0 ||
+        hp >= maxHp * game.monsterParam(model.code, 'giant_hp', 0.5)) {
+      return;
+    }
+    giantTriggered = true;
+    _contactDamageVal *= game.monsterParam(model.code, 'giant_damage', 1.4);
+    game.spawnFloatText(
+      position + Vector2(0, -radius - 14),
+      '法天象地！',
+      const Color(0xFFE04545),
+    );
+  }
+
+  /// 分魂化形（白骨精）：血量首次跌破阈值分裂 2 只妖卫（每场一次）。
+  void _maybeBoneSplit() {
+    if (isDecoy ||
+        !model.hasAbility('bone_split') ||
+        splitDone ||
+        hp <= 0 ||
+        hp >= maxHp * game.battleNum('monster', 'split_hp_ratio', 0.5)) {
+      return;
+    }
+    splitDone = true;
+    _spawnBoneSplinters();
+  }
+
+  /// 白骨妖卫 ×2：白骨精分魂（精英属性，血量 40% buff，落位本体两侧）。
+  void _spawnBoneSplinters() {
+    final pool = game.pool.where((m) => m.code == 'baigu_yaozu').toList();
+    if (pool.isEmpty) return;
+    final model = pool.first;
+    for (var i = 0; i < 2; i++) {
+      final comp = JourneyMonsterComponent(
+        game: game,
+        model: model,
+        buffMult: buffMult * game.battleNum('monster', 'split_hp_mult', 0.4),
+        position: position + Vector2(i == 0 ? -46 : 46, 0),
+      );
+      // 继承本体波次标记：无尽妖潮除尽推进不漏分裂怪
+      comp.endlessWave = endlessWave;
+      game.monsters.add(comp);
+      game.world.add(comp);
+    }
+    game.spawnFloatText(
+      position + Vector2(0, -radius - 14),
+      '分魂化形！',
+      const Color(0xFFB07CD4),
+    );
+  }
+
+  /// 无尽妖潮白骨精是否还有分魂场次：仅无尽模式的白骨精本体生效，
+  /// 已击败场次未达「总场次-1」时再死只重生、不伏诛（总场次由
+  /// endless.baigu_fights 配置，兜底 kJourneyEndlessBaiguFights）。
+  bool get hasEndlessRevive =>
+      game.level.kind == 'endless' &&
+      model.code == 'baigu_jing' &&
+      endlessFightStage <
+          game.battleNum('endless', 'baigu_fights', kJourneyEndlessBaiguFights)
+                  .round() -
+              1;
+
+  /// 原地分魂重生：血量回满、场次递增，按单场增量增强血量与接触伤害
+  /// （复用 stage_hp_gain/stage_damage_gain，每场只乘一次增量，避免按
+  /// 累计场次复利叠乘）；重置分魂标记使每场重新触发化形。落点/波次/
+  /// 领地保持原值，不破坏无尽除尽推进的存活判定。
+  void reviveEndlessBoss() {
+    final stageHpGain = game.battleNum('boss', 'stage_hp_gain', 0.30);
+    final stageDmgGain = game.battleNum('boss', 'stage_damage_gain', 0.25);
+    maxHp = maxHp * (1 + stageHpGain);
+    hp = maxHp;
+    _contactDamageVal = _contactDamageVal * (1 + stageDmgGain);
+    endlessFightStage++;
+    // 每场复活都重置分魂标记：白骨精每一场重新化形出 2 只妖卫。
+    splitDone = false;
+  }
+
+  /// 阶段能力 → 死亡结算的统一入口。顺序与拆分前一致：先阶段技，
+  /// 再处理归零；无尽白骨精未打满场次时分魂重生而非真正伏诛。
+  void handleStageAndDeath() {
+    _maybeUnmovable();
+    _maybeBoneSplit();
+    if (hp > 0) return;
+    // 无尽妖潮白骨精：总场次未打满时，本次击败只作为一次分魂重生。
+    // 收益照常走 onMonsterKilled（功德/经验/掉落/击杀统计每次都结算），
+    // 但不移除组件、不置死亡态——波次清空按 !isDead && endlessWave 判定，
+    // 存活才不会误推波；不在 game.boss 分支内，不误触末场伏诛结算。
+    if (hasEndlessRevive) {
+      final wasAggro = _aggro;
+      game.onMonsterKilled(this);
+      reviveEndlessBoss();
+      // onMonsterKilled 会清交战态；重生沿用被击败前的追击/驻守状态。
+      _aggro = wasAggro;
+      return;
+    }
+    isDead = true;
+    game.onMonsterKilled(this);
+    removeFromParent();
+  }
+}

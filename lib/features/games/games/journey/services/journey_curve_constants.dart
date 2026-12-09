@@ -139,6 +139,10 @@ const double kJourneyEndlessBossChestRate = 0.10;
 /// 主线与每日不受限。
 const int kJourneyEndlessBossRefinePerWave = 2;
 
+/// 无尽妖潮白骨精分魂总场次：每次降临需击败该次数才真正伏诛，
+/// 前 N-1 次原地分魂重生并逐场增强；journey_battle_params.endless.baigu_fights 可覆盖。
+const double kJourneyEndlessBaiguFights = 3;
+
 /// 无尽模式专属升级需求曲线参数（主线/每日保持 12+7×lv^1.5 不变）：
 /// need(lv) = base + per_lv × lv^pow。产出侧三类怪（普通/精英/妖王）
 /// 的经验共享同一个波次成长乘区（exp_wave_gain），妖王经验另用独立
