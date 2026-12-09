@@ -476,7 +476,10 @@ extension JourneyBossSkillsNew on JourneyFlameGame {
       comp.isDecoy = true;
       comp.decoyLife = monsterParam(
           boss.model.code, 'decoy_sec', 6.0);
-      comp.hp = comp.maxHp * monsterParam(boss.model.code, 'decoy_hp', 0.12);
+      // 假身作为独立个体：血量上限与当前血量都取本体总血量（含当前等级/
+      // 波次/场号加成）的固定比例，不从本体扣血；本体血量不受分身影响。
+      comp.maxHp = boss.maxHp * monsterParam(boss.model.code, 'decoy_hp', 0.4);
+      comp.hp = comp.maxHp;
       monsters.add(comp);
       world.add(comp);
     }
