@@ -19,6 +19,7 @@ class JourneyDebuffHud {
   final ValueNotifier<double> drainRemain = ValueNotifier<double>(0);
   final ValueNotifier<double> sealRemain = ValueNotifier<double>(0);
   final ValueNotifier<double> imprisonedRemain = ValueNotifier<double>(0);
+  final ValueNotifier<double> confuseRemain = ValueNotifier<double>(0);
 
   /// 叠层状态当前层数：毒刺满层真伤爆发，情丝满层触发定身。
   final ValueNotifier<int> stingStacks = ValueNotifier<int>(0);
@@ -39,6 +40,7 @@ class JourneyDebuffHud {
     drainRemain.value = 0;
     sealRemain.value = 0;
     imprisonedRemain.value = 0;
+    confuseRemain.value = 0;
     stingStacks.value = 0;
     silkStacks.value = 0;
     statusRevision.value++;

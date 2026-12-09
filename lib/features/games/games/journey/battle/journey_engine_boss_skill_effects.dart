@@ -6,6 +6,7 @@ part of 'journey_flame_game.dart';
 /// 效果键（effect）：
 /// - hit：技能伤害，走护甲+减伤+护盾；
 /// - fire_hit：火系技能伤害，额外吃辟火罩减免后再走常规结算；
+/// - confuse：意乱情迷，摇杆输入反向（power=秒数，取较长者不叠乘）；
 /// - root / blind / slow / heal_block / armor_break：玩家负面态；
 /// - pull / push：渐进位移（技能牵引通道，可被摇杆反向挣脱）；
 /// - dot：持续伤害（领域灼烧/毒雾）；
@@ -88,6 +89,10 @@ extension JourneyBossSkillEffects on JourneyFlameGame {
           p.takeDamage(rawDamage,
               trueDamage: true, attacker: owner, rawAmount: rawDamage);
         }
+        break;
+      case 'confuse':
+        // 意乱情迷：摇杆方向反转，重复命中取剩余时长较长者，不叠乘。
+        p.confuseTimer = math.max(p.confuseTimer, power);
         break;
       case 'root':
         p.rootTimer = math.max(p.rootTimer, power);
@@ -186,47 +191,68 @@ extension JourneyBossSkillEffects on JourneyFlameGame {
         }
         break;
       case 'dispel':
-        // 杨柳甘露：一次驱散多类负面，按 power 限定最多清除的种类数
-        var cleaned = 0;
+        // 杨柳甘露：一次驱散多类负面，按剩余时效降序优先清最长项，
+        // power 限定最多清除的种类数。时效取各类负面态的剩余秒数；
+        // 叠层态（毒刺/情丝）以其叠层窗口剩余时长参与排序。
         final cap = power.round().clamp(1, 8);
-        if (p.sealTimer > 0 && cleaned < cap) {
-          p.sealTimer = 0;
-          p.sealedSlotCode = '';
-          cleaned++;
+        final pending = <({double remain, int order, void Function() clear})>[];
+        if (p.sealTimer > 0) {
+          pending.add((remain: p.sealTimer, order: 0, clear: () {
+            p.sealTimer = 0;
+            p.sealedSlotCode = '';
+          }));
         }
-        if (p.stingStacks > 0 && cleaned < cap) {
-          p.stingStacks = 0;
-          p.stingTimer = 0;
-          cleaned++;
+        if (p.stingStacks > 0) {
+          pending.add((remain: p.stingTimer, order: 1, clear: () {
+            p.stingStacks = 0;
+            p.stingTimer = 0;
+          }));
         }
-        if (p.silkStacks > 0 && cleaned < cap) {
-          p.silkStacks = 0;
-          p.silkTimer = 0;
-          cleaned++;
+        if (p.silkStacks > 0) {
+          pending.add((remain: p.silkTimer, order: 2, clear: () {
+            p.silkStacks = 0;
+            p.silkTimer = 0;
+          }));
         }
-        if (p.skillDotRemain > 0 && cleaned < cap) {
-          p.skillDotRemain = 0;
-          p.skillDotPerTick = 0;
-          p.skillDotOwner = null;
-          p.skillDotIsPoison = false;
-          p.skillDotIsFire = false;
-          p.resetSkillDotTimer();
-          cleaned++;
+        if (p.skillDotRemain > 0) {
+          pending.add((remain: p.skillDotRemain, order: 3, clear: () {
+            p.skillDotRemain = 0;
+            p.skillDotPerTick = 0;
+            p.skillDotOwner = null;
+            p.skillDotIsPoison = false;
+            p.skillDotIsFire = false;
+            p.resetSkillDotTimer();
+          }));
         }
-        if (p.imprisonedTimer > 0 && cleaned < cap) {
-          p.imprisonedTimer = 0;
-          p.imprisonedSpan = 0;
-          p.rootTimer = 0;
-          cleaned++;
+        if (p.imprisonedTimer > 0) {
+          pending.add((remain: p.imprisonedTimer, order: 4, clear: () {
+            p.imprisonedTimer = 0;
+            p.imprisonedSpan = 0;
+            p.rootTimer = 0;
+          }));
         }
-        if (p.blindTimer > 0 && cleaned < cap) {
-          p.blindTimer = 0;
-          cleaned++;
+        if (p.confuseTimer > 0) {
+          pending.add((remain: p.confuseTimer, order: 5, clear: () {
+            p.confuseTimer = 0;
+          }));
         }
-        if (p.chillTimer > 0 && cleaned < cap) {
-          p.chillTimer = 0;
-          p.chillFactor = 1;
-          cleaned++;
+        if (p.blindTimer > 0) {
+          pending.add((remain: p.blindTimer, order: 6, clear: () {
+            p.blindTimer = 0;
+          }));
+        }
+        if (p.chillTimer > 0) {
+          pending.add((remain: p.chillTimer, order: 7, clear: () {
+            p.chillTimer = 0;
+            p.chillFactor = 1;
+          }));
+        }
+        pending.sort((a, b) {
+          final byRemain = b.remain.compareTo(a.remain);
+          return byRemain != 0 ? byRemain : a.order.compareTo(b.order);
+        });
+        for (final item in pending.take(cap)) {
+          item.clear();
         }
         // 自身回血：杨柳甘露是辅助型，驱散后按接触伤害回血
         if (owner != null && !owner.isDead) {

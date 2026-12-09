@@ -101,6 +101,8 @@ class JourneyStatusStrip extends StatelessWidget {
             JourneyTheme.debuffHealBlock);
         _addTimeBadge(badges, '困形', hud.imprisonedRemain.value,
             JourneyTheme.debuffImprison);
+        _addTimeBadge(badges, '混乱', hud.confuseRemain.value,
+            JourneyTheme.debuffConfuse);
         _addTimeBadge(
             badges, '致盲', hud.blindRemain.value, JourneyTheme.debuffBlind);
         _addTimeBadge(

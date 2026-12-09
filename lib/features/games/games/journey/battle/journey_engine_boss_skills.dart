@@ -99,6 +99,9 @@ extension JourneyBossSkillCast on JourneyFlameGame {
         'divine_fire' => 10.0,
         'armor_break' => 9.0,
         'seal' => 11.0,
+        'seven_love' => 14.0,
+        'pipa_charm' => 14.0,
+        'kumu_charm' => 14.0,
         _ => 0.0,
       };
 

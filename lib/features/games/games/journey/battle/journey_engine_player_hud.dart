@@ -37,6 +37,7 @@ extension JourneyPlayerHudSync on JourneyPlayerComponent {
     changed |= _syncRemain(debuffs.drainRemain, drainTimer);
     changed |= _syncRemain(debuffs.sealRemain, sealTimer);
     changed |= _syncRemain(debuffs.imprisonedRemain, imprisonedTimer);
+    changed |= _syncRemain(debuffs.confuseRemain, confuseTimer);
     changed |= _syncLayers(debuffs.stingStacks, stingStacks);
     changed |= _syncLayers(debuffs.silkStacks, silkStacks);
 

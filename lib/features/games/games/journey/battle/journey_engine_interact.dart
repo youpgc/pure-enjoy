@@ -71,6 +71,7 @@ extension JourneyInteract on JourneyFlameGame {
     // 复活后清掉在途妖王技能与负面态，防止死亡期冻结的弹道继续命中
     bossSkillLayer.clearAll();
     player.rootTimer = 0;
+    player.confuseTimer = 0;
     player.blindTimer = 0;
     player.chillTimer = 0;
     player.healBlockTimer = 0;

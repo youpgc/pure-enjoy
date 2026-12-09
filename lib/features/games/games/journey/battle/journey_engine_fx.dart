@@ -26,6 +26,9 @@ part of 'journey_flame_game.dart';
   if (game.player.rootTimer > 0) {
     return (JourneyTheme.debuffRoot, 0.8);
   }
+  if (game.player.confuseTimer > 0) {
+    return (JourneyTheme.debuffConfuse, 0.8);
+  }
   if (game.player.healBlockTimer > 0) {
     return (JourneyTheme.debuffHealBlock, 0.8);
   }

@@ -52,6 +52,7 @@ class JourneyTheme {
   static const Color debuffDrain = Color(0xFFB08A3C); // 套取增益
   static const Color debuffSting = debuffHealBlock; // 毒刺叠层
   static const Color debuffSilk = Color(0xFFD4709A); // 情丝叠层
+  static const Color debuffConfuse = Color(0xFFC46BB6); // 意乱情迷（摇杆反转）
 
   /// 负面态角标字号：紧凑胶囊与折叠计数共用。
   static const double badgeFontSize = 10;
