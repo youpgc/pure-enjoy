@@ -5,9 +5,9 @@ part of 'journey_flame_game.dart';
 ///   每 spawn_interval_ms 刷 count 只 monster_code，该波乘 buff_mult）；
 /// - 波次关精英供给：循环层按比例混入生态精英，时间轴精英波按周期复刷；
 /// - 无波次配置回落全向兜底刷怪（探索沿途持续遭遇）；
-/// - 关卡刷怪按全图比例分流落点，玩家附近满时改落远处，让大地图各处
-///   都有怪可遇；三模式统一按全场存活数停刷（关卡上限随地图边长放大）；
-/// - 生成点：关卡走全图分流不聚妖穴，每日保留妖穴（demon_den）热区集中；
+/// - 关卡刷怪按全图比例分流落点，近环随时间外推（开局聚集、后续铺向外圈），
+///   玩家附近满时改落远处；三模式统一按全场存活数停刷（关卡上限随地图边长放大）；
+/// - 生成点：关卡走全图分流与外推近环、不聚妖穴，每日保留妖穴（demon_den）热区集中；
 ///   随机落点统一排除安全谷（safe_valley）；
 /// - 妖王据点延迟降临 + 周边守卫群，降临后罗盘指引玩家前往。
 mixin JourneySpawnMixin {
@@ -239,9 +239,9 @@ mixin JourneySpawnMixin {
   }
 
   /// 开局铺场：进局立即铺场，避免空旷感。每日/无尽在玩家环带布置，
-  /// 关卡全图均匀布置，让大地图开局就有可遇之怪。数量走 journey_globals.
-  /// initial_pack_size（缺省 24，0=关闭）；波次关不再跳过（循环层负责
-  /// 持续补怪，铺场只解决开局空场）。
+  /// 关卡聚集在角色近环（420~1200），让开局即可遭遇，后续刷怪再逐步
+  /// 向外圈扩散。数量走 journey_globals.initial_pack_size（缺省 24，
+  /// 0=关闭）；波次关不再跳过（循环层负责持续补怪，铺场只解决开局空场）。
   void seedInitialPack(JourneyFlameGame game) {
     final count = game.config?.initialPackSize ?? 24;
     if (count <= 0) return;
@@ -254,9 +254,8 @@ mixin JourneySpawnMixin {
         game,
         pick,
         buffMult: game.buffMult,
-        position: avoidSafeValley(game, () => story
-            ? _uniformMapPosition(game, kJourneyStoryFarEdgeMargin)
-            : _aroundPlayerPosition(game)),
+        position: avoidSafeValley(
+            game, () => story ? storyRingPosition(game) : _aroundPlayerPosition(game)),
       );
     }
   }

@@ -103,4 +103,24 @@ extension JourneyConfigAccess on JourneyFlameGame {
     final v = battleNum('spawn', 'local_spawn_radius', fallback);
     return (v > 0 ? v : fallback).clamp(400.0, 3000.0);
   }
+
+  /// 关卡玩家环带外推时长（秒）：0=不外推，恒定开局环带。
+  double get storyRingSpreadSec {
+    const fallback = kJourneyStoryRingSpreadSec;
+    final v = battleNum('spawn', 'story_ring_spread_sec', fallback);
+    return v.clamp(0.0, 600.0);
+  }
+
+  /// 关卡玩家环带终局内径 / 外径（外推满时）。
+  double get storyRingInnerEnd {
+    const fallback = kJourneyStoryRingInnerEnd;
+    final v = battleNum('spawn', 'story_ring_inner_end', fallback);
+    return (v > 0 ? v : fallback).clamp(420.0, 3000.0);
+  }
+
+  double get storyRingOuterEnd {
+    const fallback = kJourneyStoryRingOuterEnd;
+    final v = battleNum('spawn', 'story_ring_outer_end', fallback);
+    return (v > 0 ? v : fallback).clamp(1200.0, 4000.0);
+  }
 }

@@ -44,8 +44,18 @@ const int kJourneyStoryCapCeiling = 4000;
 /// 镜像）：命中的刷怪在全图均匀取点，其余落在玩家活动环带或妖穴热区。
 const double kJourneyStoryFarSpawnRatio = 0.6;
 
-/// 关卡全图落点的四边留白：与本模式开局铺场共用，独立于无尽边界参数。
+/// 玩家活动环带的四边留白与开局内外径：关卡近环外推以此为起点，
+/// 每日/无尽的环带落点与全图落点也复用同一留白口径。
 const double kJourneyStoryFarEdgeMargin = 80;
+const double kJourneyStoryRingInnerStart = 420;
+const double kJourneyStoryRingOuterStart = 1200;
+
+/// 关卡玩家环带的时间外推（journey_battle_params.spawn 同名参数镜像）：
+/// 由开局环带线性外推到终局内外径，让新怪逐步铺向外圈；全图分流比例不变。
+/// 0 秒时长表示不外推，始终用开局环带。
+const double kJourneyStoryRingSpreadSec = 120;
+const double kJourneyStoryRingInnerEnd = 1200;
+const double kJourneyStoryRingOuterEnd = 2760;
 
 /// 每日游历同屏怪物上限（journey_battle_params.spawn.daily_monster_cap 镜像）。
 const int kJourneyDailyMonsterCap = 120;

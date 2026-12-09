@@ -61,28 +61,90 @@ JourneyHeatZoneModel? _safeValleyHit(
   return null;
 }
 
-/// 玩家活动环带落点：常规半径 420~1200，幻影试炼收窄到 180~440 以贴合小场地。
-/// 供开局铺场与兜底刷怪使用（刻意围绕玩家，不走全图均匀）。
+/// 玩家活动环带落点：常规半径 420~1200（与关卡近环外推共用起止半径），
+/// 幻影试炼收窄到 180~440 以贴合小场地。
+/// 供每日/无尽的开局铺场与兜底刷怪、幻影护卫补召使用（刻意围绕玩家，不走全图均匀）。
 Vector2 _aroundPlayerPosition(JourneyFlameGame game) {
   final size = game.worldSize;
   final angle = game.rng.nextDouble() * math.pi * 2;
   final dist = _isPhantom(game)
       ? 180.0 + game.rng.nextDouble() * 260.0
-      : 420.0 + game.rng.nextDouble() * 780.0;
+      : kJourneyStoryRingInnerStart +
+          game.rng.nextDouble() *
+              (kJourneyStoryRingOuterStart - kJourneyStoryRingInnerStart);
+  const margin = kJourneyStoryFarEdgeMargin;
   return Vector2(
-    (game.player.position.x + math.cos(angle) * dist).clamp(80.0, size - 80),
-    (game.player.position.y + math.sin(angle) * dist).clamp(80.0, size - 80),
+    (game.player.position.x + math.cos(angle) * dist).clamp(margin, size - margin),
+    (game.player.position.y + math.sin(angle) * dist).clamp(margin, size - margin),
   );
 }
 
+/// 关卡玩家环带落点：开局聚集在角色周围，随对局时间线性外推到后台终局
+/// 内外径，让后续新怪逐步铺向外圈；时长 0 表示不外推。终局内径大于外径时
+/// 按外径收齐，保证环带始终有效。
+/// 只用于关卡铺场与关卡刷怪的近环分支，每日/无尽/幻影仍走 [_aroundPlayerPosition]。
+Vector2 storyRingPosition(JourneyFlameGame game) {
+  const margin = kJourneyStoryFarEdgeMargin;
+  final size = game.worldSize;
+  final spreadSec = game.storyRingSpreadSec;
+  final k = spreadSec > 0 ? (game.elapsedSec / spreadSec).clamp(0.0, 1.0) : 0.0;
+  final outerEnd = game.storyRingOuterEnd;
+  final innerEnd = math.min(game.storyRingInnerEnd, outerEnd);
+  final inner =
+      kJourneyStoryRingInnerStart +
+      (innerEnd - kJourneyStoryRingInnerStart) * k;
+  final outer =
+      kJourneyStoryRingOuterStart +
+      (outerEnd - kJourneyStoryRingOuterStart) * k;
+  final px = game.player.position.x;
+  final py = game.player.position.y;
+
+  /// 沿角度射线到四边留白内的最大可容纳半径。
+  double reachOf(double dx, double dy) {
+    final lx = dx > 0
+        ? (size - margin - px) / dx
+        : dx < 0 ? (margin - px) / dx : double.infinity;
+    final ly = dy > 0
+        ? (size - margin - py) / dy
+        : dy < 0 ? (margin - py) / dy : double.infinity;
+    return math.min(lx, ly);
+  }
+
+  // 以朝场地中心的射线作保底候选（reach 恒为正），再叠加若干随机角度：
+  // 优先选能容纳环带内径的方向避免压边；玩家贴边时退到最宽可达方向取样，
+  // 避免在脚下堆怪，也不会因候选全朝外而落回留白内。
+  var bestAngle = math.atan2(size / 2 - py, size / 2 - px);
+  var bestReach = reachOf(math.cos(bestAngle), math.sin(bestAngle));
+  for (var i = 0; i < 6; i++) {
+    final angle = game.rng.nextDouble() * math.pi * 2;
+    final reach = reachOf(math.cos(angle), math.sin(angle));
+    if (reach >= inner) {
+      bestAngle = angle;
+      bestReach = reach;
+      break;
+    }
+    if (reach > bestReach) {
+      bestAngle = angle;
+      bestReach = reach;
+    }
+  }
+  final dx = math.cos(bestAngle);
+  final dy = math.sin(bestAngle);
+  final hi = math.min(outer, bestReach);
+  final lo = math.min(inner, hi);
+  final dist = hi > lo ? lo + game.rng.nextDouble() * (hi - lo) : hi;
+  return Vector2(px + dx * dist, py + dy * dist);
+}
+
 /// 关卡刷怪落点：按全图比例分流到均匀落点或玩家周边；玩家计数半径内
-/// 非妖王怪已满时强制走全图，避免继续在脚下与妖穴堆密。
+/// 非妖王怪已满时强制走全图，避免继续在脚下与妖穴堆密。近环分支随时间
+/// 外推：开局聚集、后续新怪逐步铺向外圈，全图分流比例保持不变。
 Vector2 storySpawnPosition(JourneyFlameGame game, {bool? nearbyFull}) {
   if ((nearbyFull ?? _nearbySpawnFull(game)) ||
       game.rng.nextDouble() < game.storyFarSpawnRatio) {
     return _uniformMapPosition(game, kJourneyStoryFarEdgeMargin);
   }
-  return _aroundPlayerPosition(game);
+  return storyRingPosition(game);
 }
 
 /// 玩家计数半径内非妖王存活怪是否已达附近上限。沿途挂摘休眠的怪不在树内
