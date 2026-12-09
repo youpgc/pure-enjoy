@@ -85,6 +85,7 @@ part 'journey_engine_spawn_gate.dart';
 part 'journey_engine_spawns_elite.dart';
 part 'journey_engine_spawns_pool.dart';
 part 'journey_engine_endless.dart';
+part 'journey_engine_endless_arrival.dart';
 part 'journey_engine_phantom.dart';
 part 'journey_engine_monster_sleep.dart';
 part 'journey_engine_interact.dart';
@@ -178,8 +179,9 @@ class JourneyFlameGame extends FlameGame
   /// 金角银角羁绊状态：配对成员、救援倒计时与复活场次。
   JourneyBondState? _bond;
 
-  /// 车迟三仙同场状态：三只绑定成员与全灭判定（无复活羁绊）。
-  JourneyTriadState? _triad;
+  /// 同场组状态：按组 id 分别记录绑定成员与全灭判定（无复活羁绊）。
+  final Map<String, JourneyTriadState> _triads =
+      <String, JourneyTriadState>{};
 
   /// 大血条当前展示的妖王队列（最多三条，顺序稳定）：一只一条横幅；
   /// 在列妖王不因走位重排，新进按优先级插入，退出后其余顺位上移。

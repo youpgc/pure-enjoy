@@ -151,7 +151,7 @@ const double kJourneyBondRescueSec = 10;
 /// journey_battle_params.boss.bond_pair_offset 可覆盖。
 const double kJourneyBondPairOffset = 90;
 
-/// 车迟三仙同场间距（世界单位）：另两只相对本体的水平/前方偏移；
+/// 同场组相邻成员间距（世界单位）：正多边形边长，本体占顶点 0；
 /// journey_battle_params.boss.triad_pair_offset 可覆盖。
 const double kJourneyTriadPairOffset = 120;
 

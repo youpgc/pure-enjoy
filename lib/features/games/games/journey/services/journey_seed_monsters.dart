@@ -59,8 +59,8 @@ const List<Map<String, dynamic>> kJourneyMonsterSeed = <Map<String, dynamic>>[
   {'code': 'qingshi_jing', 'name': '青狮精', 'ai_tier': 'boss', 'ability_key': 'devour', 'base_hp': 128000, 'base_speed': 54, 'contact_damage': 62, 'size_scale': 2.6, 'exp_drop': 980, 'merit_drop': 190},
   {'code': 'baixiang_jing', 'name': '白象精', 'ai_tier': 'boss', 'ability_key': 'trunk_coil', 'base_hp': 122000, 'base_speed': 52, 'contact_damage': 60, 'size_scale': 2.7, 'exp_drop': 950, 'merit_drop': 185},
   {'code': 'huangshi_jing', 'name': '黄狮精', 'ai_tier': 'elite', 'base_hp': 4600, 'base_speed': 58, 'contact_damage': 34, 'size_scale': 1.9, 'exp_drop': 160},
-  {'code': 'bishu_dawang', 'name': '辟暑大王', 'ai_tier': 'elite', 'base_hp': 5000, 'base_speed': 56, 'contact_damage': 36, 'size_scale': 2.0, 'exp_drop': 170},
-  {'code': 'bichen_dawang', 'name': '辟尘大王', 'ai_tier': 'elite', 'base_hp': 5400, 'base_speed': 56, 'contact_damage': 36, 'size_scale': 2.0, 'exp_drop': 180},
+  {'code': 'bishu_dawang', 'ability_key': 'ice_charge', 'name': '辟暑大王', 'ai_tier': 'boss', 'base_hp': 186000, 'base_speed': 56, 'contact_damage': 75, 'size_scale': 2.5, 'exp_drop': 1540, 'merit_drop': 285},
+  {'code': 'bichen_dawang', 'ability_key': 'ice_charge', 'name': '辟尘大王', 'ai_tier': 'boss', 'base_hp': 180000, 'base_speed': 56, 'contact_damage': 74, 'size_scale': 2.5, 'exp_drop': 1510, 'merit_drop': 280},
   // 原著妖卒
   {'code': 'xiao_zuanfeng', 'name': '小钻风', 'ai_tier': 'normal', 'base_hp': 2000, 'base_speed': 70, 'contact_damage': 26, 'size_scale': 1.2, 'exp_drop': 40},
   // 幻影试炼 Boss 兜底种子（与场次 phantom_code 同键；远端缺表时可解析对手）。

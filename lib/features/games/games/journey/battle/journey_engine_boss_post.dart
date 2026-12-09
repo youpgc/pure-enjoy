@@ -1,6 +1,6 @@
 part of 'journey_flame_game.dart';
 
-/// 据点妖王降临与多场战重生：生成本体、同场伙伴（车迟三仙/金角银角）、
+/// 据点妖王降临与多场战重生：生成本体、同场伙伴（绑定出场组/金角银角）、
 /// 据点守卫群，以及逐场血量/伤害递增与叠层清理。
 extension JourneyBossPostSpawn on JourneyFlameGame {
   void spawnBossAtPost() {
@@ -27,14 +27,13 @@ extension JourneyBossPostSpawn on JourneyFlameGame {
     game.world.add(comp);
     game.trackBondSpawn(comp);
     game.trackTriadSpawn(comp);
-    // 车迟三仙：本体为虎力/鹿力/羊力时，另两只以 boss 级同场降临，
-    // 三角环绕本体左右前方；伙伴取全源怪池，本关池刻意不含非本关妖王。
+    // 绑定出场组：本体属同场组时，同组另两只以 boss 级同场降临，
+    // 按正多边形顶点环绕本体；伙伴取全源怪池，本关池刻意不含非本关妖王。
     final triadCompanions = journeyTriadCompanionsOf(model.code);
     if (triadCompanions != null) {
-      var slot = 1;
-      for (final code in triadCompanions) {
+      for (var i = 0; i < triadCompanions.length; i++) {
         final mates = _monsterSource(game)
-            .where((m) => m.code == code && m.isBoss)
+            .where((m) => m.code == triadCompanions[i] && m.isBoss)
             .toList(growable: false);
         if (mates.isEmpty) continue;
         final mate = JourneyMonsterComponent(
@@ -43,12 +42,12 @@ extension JourneyBossPostSpawn on JourneyFlameGame {
           buffMult: game.buffMult,
           hpBuffMult: game.bossHpBuffMult,
           bossLvHpTerm: true,
-          position: journeyTriadSlotPos(game, bossPos, slot),
+          position: journeyTriadSlotPos(
+              game, bossPos, i + 1, 1 + triadCompanions.length),
         );
         game.monsters.add(mate);
         game.world.add(mate);
         game.trackTriadSpawn(mate);
-        slot++;
       }
     }
     // 金角银角羁绊：配对妖王在据点附近同场降临另一只（boss 级），

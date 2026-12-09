@@ -120,10 +120,10 @@ extension JourneyLifecycle on JourneyFlameGame {
     // 羁绊双杀由配对状态机统一触发结束，跳过此处避免单只先行伏诛。
     if (bossFlow && !_ended) {
       if (kJourneyTriadCodes.contains(m.model.code)) {
-        // 车迟三仙：三只各自独立结算收益；须整组全灭才触发关卡通关，
-        // 先倒两只不推进多场战也不伏诛。无尽无伏诛流程，仅清同场状态。
+        // 同场组：组内各自独立结算收益；须整组全灭才触发关卡通关，
+        // 先倒的几只不推进多场战也不伏诛。无尽无伏诛流程，仅清同场状态。
         if (isTriadAllDown(m)) {
-          _triad = null;
+          clearTriadGroup(m);
           if (!_isEndless(this)) {
             controller.hud.bossPresent.value = false;
             _onBossFinalKill();
