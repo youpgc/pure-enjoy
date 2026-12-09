@@ -38,6 +38,14 @@ class JourneyProgressModel {
   /// 为真源，作为 merit_earned 成就判定口径，不依赖本地流水完整性。
   final int totalMeritEarned;
 
+  /// 推荐组合累计通关局数（方案 code → 次数）：远端
+  /// journey_progress.build_run_counts 为真源，作为 build_runs 附加条件口径。
+  final Map<String, int> buildRunCounts;
+
+  /// 已发放奖励的推荐组合方案 code：发奖幂等键，与成就点亮态解耦。
+  /// 发奖先于成就点亮落盘；点亮失败时重入只补点亮，不重复发功德。
+  final Set<String> grantedBuildPresets;
+
   /// 幻影试炼进度：当前周目（从 1 起）、当前周目已通过的最高层序（0..11）、
   /// 最近一次通过的北京日期键（yyyyMMdd）。跨天 gate 与顺序解锁由这三项
   /// 共同驱动，随进度双写远端 journey_progress，清缓存后可由远端恢复。
@@ -59,6 +67,8 @@ class JourneyProgressModel {
     this.unlockedAchievements = const <String>{},
     this.lastDailyDate = '',
     this.totalMeritEarned = 0,
+    this.buildRunCounts = const <String, int>{},
+    this.grantedBuildPresets = const <String>{},
     this.phantomCycle = 1,
     this.phantomTierCleared = 0,
     this.phantomLastClearDate = '',

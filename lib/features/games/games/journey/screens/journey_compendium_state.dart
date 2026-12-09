@@ -5,7 +5,7 @@ import '../models/journey_unlock_models.dart';
 import '../services/journey_config_service.dart';
 import '../services/journey_kill_stats_service.dart';
 import '../services/journey_progress_service.dart';
-import '../services/journey_progress_sync.dart';
+import '../services/journey_achievement_sync.dart';
 import '../services/journey_seed.dart';
 import '../widgets/journey_busy.dart';
 import '../widgets/journey_load_error.dart';
@@ -31,7 +31,7 @@ mixin JourneyCompendiumState<T extends StatefulWidget> on State<T> {
       // 先恢复远端已解锁态，再判定新达成的成就（失败不阻塞图鉴展示）。
       await progress.refreshAchievementState();
       final gameId = JourneyConfigService.instance.cached?.gameId ?? '';
-      final defs = await JourneyProgressSync.fetchAchievements(gameId);
+      final defs = await JourneyAchievementSync.fetchAchievements(gameId);
       final kills = await JourneyKillStatsService.fetchKills();
       refreshProgress();
       if (!mounted) return;

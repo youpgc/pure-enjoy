@@ -6,6 +6,7 @@ import '../../../../../utils/cache_helper.dart';
 import '../models/journey_models.dart';
 import '../models/journey_talent_models.dart';
 import '../models/journey_unlock_models.dart';
+import 'journey_achievement_sync.dart';
 import 'journey_config_service.dart';
 import 'journey_progress_sync.dart';
 import 'journey_seed.dart';
@@ -14,13 +15,13 @@ import 'journey_time.dart';
 part 'journey_progress_talent.dart';
 part 'journey_progress_unlock.dart';
 part 'journey_progress_phantom.dart';
+part 'journey_progress_build.dart';
 
-/// 西行·用户进度服务（本地持久化优先，登录态双写远端）。
-///
-/// 功德余额/天赋分支等级/流水/解锁记录先落本地（CacheHelper），保证
-/// 离线可玩；登录态下进度行（journey_progress）与流水/西行记录
-/// best-effort 同步远端，双写以 updated_at 新者胜，失败静默不阻塞本地。
+/// 西行·用户进度服务：本地持久化优先、登录态双写远端，失败静默不阻塞。
+/// 余额/天赋/流水/解锁先落本地保离线；进度行 best-effort 同步，新者胜。
 part 'journey_progress_extras.dart';
+part 'journey_progress_load.dart';
+part 'journey_progress_codec.dart';
 
 class JourneyProgressService extends ChangeNotifier {
   JourneyProgressService._();
@@ -58,65 +59,15 @@ class JourneyProgressService extends ChangeNotifier {
     });
   }
 
-  Future<void> _loadProgress() async {
-    final raw = await CacheHelper.instance.loadMap(_storeKey);
-    if (raw != null) {
-      selectedCharacterCode =
-          raw['selected_character'] as String? ?? selectedCharacterCode;
-      // 天赋等级读档：新结构 talent_levels={char:{branch:lv}}（角色专属树）。
-      // 旧扁平行（value 为数字，改版前全局树）与更旧的 'talent_points'
-      // （element:seq 结构）一并整体忽略视为空——旧投入清零，功德返还由
-      // SQL 迁移侧远端执行，本地新者胜后采纳远端行。
-      _state = JourneyProgressModel(
-        meritBalance: (raw['merit_balance'] as num?)?.toInt() ?? 0,
-        farthestLevelNo: (raw['farthest_level_no'] as num?)?.toInt() ?? 0,
-        totalKills: (raw['total_kills'] as num?)?.toInt() ?? 0,
-        talentPool: _parseTalentPool(raw) ?? 0,
-        talentLevels: _parseTalentLevels(raw['talent_levels']),
-        meritRecords: _parseRecords(
-            raw['merit_records'], JourneyMeritRecordModel.fromJson),
-        runRecords:
-            _parseRecords(raw['run_records'], JourneyRunRecordModel.fromJson),
-        unlockedCharacters: ((raw['unlocked_characters'] as List<dynamic>?) ??
-                const <dynamic>[])
-            .cast<String>()
-            .toSet(),
-        unlockedWeapons:
-            ((raw['unlocked_weapons'] as List<dynamic>?) ?? const <dynamic>[])
-                .cast<String>()
-                .toSet(),
-        unlockedEntries:
-            ((raw['unlocked_entries'] as List<dynamic>?) ?? const <dynamic>[])
-                .cast<String>()
-                .toSet(),
-        unlockedAchievements:
-            ((raw['unlocked_achievements'] as List<dynamic>?) ??
-                    const <dynamic>[])
-                .cast<String>()
-                .toSet(),
-        lastDailyDate: raw['last_daily_date'] as String? ?? '',
-        totalMeritEarned: (raw['total_merit_earned'] as num?)?.toInt() ?? 0,
-        phantomCycle: (raw['phantom_cycle'] as num?)?.toInt() ?? 1,
-        phantomTierCleared: (raw['phantom_tier_cleared'] as num?)?.toInt() ?? 0,
-        phantomLastClearDate: raw['phantom_last_clear_date'] as String? ?? '',
-      );
-      _updatedAt = DateTime.tryParse(raw['updated_at'] as String? ?? '');
-    }
-    await _pullRemoteProgress();
-    _loaded = true;
-  }
-
-  /// 节点 13·进度服务端化：登录态下拉取远端进度行，远端 updated_at 比
-  /// 本地新时覆盖本地（双写新者胜；流水/西行记录仅本地缓存不参与覆盖）。
+  /// 登录态下拉取远端进度行，updated_at 新者胜；流水/记录不参与覆盖。
   Future<void> _pullRemoteProgress() async {
     final userId = AuthService.instance.currentUserId;
     if (userId == null) return;
     final row = await JourneyProgressSync.fetchProgressRow(userId);
     if (row == null) return;
     final remoteAt = DateTime.tryParse(row['updated_at']?.toString() ?? '');
-    // 写侧 updated_at 由 journeyBjNow() 落盘（北京墙钟数值、Z 标记），
-    // 远端 timestamptz 原样回传，与本地 _updatedAt 已是同一口径，
-    // 直接比较绝对时刻即可；再叠加 +8h 会让远端恒新并覆盖本地较新档。
+    // 写侧与远端 updated_at 同为北京墙钟数值、Z 标记，直接比较绝对时刻；
+    // 再叠加 +8h 会让远端恒新并覆盖本地较新档。
     if (_updatedAt != null &&
         (remoteAt == null || !remoteAt.isAfter(_updatedAt!))) {
       return; // 本地更新或远端缺时间戳，维持本地
@@ -146,6 +97,9 @@ class JourneyProgressService extends ChangeNotifier {
           : null,
       lastDailyDate: row['last_daily_date'] as String?,
       totalMeritEarned: (row['total_merit_earned'] as num?)?.toInt(),
+      buildRunCounts: row.containsKey('build_run_counts')
+          ? _parseBuildRunCounts(row['build_run_counts'])
+          : null,
       phantomCycle: (row['phantom_cycle'] as num?)?.toInt(),
       phantomTierCleared: (row['phantom_tier_cleared'] as num?)?.toInt(),
       phantomLastClearDate: row['phantom_last_clear_date'] as String?,
@@ -156,78 +110,8 @@ class JourneyProgressService extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// 天赋等级解析（v4 结构 {char:{'{char}_{elem}_{branch}':lv}}）：末段为
-  /// core/growth/sig 的键直读（分支上限钳制在点亮侧）；旧结构键（v3 系键 /
-  /// v2 分支编码）聚合系总层数后按 **core 承接 min8** 转为 v4 分支键——
-  /// 与 SQL 迁移口径一致，防止本地旧档经新者胜写回远端破坏 v4 结构
-  /// （溢出层数退点由远端迁移负责，本地兜底不重复退）。
-  static Map<String, Map<String, int>> _parseTalentLevels(dynamic raw) {
-    if (raw is! Map<String, dynamic>) return const <String, Map<String, int>>{};
-    final parsed = <String, Map<String, int>>{};
-    raw.forEach((char, tree) {
-      if (tree is! Map<String, dynamic>) return; // 旧扁平行：整体忽略
-      final out = <String, int>{};
-      final legacyTotals = <String, int>{};
-      tree.forEach((key, value) {
-        final lv = value is num ? value.toInt() : 0;
-        if (lv <= 0) return;
-        final parts = key.split('_');
-        final last = parts.isNotEmpty ? parts.last : '';
-        if (kJourneyTalentBranchTypes.contains(last)) {
-          out[key] = lv; // v4 分支键直读
-        } else if (key == kJourneyTalentEnhanceKey) {
-          out[key] = 1; // 加强点钳 1
-        } else if (parts.length >= 2) {
-          // v2 分支编码 {char}_{elem}_{词}：聚合到系
-          final e = parts[1];
-          legacyTotals[e] = (legacyTotals[e] ?? 0) + lv;
-        } else if (kJourneyTalentElements.contains(key)) {
-          // v3 系键 {char:{element:lv}}
-          legacyTotals[key] = (legacyTotals[key] ?? 0) + lv;
-        }
-      });
-      // 旧结构 → v4：本源枝承接 min(8)（已有 v4 core 键取较大值防覆盖）
-      legacyTotals.forEach((e, total) {
-        final code = journeyBranchCode(char, e, 'core');
-        final carried = total > 8 ? 8 : total;
-        out[code] =
-            carried > (out[code] ?? 0) ? carried : (out[code] ?? carried);
-      });
-      parsed[char] = out;
-    });
-    return parsed;
-  }
 
-  /// 全账号共享天赋点池解析：优先读全局列 talent_pool(int)；旧 per-char
-  /// talent_pools(jsonb) 存在时求和作兼容迁移；两列都缺返回 null，
-  /// 由调用侧回落本地已有点数，避免空列覆盖存档。
-  static int? _parseTalentPool(dynamic raw) {
-    if (raw is! Map<String, dynamic>) return null;
-    final direct = raw['talent_pool'];
-    if (direct is num) return direct.toInt();
-    final old = raw['talent_pools'];
-    if (old is Map) {
-      var sum = 0;
-      for (final v in old.values) {
-        if (v is num) sum += v.toInt();
-      }
-      return sum;
-    }
-    return null;
-  }
 
-  /// 本地记录解析：截断为 [_recordLimit] 条（旧脏数据自动丢弃）。
-  static List<T> _parseRecords<T>(
-    dynamic raw,
-    T Function(Map<String, dynamic>) fromJson,
-  ) {
-    if (raw is! List<dynamic>) return <T>[];
-    return raw
-        .whereType<Map<String, dynamic>>()
-        .map(fromJson)
-        .take(_recordLimit)
-        .toList();
-  }
 
   /// 全字段状态拷贝（未覆盖项沿用当前 [_state]；新增字段统一在此透传，
   /// 各变更点不再手工罗列全部字段）。
@@ -245,6 +129,8 @@ class JourneyProgressService extends ChangeNotifier {
     Set<String>? unlockedAchievements,
     String? lastDailyDate,
     int? totalMeritEarned,
+    Map<String, int>? buildRunCounts,
+    Set<String>? grantedBuildPresets,
     int? phantomCycle,
     int? phantomTierCleared,
     String? phantomLastClearDate,
@@ -264,6 +150,9 @@ class JourneyProgressService extends ChangeNotifier {
             unlockedAchievements ?? _state.unlockedAchievements,
         lastDailyDate: lastDailyDate ?? _state.lastDailyDate,
         totalMeritEarned: totalMeritEarned ?? _state.totalMeritEarned,
+        buildRunCounts: buildRunCounts ?? _state.buildRunCounts,
+        grantedBuildPresets:
+            grantedBuildPresets ?? _state.grantedBuildPresets,
         phantomCycle: phantomCycle ?? _state.phantomCycle,
         phantomTierCleared: phantomTierCleared ?? _state.phantomTierCleared,
         phantomLastClearDate:
@@ -283,8 +172,7 @@ class JourneyProgressService extends ChangeNotifier {
         _ => element,
       };
 
-  /// 结算入账：[merit] 全额计入余额；首通（[cleared] 且 [levelNo] 超越最远
-  /// 记录）全账号共享天赋点池 +1；同时落西行记录与功德流水并远端同步。
+  /// 结算入账：功德全额入余额，首通共享天赋点池 +1，落记录/流水并同步远端。
   /// 返回 (实际入账功德, 是否首通)。
   Future<(int, bool)> settleRun({
     required int merit,
@@ -354,6 +242,9 @@ class JourneyProgressService extends ChangeNotifier {
     JourneyProgressSync.syncRunRecord(runRecord);
     // 结算尾部触发成就判定（还魂成就由 spendRevive 成功后单查触发）
     await evaluateAchievements();
+    // 推荐组合判定：通关且带齐必带槽位才计数/发奖；在常规成就后执行，
+    // 避免两者的成就解锁写入互相覆盖。
+    await settleBuildPresets(runDetail: runDetail, cleared: cleared);
     return (merit, firstClear);
   }
 
@@ -451,6 +342,8 @@ class JourneyProgressService extends ChangeNotifier {
       'unlocked_achievements': _state.unlockedAchievements.toList(),
       'last_daily_date': _state.lastDailyDate,
       'total_merit_earned': _state.totalMeritEarned,
+      'build_run_counts': _state.buildRunCounts,
+      'granted_build_presets': _state.grantedBuildPresets.toList(),
       'phantom_cycle': _state.phantomCycle,
       'phantom_tier_cleared': _state.phantomTierCleared,
       'phantom_last_clear_date': _state.phantomLastClearDate,
@@ -476,6 +369,7 @@ class JourneyProgressService extends ChangeNotifier {
       'selected_character': selectedCharacterCode,
       'last_daily_date': _state.lastDailyDate,
       'total_merit_earned': _state.totalMeritEarned,
+      'build_run_counts': _state.buildRunCounts,
       'phantom_cycle': _state.phantomCycle,
       'phantom_tier_cleared': _state.phantomTierCleared,
       'phantom_last_clear_date': _state.phantomLastClearDate,

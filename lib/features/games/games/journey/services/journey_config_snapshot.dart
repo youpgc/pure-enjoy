@@ -42,6 +42,9 @@ class JourneyConfigSnapshot {
   /// 统一解锁规则（journey_unlock_entries）；空=三类目标均不设门控。
   final List<JourneyUnlockEntryModel> unlockEntries;
 
+  /// 推荐组合方案（journey_build_presets）；空=暂未配置推荐玩法。
+  final List<JourneyBuildPresetModel> buildPresets;
+
   /// 维度槽互斥组（journey_slot_exclusive_groups）；空=运营关闭全部互斥，
   /// 表未加载时由组装侧回落内置种子。
   final List<JourneySlotExclusiveGroupModel> exclusiveSlotGroups;
@@ -124,6 +127,7 @@ class JourneyConfigSnapshot {
     this.evoRecipes = const <JourneyEvoRecipeModel>[],
     this.relicUnlocks = const <JourneyRelicUnlockModel>[],
     this.unlockEntries = const <JourneyUnlockEntryModel>[],
+    this.buildPresets = const <JourneyBuildPresetModel>[],
     this.exclusiveSlotGroups = const <JourneySlotExclusiveGroupModel>[],
     this.pickupConfigs = const <JourneyPickupConfigModel>[],
     this.dailyMaps = const <JourneyDailyMapModel>[],

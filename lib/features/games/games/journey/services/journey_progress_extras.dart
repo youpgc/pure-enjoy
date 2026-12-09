@@ -45,7 +45,7 @@ extension JourneyProgressExtras on JourneyProgressService {
     final userId = AuthService.instance.currentUserId;
     final gameId = JourneyConfigService.instance.cached?.gameId ?? '';
     if (userId == null || gameId.isEmpty) return;
-    final remote = await JourneyProgressSync.fetchUnlockedAchievementCodes(
+    final remote = await JourneyAchievementSync.fetchUnlockedAchievementCodes(
       gameId,
       userId,
     );
@@ -73,7 +73,7 @@ extension JourneyProgressExtras on JourneyProgressService {
     final userId = AuthService.instance.currentUserId;
     final gameId = JourneyConfigService.instance.cached?.gameId ?? '';
     if (userId == null || gameId.isEmpty) return const <String>[];
-    final newly = await JourneyProgressSync.evaluateAchievements(
+    final newly = await JourneyAchievementSync.evaluateAchievements(
       state: _state,
       gameId: gameId,
       userId: userId,

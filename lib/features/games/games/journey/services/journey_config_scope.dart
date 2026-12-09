@@ -24,6 +24,7 @@ enum JourneyConfigTable {
   evoRecipes('journey_evo_recipes', 'seq.asc'),
   relicUnlocks('journey_relic_unlocks', 'seq.asc'),
   unlockEntries('journey_unlock_entries', 'code.asc'),
+  buildPresets('journey_build_presets', 'sort_order.asc,code.asc'),
   pickups('journey_pickups', 'code.asc'),
   dailyMaps('journey_daily_maps', 'sort.asc'),
   phantomStages('journey_phantom_stages', 'tier.asc'),
@@ -127,7 +128,12 @@ extension JourneyConfigScopeTables on JourneyConfigScope {
           JourneyConfigTable.relicUnlocks,
           JourneyConfigTable.unlockEntries,
         },
-      JourneyConfigScope.achievements => base,
+      JourneyConfigScope.achievements => <JourneyConfigTable>{
+          ...base,
+          JourneyConfigTable.buildPresets,
+          JourneyConfigTable.weaponSlots,
+          JourneyConfigTable.monsters,
+        },
       // 战斗引擎帧内会读强度曲线、维度槽、掉落、法宝/妖王参数等，
       // 进战斗页一次性补齐全部表，避免对局中再发请求。
       JourneyConfigScope.battle => JourneyConfigTable.values.toSet(),

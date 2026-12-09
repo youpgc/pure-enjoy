@@ -11,6 +11,7 @@ export 'journey_config_models.dart';
 export 'journey_runtime_models.dart';
 export 'journey_weapon_level_model.dart';
 
+part 'journey_build_preset_model.dart';
 part 'journey_models_config.dart';
 part 'journey_models_battle.dart';
 part 'journey_models_cards.dart';

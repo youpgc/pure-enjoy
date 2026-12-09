@@ -100,7 +100,7 @@ extension JourneyProgressPhantom on JourneyProgressService {
       final userId = AuthService.instance.currentUserId;
       final gameId = JourneyConfigService.instance.cached?.gameId ?? '';
       if (userId != null && gameId.isNotEmpty) {
-        await JourneyProgressSync.unlockAchievementByCode(
+        await JourneyAchievementSync.unlockAchievementByCode(
           gameId: gameId,
           userId: userId,
           code: achievementCode,
