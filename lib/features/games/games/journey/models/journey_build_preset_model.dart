@@ -24,7 +24,8 @@ class JourneyBuildCondition {
 
 /// 后台可配的推荐组合方案（journey_build_presets 行）。
 /// 三类必带可自由组合：武器维度槽 / 被动法宝（加持）/ 触发法宝，
-/// 每类 0~6 项。推荐是系统给出的搭配范例，按玩法逻辑选取，不受玩家解锁态限制。
+/// 每类 0~6 项；出战角色为可选项，填写则要求本局以该角色出战。
+/// 推荐是系统给出的搭配范例，按玩法逻辑选取，不受玩家解锁态限制。
 class JourneyBuildPresetModel {
   final String code;
   final String name;
@@ -32,11 +33,10 @@ class JourneyBuildPresetModel {
   final List<String> requiredSlots;
   final List<String> requiredPassives;
   final List<String> requiredEffects;
+  final String requiredCharacter;
   final List<JourneyBuildCondition> extraConditions;
   final String achievementCode;
   final int meritReward;
-  final String unlockTargetKind;
-  final String unlockTargetCode;
   final int sortOrder;
   final bool enabled;
 
@@ -47,11 +47,10 @@ class JourneyBuildPresetModel {
     this.requiredSlots = const <String>[],
     this.requiredPassives = const <String>[],
     this.requiredEffects = const <String>[],
+    this.requiredCharacter = '',
     this.extraConditions = const <JourneyBuildCondition>[],
     this.achievementCode = '',
     this.meritReward = 0,
-    this.unlockTargetKind = '',
-    this.unlockTargetCode = '',
     this.sortOrder = 0,
     this.enabled = true,
   });
@@ -64,6 +63,7 @@ class JourneyBuildPresetModel {
       requiredSlots: _codeList(json['required_slots']),
       requiredPassives: _codeList(json['required_passives']),
       requiredEffects: _codeList(json['required_effects']),
+      requiredCharacter: json['required_character']?.toString() ?? '',
       extraConditions: json['extra_conditions'] is List
           ? (json['extra_conditions'] as List)
               .whereType<Map<String, dynamic>>()
@@ -72,8 +72,6 @@ class JourneyBuildPresetModel {
           : const <JourneyBuildCondition>[],
       achievementCode: json['achievement_code']?.toString() ?? '',
       meritReward: (json['merit_reward'] as num?)?.toInt() ?? 0,
-      unlockTargetKind: json['unlock_target_kind']?.toString() ?? '',
-      unlockTargetCode: json['unlock_target_code']?.toString() ?? '',
       sortOrder: (json['sort_order'] as num?)?.toInt() ?? 0,
       enabled: json['enabled'] as bool? ?? true,
     );

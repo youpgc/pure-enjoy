@@ -125,6 +125,10 @@ class JourneyBuildPresetTab extends StatelessWidget {
       for (final m in snapshot?.monsters ?? const <JourneyMonsterModel>[])
         m.code: m.name,
     };
+    final characterNames = <String, String>{
+      for (final c in snapshot?.characters ?? const <JourneyCharacterModel>[])
+        c.code: c.name,
+    };
     final sorted = presets.toList()..sort((a, b) => a.sortOrder - b.sortOrder);
     return ListView.separated(
       padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
@@ -194,6 +198,13 @@ class JourneyBuildPresetTab extends StatelessWidget {
                     _weaponTile(code, snapshot),
                 ],
               ),
+              if (preset.requiredCharacter.isNotEmpty) ...<Widget>[
+                const SizedBox(height: 8),
+                Text(
+                  '出战角色：${characterNames[preset.requiredCharacter] ?? preset.requiredCharacter}',
+                  style: JourneyTheme.caption,
+                ),
+              ],
               if (preset.extraConditions.isNotEmpty) ...<Widget>[
                 const SizedBox(height: 8),
                 Text(

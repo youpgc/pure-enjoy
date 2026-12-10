@@ -37,6 +37,7 @@ extension JourneyProgressBuild on JourneyProgressService {
     final heldSlots = slots.keys.map((k) => k.toString()).toSet();
     final heldPassives = _codeSet(runDetail['passives']);
     final heldEffects = _codeSet(runDetail['effects']);
+    final usedCharacter = runDetail['character_code']?.toString() ?? '';
 
     final counts = <String, int>{..._state.buildRunCounts};
     final hits = <JourneyBuildPresetModel>[];
@@ -46,6 +47,11 @@ extension JourneyProgressBuild on JourneyProgressService {
       if (!preset.requiredSlots.every(heldSlots.contains)) continue;
       if (!preset.requiredPassives.every(heldPassives.contains)) continue;
       if (!preset.requiredEffects.every(heldEffects.contains)) continue;
+      // 出战角色可选项：填了才要求本局角色一致，空则不限制。
+      if (preset.requiredCharacter.isNotEmpty &&
+          preset.requiredCharacter != usedCharacter) {
+        continue;
+      }
       hits.add(preset);
       counts[preset.code] = (counts[preset.code] ?? 0) + 1;
     }
@@ -120,8 +126,7 @@ extension JourneyProgressBuild on JourneyProgressService {
     }
   }
 
-  /// 一次性功德与目标解锁：功德写流水并同步远端，目标只有配置了类型与
-  /// 编码才写入解锁集（跳过功德消费）。发奖标记与功德/解锁同批落盘，
+  /// 一次性功德奖励：写流水并同步远端，发奖标记与功德同批落盘，
   /// 点亮失败重入时据此跳过，避免重复发放。
   Future<void> _grantBuildReward(
     JourneyBuildPresetModel preset,
@@ -152,23 +157,10 @@ extension JourneyProgressBuild on JourneyProgressService {
       ].take(JourneyProgressService._recordLimit).toList();
     }
 
-    final kind = preset.unlockTargetKind;
-    final target = preset.unlockTargetCode;
-    Set<String>? entries;
-    Set<String>? weapons;
-    if (kind.isNotEmpty && target.isNotEmpty && !isUnlockGranted(kind, target)) {
-      entries = <String>{..._state.unlockedEntries, '$kind:$target'};
-      if (kind == 'weapon' || kind == 'passive') {
-        weapons = <String>{..._state.unlockedWeapons, target};
-      }
-    }
-
     _state = _copyState(
       meritBalance: newBalance,
       totalMeritEarned: newTotalEarned,
       meritRecords: newRecords,
-      unlockedEntries: entries,
-      unlockedWeapons: weapons,
       grantedBuildPresets: <String>{
         ..._state.grantedBuildPresets,
         preset.code,

@@ -135,7 +135,7 @@ extension JourneyConfigScopeTables on JourneyConfigScope {
           JourneyConfigTable.weaponSlots,
           JourneyConfigTable.monsters,
         },
-      // 推荐玩法独立入口：三类搭配需维度槽、法宝与妖王名称，
+      // 推荐玩法独立入口：三类搭配需维度槽、法宝、妖王与出战角色名称，
       // 自带 weapons 表取法宝名称/介绍，不依赖成就页预加载。
       JourneyConfigScope.buildPresets => <JourneyConfigTable>{
           ...base,
@@ -143,6 +143,7 @@ extension JourneyConfigScopeTables on JourneyConfigScope {
           JourneyConfigTable.weapons,
           JourneyConfigTable.weaponSlots,
           JourneyConfigTable.monsters,
+          JourneyConfigTable.characters,
         },
       // 战斗引擎帧内会读强度曲线、维度槽、掉落、法宝/妖王参数等，
       // 进战斗页一次性补齐全部表，避免对局中再发请求。
