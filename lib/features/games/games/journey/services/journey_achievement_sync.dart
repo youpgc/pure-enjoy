@@ -5,6 +5,14 @@ import '../../../../../services/error_reporter.dart';
 import '../models/journey_models.dart';
 import 'journey_progress_queries.dart';
 
+/// 成就条件阈值：数值型条件 value 为数字，build_used 等编码型条件
+/// value 为方案 code（字符串）；后者不参与阈值判定，统一归零。
+int _conditionValueInt(Object? value) {
+  if (value is num) return value.toInt();
+  if (value is String) return int.tryParse(value) ?? 0;
+  return 0;
+}
+
 /// 西行·成就远端体系：条件判定、按码解锁、成就定义缓存与轻量模型。
 /// 从进度同步助手拆出，独立承载 game_achievements / user_game_achievements
 /// 的拉取与写入，全部 best-effort（失败静默/仅调试输出，不抛出）。
@@ -65,7 +73,7 @@ class JourneyAchievementSync {
         final code = row['code'] as String? ?? '';
         final condition = (row['condition'] as Map<String, dynamic>?) ??
             const <String, dynamic>{};
-        final value = (condition['value'] as num?)?.toInt() ?? 0;
+        final value = _conditionValueInt(condition['value']);
         final satisfied = switch (condition['type']?.toString()) {
           'level_cleared' => value <= state.farthestLevelNo,
           'total_kills' => value <= state.totalKills,
@@ -215,7 +223,7 @@ class JourneyAchievementDef {
       name: json['name'] as String? ?? '',
       description: json['description'] as String? ?? '',
       conditionType: condition['type']?.toString() ?? '',
-      conditionValue: (condition['value'] as num?)?.toInt() ?? 0,
+      conditionValue: _conditionValueInt(condition['value']),
     );
   }
 }
