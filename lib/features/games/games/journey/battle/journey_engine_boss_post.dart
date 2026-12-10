@@ -61,8 +61,12 @@ extension JourneyBossPostSpawn on JourneyFlameGame {
           .where((m) => m.code == partnerCode && m.isBoss)
           .toList(growable: false);
       if (partners.isNotEmpty) {
-        final offset =
-            game.battleNum('boss', 'bond_pair_offset', kJourneyBondPairOffset);
+        final offset = journeyBossArrivalSpacing(
+            game, 'bond_pair_offset', kJourneyBondPairOffset);
+        // 按一屏可视跨度排布：右侧放不下则改向左偏，避免边界钳制压扁间距。
+        final pairX = bossPos.x + offset <= game.worldSize - 60
+            ? bossPos.x + offset
+            : bossPos.x - offset;
         final partner = JourneyMonsterComponent(
           game: game,
           model: partners.first,
@@ -70,7 +74,7 @@ extension JourneyBossPostSpawn on JourneyFlameGame {
           hpBuffMult: game.bossHpBuffMult,
           bossLvHpTerm: true,
           position: Vector2(
-            (bossPos.x + offset).clamp(60.0, game.worldSize - 60),
+            pairX.clamp(60.0, game.worldSize - 60),
             bossPos.y.clamp(60.0, game.worldSize - 60),
           ),
         );

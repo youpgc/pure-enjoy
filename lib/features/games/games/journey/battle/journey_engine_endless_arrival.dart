@@ -109,7 +109,11 @@ List<_EndlessBossArrivalItem> _planEndlessBossBatch(
     final model = _randomTideBoss(game, n, extraExcluded: batchExcluded);
     if (model == null) break;
     final companions = journeyTriadCompanionsOf(model.code);
-    final pos = _endlessBossSpawnPos(game);
+    // 本批已规划落点一并作锚点，避免同批独立妖王彼此落得过近。
+    final pos = _endlessBossSpawnPos(
+      game,
+      extraAnchors: <Vector2>[for (final it in items) it.position],
+    );
     if (companions != null) {
       // 同场组整组各占配额：名额按实际组大小预留，不足则跳过本组换抽。
       if (items.length + 1 + companions.length > count) {
@@ -119,8 +123,8 @@ List<_EndlessBossArrivalItem> _planEndlessBossBatch(
       }
       // 整组按正多边形展开：本体为朝上的伙伴预留两档半径，避免边缘
       // 逐点钳制把顶点压扁（伙伴最远落在本体上方两倍半径处）。
-      final side = game
-          .battleNum('boss', 'triad_pair_offset', kJourneyTriadPairOffset);
+      final side = journeyBossArrivalSpacing(
+          game, 'triad_pair_offset', kJourneyTriadPairOffset);
       final radius = side / (2 * math.sin(math.pi / (1 + companions.length)));
       pos.y = pos.y.clamp(60 + 2 * radius, game.worldSize - 60);
       pos.x = pos.x.clamp(60 + radius, game.worldSize - 60 - radius);
@@ -218,13 +222,17 @@ void _summonEndlessBossAt(
         .where((m) => m.code == partnerCode && m.isBoss)
         .toList(growable: false);
     if (partners.isNotEmpty) {
-      final offset = game.battleNum(
-          'boss', 'bond_pair_offset', kJourneyBondPairOffset);
+      final offset = journeyBossArrivalSpacing(
+          game, 'bond_pair_offset', kJourneyBondPairOffset);
+      // 按一屏可视跨度排布：右侧放不下则改向左偏，避免边界钳制压扁间距。
+      final pairX = position.x + offset <= game.worldSize - 60
+          ? position.x + offset
+          : position.x - offset;
       _summonEndlessBossAt(
         game,
         partners.first,
         Vector2(
-          (position.x + offset).clamp(60.0, game.worldSize - 60),
+          pairX.clamp(60.0, game.worldSize - 60),
           position.y.clamp(60.0, game.worldSize - 60),
         ),
         n,
@@ -239,12 +247,18 @@ void _summonEndlessBossAt(
 
 /// 妖王降临点：全图均匀取样，与在场存活妖王的锚点（home）保持最小间距——
 /// 领地不重叠；取样未命中时取间距最大候选兜底。
-Vector2 _endlessBossSpawnPos(JourneyFlameGame game) {
-  final minDist =
+Vector2 _endlessBossSpawnPos(
+  JourneyFlameGame game, {
+  List<Vector2> extraAnchors = const <Vector2>[],
+}) {
+  final configured =
       game.config?.endlessBossSpreadMinDist ?? kJourneyEndlessBossSpreadMinDist;
+  // 独立妖王落点取一屏可视跨度，配置值更大时从配置。
+  final minDist = math.max(configured, journeyBossVisibleSpan(game));
   final anchors = <Vector2>[
     for (final m in game.monsters)
       if (!m.isDead && m.model.isBoss) m.home,
+    ...extraAnchors,
   ];
   Vector2? best;
   var bestScore = -1.0;

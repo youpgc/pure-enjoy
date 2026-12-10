@@ -30,19 +30,57 @@ List<String>? journeyTriadCompanionsOf(String code) {
       .toList(growable: false);
 }
 
+/// 一屏可视跨度（世界单位）：取相机可见区域的短边，两侧各扣体型留白，
+/// 使落在本体两侧的同场妖王完整入屏、彼此同屏可见。取短边而非宽度，
+/// 避免横屏时正多边形的垂直跨度超过屏高、伙伴出屏；视口未就绪或过窄
+/// 时用兜底屏宽推得的可视跨度。
+double journeyBossVisibleSpan(JourneyFlameGame game) {
+  final visible = game.camera.visibleWorldRect;
+  final screen = visible.isEmpty
+      ? 0.0
+      : math.min(visible.width, visible.height);
+  final span = screen > 0
+      ? screen - 2 * kJourneyBossArrivalEdgeInset
+      : 0.0;
+  return span > 0
+      ? span
+      : kJourneyBossArrivalScreenSpanFallback -
+          2 * kJourneyBossArrivalEdgeInset;
+}
+
+/// 妖王降临落点的最小间距（世界单位）：以一屏可视跨度为下限，
+/// 既便于逐个拉扯击杀、不被群引，又保证同场组能同屏看到完整妖王；
+/// 视口尚未就绪（首帧/无尺寸）时用兜底值。配置值更大时以配置为准。
+double journeyBossArrivalSpacing(
+  JourneyFlameGame game,
+  String param,
+  double fallback,
+) {
+  return math.max(
+    game.battleNum('boss', param, fallback),
+    journeyBossVisibleSpan(game),
+  );
+}
+
 /// 同场伙伴落点：本体占正多边形顶点 0，伙伴按 slot 依次取后续顶点；
-/// 相邻成员间距由 boss.triad_pair_offset 配置。
+/// 相邻成员间距取一屏可视跨度（[journeyBossArrivalSpacing]），配置值更大从配置。
 Vector2 journeyTriadSlotPos(
   JourneyFlameGame game, Vector2 base, int slot, int groupSize,
 ) {
-  final side =
-      game.battleNum('boss', 'triad_pair_offset', kJourneyTriadPairOffset);
+  final side = journeyBossArrivalSpacing(
+      game, 'triad_pair_offset', kJourneyTriadPairOffset);
   final n = groupSize < 2 ? 2 : groupSize;
   final radius = side / (2 * math.sin(math.pi / n));
-  final angle = math.pi / 2 + slot * 2 * math.pi / n;
+  // 本体固定在 base。默认伙伴朝上；上方放不下且下方够时整组翻转朝下，
+  // 避免边缘钳制把正多边形压扁、破坏可视跨度。
+  final flip = base.y - 2 * radius < 60 &&
+      base.y + 2 * radius <= game.worldSize - 60;
+  final baseAngle = flip ? -math.pi / 2 : math.pi / 2;
+  final angle = baseAngle + slot * 2 * math.pi / n;
   return Vector2(
-    (base.x + math.cos(angle) * radius).clamp(60.0, game.worldSize - 60),
-    (base.y - radius + math.sin(angle) * radius)
+    (base.x + (math.cos(angle) - math.cos(baseAngle)) * radius)
+        .clamp(60.0, game.worldSize - 60),
+    (base.y + (math.sin(angle) - math.sin(baseAngle)) * radius)
         .clamp(60.0, game.worldSize - 60),
   );
 }

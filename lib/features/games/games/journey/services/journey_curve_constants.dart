@@ -155,6 +155,14 @@ const double kJourneyBondPairOffset = 90;
 /// journey_battle_params.boss.triad_pair_offset 可覆盖。
 const double kJourneyTriadPairOffset = 120;
 
+/// 妖王降临落点的兜底屏宽（世界单位）：相机视口尚未就绪（首帧、无尺寸）
+/// 时按一屏估计，再扣侧边留白得到可视跨度，保证同场妖王仍彼此拉开。
+const double kJourneyBossArrivalScreenSpanFallback = 700;
+
+/// 妖王完整入屏的侧边留白（世界单位）：一屏可视短边两侧各扣该值，
+/// 使落在两端的妖王体型完整可见，同场组三只/两只可同屏辨识。
+const double kJourneyBossArrivalEdgeInset = 60;
+
 /// 无尽模式专属升级需求曲线参数（主线/每日保持 12+7×lv^1.5 不变）：
 /// need(lv) = base + per_lv × lv^pow。产出侧三类怪（普通/精英/妖王）
 /// 的经验共享同一个波次成长乘区（exp_wave_gain），妖王经验另用独立
