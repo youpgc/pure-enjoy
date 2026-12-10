@@ -40,6 +40,9 @@ class JourneyMonsterComponent extends PositionComponent
             (game.battleNum('monster', 'contact_base', 0.85) +
                 clampJourneyBuff(game, buffMult) *
                     game.battleNum('monster', 'contact_per_buff', 0.2)) {
+    // 构造时锁定刷新点为归位锚点：若等到脱战首次读取才 clone，
+    // 生成即接战的怪会把追击/冲撞后的偏离位置误当成驻守点。
+    home = position.clone();
     // 护甲：journey_monster_params.armor 逐怪覆盖优先；缺省按 AI 档兜底
     // （普通 25 / 精英 40 / 妖王按西游背景定档表），同 armor/(armor+K) 曲线
     bonusArmor = game.monsterParam(
@@ -219,8 +222,8 @@ class JourneyMonsterComponent extends PositionComponent
   /// 位移跳过，恢复普通占位与接触伤害，不得判定撞开角色。
   bool get isCharging => _chargePhase == 2 && rootTimer <= 0;
 
-  // 驻守坐标（脱战后归位）
-  late final Vector2 home = position.clone();
+  /// 驻守坐标（脱战后归位）：构造时捕获刷新点，追击/冲撞不改变锚点。
+  late final Vector2 home;
 
   /// 领地半径（endless 妖王潮降临赋值；null=按 isBoss 默认两半径口径）：
   /// 软领地——侦测圈=领地半径（玩家进圈才接战），追出领地 ×leash 倍率
