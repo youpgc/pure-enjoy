@@ -21,10 +21,12 @@ void tickBossSpawnCountdown(JourneyFlameGame game, double dt) {
   if (game._bossSpawnCountdown <= 0) {
     clearBossArrivalPhantom(game);
     game.controller.hud.bossSpawnIn.value = 0;
-    game.spawnBossAtPost();
+    // 本体播报先入列（带场次 note），随后 spawnBossAtPost 内同场伙伴逐个入列，
+    // 使横幅顺序与本体的主次一致。banner 为同步 notifier，同帧写不同文本各成一条。
     final note = bossFightNote(game, 1);
     final label = note.isEmpty ? '' : ' · $note';
     game.controller.onBossSpawn('${game.bossModel?.name ?? '妖王'}$label');
+    game.spawnBossAtPost();
     return;
   }
   final left = game._bossSpawnCountdown.ceil();

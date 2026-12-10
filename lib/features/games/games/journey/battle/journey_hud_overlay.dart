@@ -99,6 +99,9 @@ class JourneyHudOverlay extends StatelessWidget {
               // 妖王大血条：角标条下方留距，水平居中，宽 81% 屏
               const SizedBox(height: _kBossBarGap),
               Center(child: JourneyBossHpBar(controller: controller)),
+              // 对局横幅挂在血条之后随信息列自然下移：血条空则贴角标条、
+              // 入列则随之下移，始终避开 6×3 槽栏且不盖血条。空态零高不占位。
+              Center(child: JourneyBattleBanner(controller: controller)),
             ],
           ),
         ),
@@ -111,8 +114,6 @@ class JourneyHudOverlay extends StatelessWidget {
             onTap: onMinimapTap,
           ),
         ),
-        // 对局横幅（节点11）：开场难名/妖王降临/伏诛/里程碑各自成条、互不覆盖
-        JourneyBattleBanner(controller: controller),
         Positioned(
           // 罗盘紧贴小地图下沿，间距由顶部几何常量推导
           top: safeTop +
