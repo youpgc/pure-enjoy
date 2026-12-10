@@ -12,7 +12,12 @@ Map<String, int> _parseBuildRunCounts(dynamic raw) {
   return parsed;
 }
 
-/// 西行·推荐组合玩法结算：按本局持有的维度槽判定方案达成，
+/// 结算快照的法宝列表转编码集合；结构异常返回空集。
+Set<String> _codeSet(dynamic raw) => raw is List
+    ? raw.map((e) => e.toString()).toSet()
+    : const <String>{};
+
+/// 西行·推荐组合玩法结算：按本局持有的三类必带判定方案达成，
 /// 达成后解锁成就、发一次性功德并免功德解锁目标。
 /// 独立 part 访问宿主私有进度状态，避免第二份真源。
 extension JourneyProgressBuild on JourneyProgressService {
@@ -29,15 +34,18 @@ extension JourneyProgressBuild on JourneyProgressService {
     if (presets.isEmpty) return;
     final slots = runDetail['weapon_slots'];
     if (slots is! Map) return;
-    final held = slots.keys.map((k) => k.toString()).toSet();
+    final heldSlots = slots.keys.map((k) => k.toString()).toSet();
+    final heldPassives = _codeSet(runDetail['passives']);
+    final heldEffects = _codeSet(runDetail['effects']);
 
     final counts = <String, int>{..._state.buildRunCounts};
     final hits = <JourneyBuildPresetModel>[];
     for (final preset in presets) {
-      if (preset.requiredSlots.isEmpty ||
-          !preset.requiredSlots.every(held.contains)) {
-        continue;
-      }
+      // 三类必带各自子集匹配；空类自动满足，兼容只配维度槽的旧方案。
+      if (preset.requiredSlots.isEmpty) continue;
+      if (!preset.requiredSlots.every(heldSlots.contains)) continue;
+      if (!preset.requiredPassives.every(heldPassives.contains)) continue;
+      if (!preset.requiredEffects.every(heldEffects.contains)) continue;
       hits.add(preset);
       counts[preset.code] = (counts[preset.code] ?? 0) + 1;
     }

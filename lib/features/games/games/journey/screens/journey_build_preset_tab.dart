@@ -1,13 +1,16 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 
+import '../battle/journey_sprites.dart';
 import '../models/journey_models.dart';
 import '../services/journey_config_service.dart';
 import '../services/journey_progress_service.dart';
 import '../widgets/journey_theme.dart';
 import '../widgets/journey_widgets.dart';
 
-/// 成就页「推荐玩法」页签：展示后台可配的推荐组合、必带槽位与达成状态。
-/// 只读取快照与进度，不做任何写入；未配置时给空态提示。
+/// 推荐玩法独立页的内容区：每套组合按三类自由搭配展示
+/// （武器维度槽 / 被动法宝 / 触发法宝），每格图标+名称+效果，
+/// 附附加条件、达成态与功德奖励；只读取快照与进度，不做任何写入。
 class JourneyBuildPresetTab extends StatelessWidget {
   const JourneyBuildPresetTab({super.key});
 
@@ -30,6 +33,79 @@ class JourneyBuildPresetTab extends StatelessWidget {
         _ => '附加条件暂未支持',
       };
 
+  /// 单个搭配格：图标随分类取维度槽或法宝，未配定义时按编码兜底显示。
+  Widget _tile({
+    required String icon,
+    required String name,
+    required String effect,
+    required IconData fallbackIcon,
+  }) {
+    return Expanded(
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
+        decoration: JourneyTheme.panelDecoration(
+          color: JourneyTheme.bgDeep,
+          stroke: JourneyTheme.panelStroke,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            SvgPicture.asset(
+              icon,
+              width: 26,
+              height: 26,
+              errorBuilder: (_, __, ___) => Icon(
+                fallbackIcon,
+                color: JourneyTheme.gold,
+                size: 22,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(name, style: JourneyTheme.caption, textAlign: TextAlign.center),
+            const SizedBox(height: 2),
+            Text(
+              effect,
+              style: JourneyTheme.faint,
+              textAlign: TextAlign.center,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// 一组搭配：标题 + 每排最多 3 格；空组不渲染。
+  Widget _group({
+    required String title,
+    required List<Widget> tiles,
+  }) {
+    if (tiles.isEmpty) return const SizedBox.shrink();
+    final rows = <Widget>[];
+    for (var i = 0; i < tiles.length; i += 3) {
+      final end = (i + 3 < tiles.length ? i + 3 : tiles.length);
+      final rowTiles = <Widget>[...tiles.sublist(i, end)];
+      for (var pad = end - i; pad < 3; pad++) {
+        rowTiles.add(const Expanded(child: SizedBox.shrink()));
+      }
+      rows.add(Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: rowTiles,
+      ));
+      if (end < tiles.length) rows.add(const SizedBox(height: 8));
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        const SizedBox(height: 8),
+        Text(title, style: JourneyTheme.caption),
+        const SizedBox(height: 4),
+        ...rows,
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final presets = JourneyConfigService.instance.cached?.buildPresets ??
@@ -39,17 +115,14 @@ class JourneyBuildPresetTab extends StatelessWidget {
         child: Text('暂无推荐组合', style: JourneyTheme.faint),
       );
     }
+    final snapshot = JourneyConfigService.instance.cached;
     final progress = JourneyProgressService.instance.state;
     final unlocked = progress.unlockedAchievements;
     final counts = progress.buildRunCounts;
-    final slotNames = <String, String>{
-      for (final s in JourneyConfigService.instance.cached?.slotDefs ??
-          const <JourneySlotDefModel>[])
-        s.code: s.name,
-    };
+    final slotDefs = snapshot?.slotDefMap() ??
+        const <String, JourneySlotDefModel>{};
     final monsterNames = <String, String>{
-      for (final m in JourneyConfigService.instance.cached?.monsters ??
-          const <JourneyMonsterModel>[])
+      for (final m in snapshot?.monsters ?? const <JourneyMonsterModel>[])
         m.code: m.name,
     };
     final sorted = presets.toList()..sort((a, b) => a.sortOrder - b.sortOrder);
@@ -61,6 +134,7 @@ class JourneyBuildPresetTab extends StatelessWidget {
         final preset = sorted[index];
         final lit = unlocked.contains(preset.achievementCode);
         return JourneyCard(
+          qualityColor: lit ? JourneyTheme.gold : null,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
@@ -94,16 +168,39 @@ class JourneyBuildPresetTab extends StatelessWidget {
                 const SizedBox(height: 6),
                 Text(preset.description, style: JourneyTheme.faint),
               ],
-              const SizedBox(height: 8),
-              Text(
-                '必带槽位：${preset.requiredSlots.map((c) => slotNames[c] ?? c).join('、')}',
-                style: JourneyTheme.caption,
+              _group(
+                title: '武器维度槽',
+                tiles: <Widget>[
+                  for (final code in preset.requiredSlots)
+                    _tile(
+                      icon: JourneySprites.slotIcon(code),
+                      name: slotDefs[code]?.name ?? code,
+                      effect: slotDefs[code]?.effectPerLevel ?? '',
+                      fallbackIcon: Icons.category,
+                    ),
+                ],
               ),
-              if (preset.extraConditions.isNotEmpty)
+              _group(
+                title: '加持法宝（被动）',
+                tiles: <Widget>[
+                  for (final code in preset.requiredPassives)
+                    _weaponTile(code, snapshot),
+                ],
+              ),
+              _group(
+                title: '触发法宝',
+                tiles: <Widget>[
+                  for (final code in preset.requiredEffects)
+                    _weaponTile(code, snapshot),
+                ],
+              ),
+              if (preset.extraConditions.isNotEmpty) ...<Widget>[
+                const SizedBox(height: 8),
                 Text(
                   '附加条件：${preset.extraConditions.map((c) => _conditionText(c, monsterNames, progress, preset.code)).join('；')}',
                   style: JourneyTheme.caption,
                 ),
+              ],
               const SizedBox(height: 4),
               Text(
                 '已通关 ${counts[preset.code] ?? 0} 局 · 达成奖励 ${preset.meritReward} 功德',
@@ -113,6 +210,17 @@ class JourneyBuildPresetTab extends StatelessWidget {
           ),
         );
       },
+    );
+  }
+
+  /// 法宝格：从快照取图标/名称/效果，缺失时按编码兜底。
+  Widget _weaponTile(String code, JourneyConfigSnapshot? snapshot) {
+    final weapon = snapshot?.weaponOf(code);
+    return _tile(
+      icon: JourneySprites.weapon(code),
+      name: weapon?.name ?? code,
+      effect: weapon?.desc ?? '',
+      fallbackIcon: Icons.auto_awesome,
     );
   }
 }

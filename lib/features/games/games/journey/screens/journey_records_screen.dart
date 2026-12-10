@@ -7,10 +7,9 @@ import '../widgets/journey_theme.dart';
 import '../widgets/journey_widgets.dart';
 import '../widgets/journey_loading.dart';
 import '../widgets/journey_load_error.dart';
-import 'journey_build_preset_tab.dart';
-import 'journey_compendium_widgets.dart';
 
 /// 西行履历·成就页：已解锁点亮金标，未解锁灰显。
+/// 推荐玩法已拆为独立入口，本页只承载成就列表。
 
 // ---- 成就页 ----
 
@@ -27,9 +26,6 @@ class _JourneyAchievementsScreenState extends State<JourneyAchievementsScreen> {
   /// 成就定义行（节点10）：gameId 拉取 game_achievements（内存缓存）。
   List<JourneyAchievementDef> _achievements = const <JourneyAchievementDef>[];
   bool _loading = true;
-
-  /// 页签：成就列表 / 推荐玩法。
-  int _tab = 0;
 
   @override
   void initState() {
@@ -92,28 +88,7 @@ class _JourneyAchievementsScreenState extends State<JourneyAchievementsScreen> {
     final unlocked = JourneyProgressService.instance.state.unlockedAchievements;
     return JourneyPageScaffold(
       title: '成就',
-      body: Column(
-        children: <Widget>[
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-            child: Row(
-              children: <Widget>[
-                JourneyCompendiumTabChip(
-                  label: '成就',
-                  selected: _tab == 0,
-                  onTap: () => setState(() => _tab = 0),
-                ),
-                JourneyCompendiumTabChip(
-                  label: '推荐玩法',
-                  selected: _tab == 1,
-                  onTap: () => setState(() => _tab = 1),
-                ),
-              ],
-            ),
-          ),
-          Expanded(child: _tab == 0 ? _achievementList(unlocked) : const JourneyBuildPresetTab()),
-        ],
-      ),
+      body: _achievementList(unlocked),
     );
   }
 

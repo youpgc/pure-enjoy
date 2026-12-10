@@ -363,6 +363,24 @@ mult = 1 + 对局分钟 × 0.30(时间斜率) + 关卡难度 × 0.04，钳 ≤ 6
 
 > 周期寻猎由特效法宝「聚妖幡」提供，不再占用维度槽，见第 7 节。
 
+### 5.1 玩法推荐三类自由组合（journey_build_presets，成就页「推荐玩法」页签）
+
+推荐玩法按三类分别配置，每类 0~6 项自由组合（如维度槽 4 + 被动 3 + 触发 2，或 6+6+6），不固定满 6：
+
+- `required_slots`：武器维度槽 code 数组，按 `journey_weapon_slots` 取图标、名称与每级效果；
+- `required_passives`：被动法宝（加持）code 数组，按 `journey_weapons` 的 `category=passive` 取图标与说明；
+- `required_effects`：触发法宝 code 数组，按 `journey_weapons` 的 `category=effect` 取图标与说明。
+
+App 每类自成一个分区、每排 3 格渲染，未配定义时退回编码显示；空类不渲染。后台「角色与养成 → 玩法推荐」页三类各用多选下拉（选项来自维度槽表与法宝表按分类过滤），避免手输编码出错，每类上限 6。
+
+判定口径：通关结算时三类各自子集匹配——`required_slots` 对局内武器维度槽、`required_passives` 对 `passives`、`required_effects` 对 `effects`，每类 `.every(held.contains)`；空类自动满足，兼容只配维度槽的旧方案。三类全满足才计入该组合通关局数；附加条件 `extra_conditions` 另须全部满足才解锁成就并发一次性功德。达成后可在成就页看到该组合「已达成」。
+
+奖励口径：以功德奖励为主（8 套各 2000 功德），不额外白送角色/法宝/槽位，避免绕开门控与功德消耗体系。`unlock_target_kind` / `unlock_target_code`（免功德解锁目标）两字段与后台「解锁目标类型/编码」配置项保留，供运营按需启用；当前 8 套均为空，App 侧 `kind`/`target` 任一为空即跳过目标解锁，只发功德。
+
+推荐口径：玩法推荐是系统给出的搭配范例，只按玩法逻辑选取，不受玩家解锁态限制。门控法宝（`jinlan_kasha`、`feilong_staff`、`bihuo_zhao`、`huntian_ling`、`fenghuo_lun`、`qixing_jian`、`juyao_fan`）可作必带作为玩法核心；其解锁条件均为独立成就（如 `journey_robe_bestowed`、`journey_neza_wheel`），不含 `journey_build_*`，玩家未解锁时自行通过对应条件达成即可，与推荐不冲突。局内未持有必带项时该套不计达成，属正常养成目标。
+
+`game_achievements` 中 `journey_build_*` 的 `condition.value` 为方案 code 字符串（如 `build_petu`），解析阈值时必须兼容字符串，不能用数值强转；这类成就由组合结算按 code 直接解锁，不参与数值条件判定。
+
 ---
 
 ## 6. 被动法宝（14，journey_weapon_params 后台可逐键改）

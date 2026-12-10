@@ -21,6 +21,7 @@ import 'journey_compendium_monsters.dart';
 import 'journey_compendium_slots.dart';
 import 'journey_records_screen.dart';
 import 'journey_record_lists.dart';
+import 'journey_build_presets_screen.dart';
 import 'journey_hub_actions.dart';
 import 'journey_hub_mode_entries.dart';
 import '../widgets/journey_entry_card.dart';
@@ -238,6 +239,8 @@ class _JourneyHubScreenState extends State<JourneyHubScreen> {
           onTap: () => _push(const JourneyRunRecordsScreen())),
       (icon: Icons.emoji_events, label: '成就',
           onTap: () => _push(const JourneyAchievementsScreen())),
+      (icon: Icons.explore, label: '推荐玩法',
+          onTap: () => _push(const JourneyBuildPresetsScreen())),
       (icon: Icons.leaderboard, label: '西行排行',
           onTap: () => _runLocked(() => openJourneyLeaderboard(
                 context,

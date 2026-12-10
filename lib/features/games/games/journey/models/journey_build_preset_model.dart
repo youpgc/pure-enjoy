@@ -23,12 +23,15 @@ class JourneyBuildCondition {
 }
 
 /// 后台可配的推荐组合方案（journey_build_presets 行）。
-/// 必带条件只用维度槽：法宝未解锁不进三选一池，写入必带会死锁。
+/// 三类必带可自由组合：武器维度槽 / 被动法宝（加持）/ 触发法宝，
+/// 每类 0~6 项。推荐是系统给出的搭配范例，按玩法逻辑选取，不受玩家解锁态限制。
 class JourneyBuildPresetModel {
   final String code;
   final String name;
   final String description;
   final List<String> requiredSlots;
+  final List<String> requiredPassives;
+  final List<String> requiredEffects;
   final List<JourneyBuildCondition> extraConditions;
   final String achievementCode;
   final int meritReward;
@@ -42,6 +45,8 @@ class JourneyBuildPresetModel {
     this.name = '',
     this.description = '',
     this.requiredSlots = const <String>[],
+    this.requiredPassives = const <String>[],
+    this.requiredEffects = const <String>[],
     this.extraConditions = const <JourneyBuildCondition>[],
     this.achievementCode = '',
     this.meritReward = 0,
@@ -52,17 +57,15 @@ class JourneyBuildPresetModel {
   });
 
   factory JourneyBuildPresetModel.fromJson(Map<String, dynamic> json) {
-    final slots = json['required_slots'];
-    final conditions = json['extra_conditions'];
     return JourneyBuildPresetModel(
       code: json['code']?.toString() ?? '',
       name: json['name']?.toString() ?? '',
       description: json['description']?.toString() ?? '',
-      requiredSlots: slots is List
-          ? slots.map((e) => e.toString()).toList(growable: false)
-          : const <String>[],
-      extraConditions: conditions is List
-          ? conditions
+      requiredSlots: _codeList(json['required_slots']),
+      requiredPassives: _codeList(json['required_passives']),
+      requiredEffects: _codeList(json['required_effects']),
+      extraConditions: json['extra_conditions'] is List
+          ? (json['extra_conditions'] as List)
               .whereType<Map<String, dynamic>>()
               .map(JourneyBuildCondition.fromJson)
               .toList(growable: false)
@@ -76,3 +79,8 @@ class JourneyBuildPresetModel {
     );
   }
 }
+
+/// 编码数组解析：远端 jsonb/text[] 与内置兜底均按 List 处理，结构异常返回空。
+List<String> _codeList(dynamic raw) => raw is List
+    ? raw.map((e) => e.toString()).toList(growable: false)
+    : const <String>[];

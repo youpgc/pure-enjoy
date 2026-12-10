@@ -77,6 +77,7 @@ enum JourneyConfigScope {
   talent,
   compendium,
   achievements,
+  buildPresets,
   battle,
 }
 
@@ -131,7 +132,15 @@ extension JourneyConfigScopeTables on JourneyConfigScope {
         },
       JourneyConfigScope.achievements => <JourneyConfigTable>{
           ...base,
+          JourneyConfigTable.weaponSlots,
+          JourneyConfigTable.monsters,
+        },
+      // 推荐玩法独立入口：三类搭配需维度槽、法宝与妖王名称，
+      // 自带 weapons 表取法宝名称/介绍，不依赖成就页预加载。
+      JourneyConfigScope.buildPresets => <JourneyConfigTable>{
+          ...base,
           JourneyConfigTable.buildPresets,
+          JourneyConfigTable.weapons,
           JourneyConfigTable.weaponSlots,
           JourneyConfigTable.monsters,
         },
