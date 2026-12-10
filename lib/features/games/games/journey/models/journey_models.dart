@@ -6,7 +6,10 @@ library;
 
 import 'journey_talent_models.dart';
 
+import 'journey_figure_types.dart';
+
 export 'journey_character_model.dart';
+export 'journey_figure_types.dart';
 export 'journey_config_models.dart';
 export 'journey_runtime_models.dart';
 export 'journey_weapon_level_model.dart';

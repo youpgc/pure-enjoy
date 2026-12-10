@@ -32,6 +32,15 @@ class JourneyMonsterModel {
   /// 用于区分「未配置，回落主表单值」与「配置了但全部关闭，确实无能力」。
   final bool hasAbilityRows;
 
+  /// 出身类型（journey_monsters.origin_type）：原本来历，单值固定。
+  final String originType;
+
+  /// 形态类型（journey_monsters.manifest_type）：当前呈现身份。
+  final String manifestType;
+
+  /// 原著称谓（journey_monsters.figure_title），后台可改。
+  final String figureTitle;
+
   const JourneyMonsterModel({
     required this.code,
     required this.name,
@@ -45,11 +54,16 @@ class JourneyMonsterModel {
     this.abilityKey = '',
     this.abilityKeys = const <String>[],
     this.hasAbilityRows = false,
+    this.originType = 'yao',
+    this.manifestType = 'yao',
+    this.figureTitle = '',
   });
 
   factory JourneyMonsterModel.fromJson(Map<String, dynamic> json) {
+    final code = json['code'] as String? ?? '';
+    final fallback = kJourneyFigureTypeFallback[code];
     return JourneyMonsterModel(
-      code: json['code'] as String? ?? '',
+      code: code,
       name: json['name'] as String? ?? '',
       aiTier: json['ai_tier'] as String? ?? 'normal',
       baseHp: (json['base_hp'] as num?)?.toInt() ?? 10,
@@ -59,6 +73,9 @@ class JourneyMonsterModel {
       expDrop: (json['exp_drop'] as num?)?.toInt() ?? 5,
       meritDrop: (json['merit_drop'] as num?)?.toInt() ?? 0,
       abilityKey: json['ability_key'] as String? ?? '',
+      originType: json['origin_type'] as String? ?? fallback?.origin ?? 'yao',
+      manifestType: json['manifest_type'] as String? ?? fallback?.manifest ?? 'yao',
+      figureTitle: json['figure_title'] as String? ?? fallback?.title ?? '',
     );
   }
 
@@ -88,6 +105,9 @@ class JourneyMonsterModel {
         // 后台重复配置同一能力键时去重，避免同帧重复派发。
         abilityKeys: keys.toSet().toList(),
         hasAbilityRows: true,
+        originType: originType,
+        manifestType: manifestType,
+        figureTitle: figureTitle,
       );
 }
 

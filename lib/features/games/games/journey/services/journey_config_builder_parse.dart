@@ -72,7 +72,24 @@ Map<String, Map<int, String>> _characterRealmTitlesOf(_RowsView view) {
   return grouped;
 }
 
-/// 角色：过滤禁用行（列未部署默认不丢）。光环/境界名号由子表按
+/// 角色形态阶段：journey_manifest_stages 按 character_code 聚合成
+/// tier→形态映射（一行一档，缺档回落角色主表形态）。
+Map<String, Map<int, String>> _characterManifestStagesOf(_RowsView view) {
+  final grouped = <String, Map<int, String>>{};
+  for (final row in view.of(JourneyConfigTable.manifestStages)) {
+    final charCode = row['character_code'] as String?;
+    final tier = (row['tier'] as num?)?.toInt();
+    final type = row['manifest_type'] as String?;
+    if (charCode == null || charCode.isEmpty || tier == null ||
+        type == null || type.isEmpty) {
+      continue;
+    }
+    (grouped[charCode] ??= <int, String>{})[tier] = type;
+  }
+  return grouped;
+}
+
+/// 角色：过滤禁用行（列未部署默认不丢）。光环/境界名号/形态阶段由子表按
 /// character_code 注入；空表回落种子，避免「无可用角色」死局。
 List<JourneyCharacterModel> _charactersOf(_RowsView view) {
   const table = JourneyConfigTable.characters;
@@ -81,16 +98,19 @@ List<JourneyCharacterModel> _charactersOf(_RowsView view) {
   }
   final auraByChar = _characterAuraOf(view);
   final realmByChar = _characterRealmTitlesOf(view);
+  final manifestByChar = _characterManifestStagesOf(view);
   final rows = view
       .of(table)
       .map((row) {
         final code = row['code'] as String? ?? '';
         final aura = auraByChar[code];
         final realm = realmByChar[code];
+        final manifest = manifestByChar[code];
         return JourneyCharacterModel.fromJson(<String, dynamic>{
           ...row,
           if (aura != null) 'aura_params': aura,
           if (realm != null) 'realm_title_by_tier': realm,
+          if (manifest != null) 'manifest_type_by_tier': manifest,
         });
       })
       .where((c) => c.enabled)

@@ -134,7 +134,7 @@ extension JourneyPhantomEngine on JourneyFlameGame {
     }
 
     controller.hud.level.value = _charLv;
-    controller.hud.realmTitle.value = realmTitle;
+    syncFigureHud();
     controller.hud.expNeed.value = _expNeed;
     controller.hud.exp.value = _exp;
     controller.hud.expMaxed.value = _postMaxExpAccumulating;

@@ -35,6 +35,7 @@ enum JourneyConfigTable {
   upgradeCards('journey_upgrade_cards', 'sort_order.asc'),
   characterAuraParams('journey_character_aura_params', 'character_code.asc'),
   realmTitles('journey_realm_titles', 'character_code.asc,tier.asc'),
+  manifestStages('journey_manifest_stages', 'character_code.asc,tier.asc'),
   journeyLevels('journey_levels', 'level_id.asc'),
   monsterAbilities('journey_monster_abilities', 'monster_id.asc,slot.asc'),
   monsterAbilityParams('journey_monster_ability_params', 'ability_id.asc'),
@@ -165,18 +166,20 @@ Set<JourneyConfigTable> expandConfigDependencies(
       ..add(JourneyConfigTable.monsterAbilities)
       ..add(JourneyConfigTable.monsters);
   }
-  // 角色附带数据：aura 参数与境界名号按 character_code 关联，缺源表时
-  // 角色会退回内置兜底，故凡需角色的页面自动带上这两张表。
+  // 角色附带数据：aura 参数、境界名号与形态阶段按 character_code 关联，
+  // 缺源表时角色会退回内置兜底，故凡需角色的页面自动带上这三张表。
   const needsCharacters = <JourneyConfigTable>{
     JourneyConfigTable.characterAuraParams,
     JourneyConfigTable.realmTitles,
+    JourneyConfigTable.manifestStages,
   };
   if (tables.contains(JourneyConfigTable.characters) ||
       tables.any(needsCharacters.contains)) {
     result
       ..add(JourneyConfigTable.characters)
       ..add(JourneyConfigTable.characterAuraParams)
-      ..add(JourneyConfigTable.realmTitles);
+      ..add(JourneyConfigTable.realmTitles)
+      ..add(JourneyConfigTable.manifestStages);
   }
   // 关卡的西行专属属性已拆到 journey_levels（level_id=game_levels.id），
   // 选关页需同时拿到两者；缺任一表则该关退回内置兜底。

@@ -28,6 +28,14 @@ extension JourneyExp on JourneyFlameGame {
         kJourneyRealmTitles[i.clamp(0, kJourneyRealmTitles.length - 1)];
   }
 
+  /// 同步顶部面板首行：境界名 + 形态角标（按当前档位取角色形态）。
+  /// 集中一处避免升级/连升/幻影多条路径漏写导致角标停在旧档。
+  void syncFigureHud() {
+    controller.hud.realmTitle.value = realmTitle;
+    controller.hud.manifestTypeLabel.value =
+        journeyFigureTypeLabel(character.manifestTypeAt(_realmIndex));
+  }
+
   /// 境界突破结算：档位边界（每 realm_step 级）触发一次——
   /// 增伤走Σ%加法合流（伤害定序口径），生命上限复利并同步 HUD。
   /// （_realmReached 宿主字段，见 journey_flame_game.dart）
@@ -155,7 +163,7 @@ extension JourneyExp on JourneyFlameGame {
       }
     } else {
       controller.hud.level.value = _charLv;
-      controller.hud.realmTitle.value = realmTitle;
+      syncFigureHud();
       controller.hud.expNeed.value = _expNeed;
       controller.hud.exp.value = _exp;
       controller.hud.expMaxed.value = _postMaxExpAccumulating;
@@ -184,7 +192,7 @@ extension JourneyExp on JourneyFlameGame {
     }
     // 归零完成：此时才把分母切 max，开始「当前累计/max」展示。
     controller.hud.level.value = _charLv;
-    controller.hud.realmTitle.value = realmTitle;
+    syncFigureHud();
     controller.hud.expNeed.value = _expNeed;
     controller.hud.exp.value = _exp;
     controller.hud.expMaxed.value = _postMaxExpAccumulating;

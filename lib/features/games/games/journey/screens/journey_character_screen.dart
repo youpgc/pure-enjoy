@@ -181,6 +181,19 @@ class _JourneyCharacterScreenState extends State<JourneyCharacterScreen> {
                       ),
                   ],
                 ),
+                if (c.figureTitle.isNotEmpty) ...<Widget>[
+                  const SizedBox(height: 4),
+                  Text(c.figureTitle,
+                      style: JourneyTheme.caption
+                          .copyWith(color: JourneyTheme.goldSoft)),
+                ],
+                const SizedBox(height: 4),
+                Text(
+                  '出身 ${journeyFigureTypeLabel(c.originType)} · '
+                  '形态 ${journeyFigureTypeLabel(c.manifestType)}'
+                  '${c.manifestTypeByTier.isNotEmpty ? '（随境界变化）' : ''}',
+                  style: JourneyTheme.caption,
+                ),
                 const SizedBox(height: 4),
                 Text('光环「${c.auraName}」· ${c.auraDesc}',
                     style: JourneyTheme.caption),

@@ -28,7 +28,7 @@ void syncHudAfterLoad(JourneyFlameGame game) {
     game.controller.hud.maxHp.value = game.player.maxHp;
     game.controller.hud.hp.value = game.player.hp;
     game.controller.hud.shield.value = game.player.shield;
-    game.controller.hud.realmTitle.value = game.realmTitle;
+    game.syncFigureHud();
     game.controller.hud.hasBoss.value = game.bossModel != null;
     if (game.bossModel == null &&
         !_isDaily(game) &&

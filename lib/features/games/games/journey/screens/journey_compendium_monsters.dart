@@ -11,7 +11,7 @@ import '../widgets/journey_widgets.dart';
 
 import 'journey_compendium_state.dart';
 
-/// 妖怪图鉴独立页：journey_monsters 远端配置优先，空回落内置种子池；
+/// 人物图鉴独立页：journey_monsters 远端配置优先，空回落内置种子池；
 /// 击杀≥1 解锁（头像彩色+累计击杀数），未解锁灰度剪影。
 class JourneyMonsterCompendiumScreen extends StatefulWidget {
   const JourneyMonsterCompendiumScreen({super.key});
@@ -34,14 +34,14 @@ class _JourneyMonsterCompendiumScreenState
   Widget build(BuildContext context) {
     if (loadFailed) {
       return JourneyPageScaffold(
-        title: '妖怪图鉴',
+        title: '人物图鉴',
         body: JourneyLoadError(onRetry: retry),
       );
     }
     final snapshot = config;
     if (snapshot == null) {
       return const JourneyPageScaffold(
-        title: '妖怪图鉴',
+        title: '人物图鉴',
         body: Center(child: JourneyLoading(label: '西行中…')),
       );
     }
@@ -53,7 +53,7 @@ class _JourneyMonsterCompendiumScreenState
           ((killStats[b.code] ?? 0) > 0 ? 1 : 0) -
           ((killStats[a.code] ?? 0) > 0 ? 1 : 0));
     return JourneyPageScaffold(
-      title: '妖怪图鉴',
+      title: '人物图鉴',
       body: ListView.separated(
         padding: const EdgeInsets.all(16),
         itemCount: sorted.length,
@@ -68,10 +68,21 @@ class _JourneyMonsterCompendiumScreenState
     final unlocked = kills > 0;
     final isPhantom = kJourneyPhantomBossCodes.contains(m.code);
     final isBoss = m.aiTier == 'boss' && !isPhantom;
+    final manifestLabel = journeyFigureTypeLabel(m.manifestType);
+    final originLabel = journeyFigureTypeLabel(m.originType);
+    // Boss 标签按形态类型区分：佛门/道门/仙门/妖王等，不再一概称妖王。
     final tierLabel = isPhantom
         ? '幻影试炼'
         : switch (m.aiTier) {
-          'boss' => '妖王',
+          'boss' => switch (m.manifestType) {
+            'fo' => '佛门',
+            'dao' => '道门',
+            'xian' => '仙门',
+            'long' => '龙族',
+            'gui' => '鬼将',
+            'ren' => '凡人',
+            _ => '妖王',
+          },
           'elite' => '精英',
           _ => '普通',
         };
@@ -156,12 +167,27 @@ class _JourneyMonsterCompendiumScreenState
                   ],
                 ),
                 const SizedBox(height: 2),
+                if (unlocked && m.figureTitle.isNotEmpty)
+                  Text(
+                    m.figureTitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: JourneyTheme.caption
+                        .copyWith(color: JourneyTheme.goldSoft),
+                  ),
+                const SizedBox(height: 2),
                 Text(
-                  unlocked ? '累计击杀 $kills' : '击败后解锁',
+                  unlocked ? '出身 $originLabel · 形态 $manifestLabel' : '击败后解锁',
                   style: unlocked
                       ? JourneyTheme.caption.copyWith(color: JourneyTheme.gold)
                       : JourneyTheme.faint,
                 ),
+                if (unlocked)
+                  Text(
+                    '累计击杀 $kills',
+                    style: JourneyTheme.caption
+                        .copyWith(color: JourneyTheme.textSecondary),
+                  ),
               ],
             ),
           ),

@@ -32,38 +32,63 @@ class JourneyHudPanel extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          // 首行：立绘头像 + 等级 + 境界名（横向同排，境界名占余宽）
+          // 首行：立绘头像 + 等级 + 境界名 + 形态角标（横向同排，境界名占余宽）
           ValueListenableBuilder<int>(
             valueListenable: hud.level,
             builder: (context, lv, _) => ValueListenableBuilder<String>(
               valueListenable: hud.realmTitle,
-              builder: (context, title, _) => Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: <Widget>[
-                  _avatar(),
-                  const SizedBox(width: 6),
-                  Text(
-                    'Lv$lv',
-                    style: const TextStyle(
-                      fontSize: 13,
-                      color: JourneyTheme.textPrimary,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  const SizedBox(width: 6),
-                  Expanded(
-                    child: Text(
-                      title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+              builder: (context, title, _) => ValueListenableBuilder<String>(
+                valueListenable: hud.manifestTypeLabel,
+                builder: (context, manifest, _) => Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: <Widget>[
+                    _avatar(),
+                    const SizedBox(width: 6),
+                    Text(
+                      'Lv$lv',
                       style: const TextStyle(
                         fontSize: 13,
-                        color: JourneyTheme.goldSoft,
-                        fontWeight: FontWeight.w600,
+                        color: JourneyTheme.textPrimary,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
-                  ),
-                ],
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 13,
+                          color: JourneyTheme.goldSoft,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                    if (manifest.isNotEmpty) ...<Widget>[
+                      const SizedBox(width: 4),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                        decoration: BoxDecoration(
+                          color: JourneyTheme.goldSoft.withValues(alpha: 0.14),
+                          borderRadius: BorderRadius.circular(6),
+                          border: Border.all(
+                            color: JourneyTheme.goldSoft.withValues(alpha: 0.45),
+                            width: 0.8,
+                          ),
+                        ),
+                        child: Text(
+                          manifest,
+                          style: const TextStyle(
+                            fontSize: 11,
+                            color: JourneyTheme.goldSoft,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
               ),
             ),
           ),

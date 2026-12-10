@@ -7,6 +7,8 @@ library;
 
 import 'dart:convert';
 
+import 'journey_figure_types.dart';
+
 /// 角色
 class JourneyCharacterModel {
   final String code;
@@ -46,6 +48,20 @@ class JourneyCharacterModel {
   /// 禁用角色不出现在角色组/天赋页/出战舞台。缺省 true=开放。
   final bool enabled;
 
+  /// 出身类型（journey_characters.origin_type）：原本来历，单值固定。
+  final String originType;
+
+  /// 形态类型（journey_characters.manifest_type）：当前呈现身份；
+  /// 阶段变化角色由 manifestTypeAt 按境界档位取子表值。
+  final String manifestType;
+
+  /// 原著称谓（journey_characters.figure_title），后台可改。
+  final String figureTitle;
+
+  /// 形态阶段映射（journey_manifest_stages 按 character_code 注入）：
+  /// 档位→形态，缺档回落主表 manifestType。
+  final Map<int, String> manifestTypeByTier;
+
   const JourneyCharacterModel({
     required this.code,
     required this.name,
@@ -61,11 +77,17 @@ class JourneyCharacterModel {
     this.unlockLevelNo = 0,
     this.unlockMeritCost = 0,
     this.enabled = true,
+    this.originType = 'yao',
+    this.manifestType = 'yao',
+    this.figureTitle = '',
+    this.manifestTypeByTier = const <int, String>{},
   });
 
   factory JourneyCharacterModel.fromJson(Map<String, dynamic> json) {
+    final code = json['code'] as String? ?? '';
+    final fallback = kJourneyCharacterFigureTypeFallback[code];
     return JourneyCharacterModel(
-      code: json['code'] as String? ?? '',
+      code: code,
       name: json['name'] as String? ?? '',
       baseHp: (json['base_hp'] as num?)?.toInt() ?? 100,
       baseAttack: (json['base_attack'] as num?)?.toDouble() ?? 0,
@@ -79,7 +101,44 @@ class JourneyCharacterModel {
       unlockLevelNo: (json['unlock_level_no'] as num?)?.toInt() ?? 0,
       unlockMeritCost: (json['unlock_merit_cost'] as num?)?.toInt() ?? 0,
       enabled: json['enabled'] as bool? ?? true,
+      originType: json['origin_type'] as String? ?? fallback?.origin ?? 'yao',
+      manifestType: json['manifest_type'] as String? ?? fallback?.manifest ?? 'yao',
+      figureTitle: json['figure_title'] as String? ?? fallback?.title ?? '',
+      manifestTypeByTier: _tierStringMapOf(json['manifest_type_by_tier']),
     );
+  }
+
+  /// 形态阶段读取：档位优先取子表映射；悟空未注入时回落内置 9 档兜底；
+  /// 其余角色始终取主表 manifestType。
+  String manifestTypeAt(int tier) {
+    final mapped = manifestTypeByTier[tier];
+    if (mapped != null && mapped.isNotEmpty) return mapped;
+    if (code == 'wukong') {
+      return kJourneyWukongManifestFallback[tier] ?? manifestType;
+    }
+    return manifestType;
+  }
+
+  /// 形态阶段映射解析：兼容字符串键（PostgREST/dynamic 透传），
+  /// 键非 0~8 整数或值非法的行丢弃。
+  static Map<int, String> _tierStringMapOf(Object? raw) {
+    if (raw is! Map) return const <int, String>{};
+    const valid = <String>{'yao', 'xian', 'fo', 'dao', 'ren', 'long', 'gui'};
+    final result = <int, String>{};
+    for (final entry in raw.entries) {
+      final key = entry.key;
+      final tier = key is int
+          ? key
+          : key is String
+              ? int.tryParse(key)
+              : null;
+      final value = entry.value;
+      if (tier != null && tier >= 0 && tier <= 8 &&
+          value is String && valid.contains(value)) {
+        result[tier] = value;
+      }
+    }
+    return result;
   }
 
   /// 光环参数解析：jsonb 列远端返回 Map；兜底种子/文本入参兼容
