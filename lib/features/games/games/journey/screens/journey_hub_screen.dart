@@ -230,7 +230,7 @@ class _JourneyHubScreenState extends State<JourneyHubScreen> {
           onTap: () => _push(const JourneyCompendiumScreen())),
       (icon: Icons.category, label: '武装图鉴',
           onTap: () => _push(const JourneySlotCompendiumScreen())),
-      (icon: Icons.pets, label: '妖怪图鉴',
+      (icon: Icons.pets, label: '人物图鉴',
           onTap: () => _push(const JourneyMonsterCompendiumScreen())),
       (icon: Icons.receipt_long, label: '功德流水',
           onTap: () => _push(const JourneyMeritRecordsScreen())),

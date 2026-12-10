@@ -70,11 +70,12 @@ class _JourneyMonsterCompendiumScreenState
     final isBoss = m.aiTier == 'boss' && !isPhantom;
     final manifestLabel = journeyFigureTypeLabel(m.manifestType);
     final originLabel = journeyFigureTypeLabel(m.originType);
-    // Boss 标签按形态类型区分：佛门/道门/仙门/妖王等，不再一概称妖王。
+    // Boss 标签取出身类型：下凡为妖者标其本源（佛门/道门/仙门等）；
+    // 形态另在下方「出身·形态」行展示。
     final tierLabel = isPhantom
         ? '幻影试炼'
         : switch (m.aiTier) {
-          'boss' => switch (m.manifestType) {
+          'boss' => switch (m.originType) {
             'fo' => '佛门',
             'dao' => '道门',
             'xian' => '仙门',
