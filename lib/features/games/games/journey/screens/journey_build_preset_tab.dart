@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
+import '../../../../../core/theme/app_theme.dart';
 import '../battle/journey_sprites.dart';
 import '../models/journey_models.dart';
 import '../services/journey_config_service.dart';
@@ -34,12 +35,18 @@ class JourneyBuildPresetTab extends StatelessWidget {
       };
 
   /// 单个搭配格：图标随分类取维度槽或法宝，未配定义时按编码兜底显示。
+  /// 图标、名称、效果三段各占固定高度，保证同排格子等高、不随文案长短起伏。
   Widget _tile({
+    required BuildContext context,
     required String icon,
     required String name,
     required String effect,
     required IconData fallbackIcon,
   }) {
+    // 固定高度按字体缩放放大，避免放大字号后名称/效果被裁切。
+    final iconHeight = AppTheme.scaledHeight(context, 30);
+    final nameHeight = AppTheme.scaledHeight(context, 17);
+    final effectHeight = AppTheme.scaledHeight(context, 30);
     return Expanded(
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
@@ -50,25 +57,40 @@ class JourneyBuildPresetTab extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
-            SvgPicture.asset(
-              icon,
-              width: 26,
-              height: 26,
-              errorBuilder: (_, __, ___) => Icon(
-                fallbackIcon,
-                color: JourneyTheme.gold,
-                size: 22,
+            SizedBox(
+              height: iconHeight,
+              child: SvgPicture.asset(
+                icon,
+                width: 26,
+                height: 26,
+                errorBuilder: (_, __, ___) => Icon(
+                  fallbackIcon,
+                  color: JourneyTheme.gold,
+                  size: 22,
+                ),
               ),
             ),
             const SizedBox(height: 4),
-            Text(name, style: JourneyTheme.caption, textAlign: TextAlign.center),
+            SizedBox(
+              height: nameHeight,
+              child: Text(
+                name,
+                style: JourneyTheme.caption,
+                textAlign: TextAlign.center,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
             const SizedBox(height: 2),
-            Text(
-              effect,
-              style: JourneyTheme.faint,
-              textAlign: TextAlign.center,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
+            SizedBox(
+              height: effectHeight,
+              child: Text(
+                effect,
+                style: JourneyTheme.faint,
+                textAlign: TextAlign.center,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+              ),
             ),
           ],
         ),
@@ -77,6 +99,9 @@ class JourneyBuildPresetTab extends StatelessWidget {
   }
 
   /// 一组搭配：标题 + 每排最多 3 格；空组不渲染。
+  /// 每格 icon/名称/效果三段均为固定高度，故同排天然等高，无需 stretch
+  /// （stretch 会把 ListView 无界高度传给内层 Column 触发布局异常）；
+  /// 补齐位仅占宽不画框，保持留白。
   Widget _group({
     required String title,
     required List<Widget> tiles,
@@ -177,6 +202,7 @@ class JourneyBuildPresetTab extends StatelessWidget {
                 tiles: <Widget>[
                   for (final code in preset.requiredSlots)
                     _tile(
+                      context: context,
                       icon: JourneySprites.slotIcon(code),
                       name: slotDefs[code]?.name ?? code,
                       effect: slotDefs[code]?.effectPerLevel ?? '',
@@ -188,14 +214,14 @@ class JourneyBuildPresetTab extends StatelessWidget {
                 title: '加持法宝（被动）',
                 tiles: <Widget>[
                   for (final code in preset.requiredPassives)
-                    _weaponTile(code, snapshot),
+                    _weaponTile(context, code, snapshot),
                 ],
               ),
               _group(
                 title: '触发法宝',
                 tiles: <Widget>[
                   for (final code in preset.requiredEffects)
-                    _weaponTile(code, snapshot),
+                    _weaponTile(context, code, snapshot),
                 ],
               ),
               if (preset.requiredCharacter.isNotEmpty) ...<Widget>[
@@ -225,9 +251,14 @@ class JourneyBuildPresetTab extends StatelessWidget {
   }
 
   /// 法宝格：从快照取图标/名称/效果，缺失时按编码兜底。
-  Widget _weaponTile(String code, JourneyConfigSnapshot? snapshot) {
+  Widget _weaponTile(
+    BuildContext context,
+    String code,
+    JourneyConfigSnapshot? snapshot,
+  ) {
     final weapon = snapshot?.weaponOf(code);
     return _tile(
+      context: context,
       icon: JourneySprites.weapon(code),
       name: weapon?.name ?? code,
       effect: weapon?.desc ?? '',
