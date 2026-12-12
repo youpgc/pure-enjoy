@@ -8,12 +8,18 @@ import '../models/pet_rpc_models.dart';
 /// 承载属性要求行与「为你匹配」推荐卡，保证历险页行数在 500 以内。
 /// 语义对齐服务端
 /// - 等级 = 硬门槛（不达标 UI 灰置，start 校验 PET_LEVEL_TOO_LOW）；
-/// - 属性 = 结算判据（不达标仍可出发，claim 时判 failed + 惩罚）→
-/// 未达标项红显「有风险」而非禁止。
+/// - 属性 = 结算判据（不达标仍可出发）；普通图按指定属性逐项达标，
+///   秘境按「任一属性达到任一门槛」判定安全（与 claim 结算同构）→
+///   未达标红显「有风险」而非禁止。
 
 /// 属性要求摘要行（智力 20 · 力量 15）：未达标项红显加粗（风险提示）
 class PetAttrReqText extends StatelessWidget {
-  const PetAttrReqText({super.key, required this.reqs, required this.attrs});
+  const PetAttrReqText({
+    super.key,
+    required this.reqs,
+    required this.attrs,
+    this.hidden = false,
+  });
 
   /// spot.attr_requirements：[{attr, value}]
   final List<Map<String, dynamic>> reqs;
@@ -21,15 +27,26 @@ class PetAttrReqText extends StatelessWidget {
   /// 当前宠物四维属性（键与 PetAttrKey.code 对齐）
   final Map<String, int> attrs;
 
+  /// 秘境：任一属性达到任一门槛即安全；普通图按指定属性逐项判定
+  final bool hidden;
+
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
+    // 秘境：四维最大值 >= 任一 req.value 即整行安全（与 claim v_attr_ok 同构）
+    final maxAttr = PetAttrKey.values
+        .map((k) => attrs[k.code] ?? 0)
+        .fold<int>(0, (a, b) => a > b ? a : b);
+    final hiddenSafe = hidden &&
+        reqs.any((r) => maxAttr >= ((r['value'] as num?)?.toInt() ?? 1 << 30));
     final spans = <InlineSpan>[];
     for (final r in reqs) {
       final key = PetAttrKey.fromCode(r['attr'] as String?);
       final value = (r['value'] as num?)?.toInt();
       if (key == null || value == null) continue;
-      final ok = (attrs[key.code] ?? 0) >= value;
+      final ok = hidden
+          ? hiddenSafe
+          : (attrs[key.code] ?? 0) >= value;
       spans.add(TextSpan(
         text: '${key.label} $value',
         style: TextStyle(
@@ -80,7 +97,7 @@ class PetMatchBanner extends StatelessWidget {
 
 /// 历险地卡片：等级硬门槛灰置（服务端 start 同校验）；属性要求 = 遇险开关
 ///
-/// 未达标项红显提示风险
+/// 普通图未达标项红显；秘境按任一属性达标判定安全（红显同口径）
 Widget petSpotCard(
   BuildContext context, {
   Key? key,
@@ -123,7 +140,9 @@ Widget petSpotCard(
                     ),
                   if (hasReq)
                     PetAttrReqText(
-                        reqs: spot.attrRequirements, attrs: petAttrs),
+                        reqs: spot.attrRequirements,
+                        attrs: petAttrs,
+                        hidden: spot.hidden),
                 ],
               ),
             )
