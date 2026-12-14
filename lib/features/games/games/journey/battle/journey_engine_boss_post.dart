@@ -48,9 +48,8 @@ extension JourneyBossPostSpawn on JourneyFlameGame {
         game.monsters.add(mate);
         game.world.add(mate);
         game.trackTriadSpawn(mate);
-        // 同场伙伴各播一条降临横幅；加「同场」后缀避免与本体或彼此同名时
-        // 被 banner 的 == 去重吞掉（notifier 等值不通知）。
-        game.controller.onBossSpawn('${mates.first.name} · 同场');
+        // 同场伙伴各播一条降临横幅；名字与本体及彼此不同，各自独立入列。
+        game.controller.onBossSpawn(mates.first.name);
       }
     }
     // 金角银角羁绊：配对妖王在据点附近同场降临另一只（boss 级），
@@ -81,8 +80,8 @@ extension JourneyBossPostSpawn on JourneyFlameGame {
         game.monsters.add(partner);
         game.world.add(partner);
         game.trackBondSpawn(partner);
-        // 羁绊伙伴同场播报一条，后缀「同场」保证与本体文本不等、独立入列。
-        game.controller.onBossSpawn('${partners.first.name} · 同场');
+        // 羁绊伙伴同场播报一条，名字与本体不同、独立入列。
+        game.controller.onBossSpawn(partners.first.name);
       }
     }
     // 罗盘/小地图的妖王显隐开关；大血条由每帧 syncBossHud 按交战与血量
