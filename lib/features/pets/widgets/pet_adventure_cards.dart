@@ -10,9 +10,11 @@ import '../models/pet_rpc_models.dart';
 /// - 等级 = 硬门槛（不达标 UI 灰置，start 校验 PET_LEVEL_TOO_LOW）；
 /// - 属性 = 结算判据（不达标仍可出发）；普通图按指定属性逐项达标，
 ///   秘境按「任一属性达到任一门槛」判定安全（与 claim 结算同构）→
-///   未达标红显「有风险」而非禁止。
+///   未达标红显「有风险」而非禁止；秘境属性行只显示统一门槛数值
+///   （不显示属性名，属性名不参与判定），普通图逐项显示「属性 N」。
 
-/// 属性要求摘要行（智力 20 · 力量 15）：未达标项红显加粗（风险提示）
+/// 属性要求摘要行：普通图逐项展示（智力 20 · 力量 15），未达标项红显加粗；
+/// 秘境展示统一门槛（任一属性 ≥ N），不绑定具体属性名
 class PetAttrReqText extends StatelessWidget {
   const PetAttrReqText({
     super.key,
@@ -33,20 +35,37 @@ class PetAttrReqText extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    // 秘境：四维最大值 >= 任一 req.value 即整行安全（与 claim v_attr_ok 同构）
-    final maxAttr = PetAttrKey.values
-        .map((k) => attrs[k.code] ?? 0)
-        .fold<int>(0, (a, b) => a > b ? a : b);
-    final hiddenSafe = hidden &&
-        reqs.any((r) => maxAttr >= ((r['value'] as num?)?.toInt() ?? 1 << 30));
+    // 秘境安全判定只认数值、不认属性名（服务端 claim/match 同构），
+    // 故展示统一门槛而非逐条属性名：取最低门槛，满足它即安全
+    if (hidden) {
+      final values = reqs
+          .map((r) => (r['value'] as num?)?.toInt())
+          .whereType<int>()
+          .toList();
+      if (values.isEmpty) return const SizedBox.shrink();
+      final threshold = values.reduce((a, b) => a < b ? a : b);
+      final maxAttr = PetAttrKey.values
+          .map((k) => attrs[k.code] ?? 0)
+          .fold<int>(0, (a, b) => a > b ? a : b);
+      final ok = maxAttr >= threshold;
+      return Text(
+        '任一属性 ≥ $threshold',
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: TextStyle(
+          fontSize: 11,
+          fontWeight: ok ? FontWeight.w400 : FontWeight.w700,
+          color: ok ? cs.onSurfaceVariant : cs.error,
+        ),
+      );
+    }
+    // 普通图：按指定属性逐项展示、逐项判定，未达标项红显加粗
     final spans = <InlineSpan>[];
     for (final r in reqs) {
       final key = PetAttrKey.fromCode(r['attr'] as String?);
       final value = (r['value'] as num?)?.toInt();
       if (key == null || value == null) continue;
-      final ok = hidden
-          ? hiddenSafe
-          : (attrs[key.code] ?? 0) >= value;
+      final ok = (attrs[key.code] ?? 0) >= value;
       spans.add(TextSpan(
         text: '${key.label} $value',
         style: TextStyle(
@@ -97,7 +116,8 @@ class PetMatchBanner extends StatelessWidget {
 
 /// 历险地卡片：等级硬门槛灰置（服务端 start 同校验）；属性要求 = 遇险开关
 ///
-/// 普通图未达标项红显；秘境按任一属性达标判定安全（红显同口径）
+/// 普通图逐项显示「属性 N」、未达标红显；秘境显示「任一属性 ≥ N」
+/// （红显按四维最大值判定，与服务端 claim 同口径）
 Widget petSpotCard(
   BuildContext context, {
   Key? key,
