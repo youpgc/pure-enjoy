@@ -33,7 +33,7 @@ extension JourneyPlayerCombat on JourneyPlayerComponent {
           : 0.0;
       final totalReduce = (wardRed + auraReduce).clamp(
         0.0,
-        game.battleNum('weapon', 'ward_cap', 0.5),
+        game.battleNum('weapon', 'ward_cap', 0.5).clamp(0.0, 1.0),
       );
       if (totalReduce > 0) amount *= 1 - totalReduce;
     }

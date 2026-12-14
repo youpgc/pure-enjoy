@@ -473,8 +473,8 @@ mixin JourneyWeaponMixin on FlameGame implements JourneyWeaponHost {
   void _lingBurst(JourneyFlameGame game, JourneyMonsterComponent m) {
     final arm = game.weaponArm;
     if (arm == null) return;
-    final damage =
-        game.hitDamageBase * game.weaponParam('zijin_ling', 'damage', 0.6);
+    final damage = game.hitDamageBase *
+        game.weaponParam('zijin_ling', 'damage', 0.6).clamp(0.0, 10.0);
     // 爆炸半径钳制在武器臂长内（以目标怪为圆心，不波及屏外目标）。
     final range = math.min(
       game.weaponParam('zijin_ling', 'range', 120),

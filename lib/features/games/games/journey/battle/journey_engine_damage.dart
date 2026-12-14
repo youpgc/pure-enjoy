@@ -25,7 +25,10 @@ mixin JourneyDamageTickMixin {
     // 扩展特效计时（金刚琢/阴阳二气瓶）：每帧推进，暂停时随引擎冻结
     game.updateTriggerWeapons(dt);
     _hurtTimer += dt;
-    if (_hurtTimer < game.battleNum('damage', 'hurt_interval', 0.5)) return;
+    // 受击间隔留正下限，避免误配 0/负时每帧结算接触伤害。
+    final hurtInterval =
+        game.battleNum('damage', 'hurt_interval', 0.5).clamp(0.05, 10.0);
+    if (_hurtTimer < hurtInterval) return;
     _hurtTimer = 0;
 
     final player = game.player;
