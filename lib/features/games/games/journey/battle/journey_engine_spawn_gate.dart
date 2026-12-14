@@ -2,6 +2,9 @@ part of 'journey_flame_game.dart';
 
 /// 刷怪辅助工具：落点取样、模式判定、上限门控与密度档。
 
+/// 近环落点相对安全谷外沿的额外留白，避免贴着谷边刷怪。
+const double _kJourneyStoryRingValleyMargin = 60;
+
 /// 全图均匀落点：在四边留白内的方形区域均匀取样，与玩家位置无关。
 /// 留白走 journey_battle_params.endless.spawn_edge_margin（缺省 80）；
 /// 消除「玩家环带 + 越界 clamp」把怪压到地图边缘的堆积。
@@ -39,11 +42,15 @@ Vector2 avoidSafeValley(JourneyFlameGame game, Vector2 Function() pick) {
   final hit = _safeValleyHit(safe, pos);
   if (hit == null) return pos;
   final size = game.worldSize;
+  // 以本次落点方位为基准、叠加随机扰动向谷外推：不同怪的落点方位与扰动
+  // 各异，避免固定八方向让撞谷的怪收敛到同一个点；候选不满足则继续扰动。
+  final baseAngle = math.atan2(pos.y - hit.y, pos.x - hit.x);
   for (var i = 0; i < 8; i++) {
-    final a = i * math.pi / 4;
+    final a = baseAngle + (game.rng.nextDouble() - 0.5) * math.pi / 2;
+    final push = hit.radius + 8 + game.rng.nextDouble() * hit.radius * 0.3;
     final candidate = Vector2(
-      (hit.x + math.cos(a) * (hit.radius + 8)).clamp(0.0, size),
-      (hit.y + math.sin(a) * (hit.radius + 8)).clamp(0.0, size),
+      (hit.x + math.cos(a) * push).clamp(0.0, size),
+      (hit.y + math.sin(a) * push).clamp(0.0, size),
     );
     if (_safeValleyHit(safe, candidate) == null) return candidate;
   }
@@ -90,14 +97,35 @@ Vector2 storyRingPosition(JourneyFlameGame game) {
   final k = spreadSec > 0 ? (game.elapsedSec / spreadSec).clamp(0.0, 1.0) : 0.0;
   final outerEnd = game.storyRingOuterEnd;
   final innerEnd = math.min(game.storyRingInnerEnd, outerEnd);
-  final inner =
-      kJourneyStoryRingInnerStart +
-      (innerEnd - kJourneyStoryRingInnerStart) * k;
-  final outer =
-      kJourneyStoryRingOuterStart +
-      (outerEnd - kJourneyStoryRingOuterStart) * k;
   final px = game.player.position.x;
   final py = game.player.position.y;
+
+  // 安全谷半径随地图放大（系数×worldSize），高关卡会吞掉固定近环 420~1200，
+  // 使全部开局落点撞谷后走同一兜底点。玩家在谷内时把内径抬到谷外沿，
+  // 玩家已出谷则环带本就不撞谷，无需外推。
+  var ringMin = kJourneyStoryRingInnerStart;
+  for (final z in game.runtime.heatZones) {
+    if (z.kind != 'safe_valley') continue;
+    final d = math.sqrt((px - z.x) * (px - z.x) + (py - z.y) * (py - z.y));
+    if (d < z.radius) {
+      ringMin = math.max(
+        ringMin,
+        z.radius - d + _kJourneyStoryRingValleyMargin,
+      );
+    }
+  }
+  final inner = math.max(
+    ringMin,
+    kJourneyStoryRingInnerStart + (innerEnd - kJourneyStoryRingInnerStart) * k,
+  );
+  final outerBase =
+      kJourneyStoryRingOuterStart +
+      (outerEnd - kJourneyStoryRingOuterStart) * k;
+  // 高关卡谷半径随地图放大，可能超过固定外径；此时外径同步外推，
+  // 否则 lo 被钳回 outer，落点仍落在谷内、环带外推失效。
+  final outer = inner > outerBase
+      ? inner + (kJourneyStoryRingOuterStart - kJourneyStoryRingInnerStart)
+      : outerBase;
 
   /// 沿角度射线到四边留白内的最大可容纳半径。
   double reachOf(double dx, double dy) {
