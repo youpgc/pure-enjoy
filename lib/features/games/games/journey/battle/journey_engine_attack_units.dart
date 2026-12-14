@@ -73,13 +73,16 @@ class JourneyAttackUnits extends Component {
 
   /// 按当前出战角色重建单位列表；只挂该角色自己的法宝形态。
   void rebuild() {
+    // 先扣回旧磁吸再重建单位，否则换角色后旧范围残留、新范围叠加，
+    // 拾取半径只增不减。_syncMagnetRange 按差值口径更新，不先清零。
+    game.player.pickupRange -= _magnetApplied;
+    _magnetApplied = 0;
     units
       ..clear()
       ..addAll(game._buildAttackUnits());
     shots.clear();
     _fieldDwell.clear();
     _fieldTick.clear();
-    _magnetApplied = 0;
     _syncMagnetRange();
   }
 
