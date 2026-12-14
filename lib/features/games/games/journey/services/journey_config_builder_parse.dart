@@ -1,5 +1,13 @@
 part of 'journey_config_builder.dart';
 
+/// 配置参数数值：numeric 列经 PostgREST 可能返回 num 或数字字符串，统一兼容；
+/// 非数字返回 null 由调用方丢弃该行，不静默回落兜底值。
+double? _paramNum(dynamic raw) => raw is num
+    ? raw.toDouble()
+    : raw is String
+        ? double.tryParse(raw)
+        : null;
+
 Map<String, String> _idCodeMap(List<Map<String, dynamic>> rows) =>
     <String, String>{
       for (final row in rows)
@@ -43,12 +51,7 @@ Map<String, Map<String, double>> _characterAuraOf(_RowsView view) {
     final charCode = row['character_code'] as String?;
     final paramCode = row['code'] as String?;
     if (charCode == null || charCode.isEmpty || paramCode == null) continue;
-    final raw = row['value_num'];
-    final value = raw is num
-        ? raw.toDouble()
-        : raw is String
-            ? double.tryParse(raw)
-            : null;
+    final value = _paramNum(row['value_num']);
     if (value == null) continue;
     (result[charCode] ??= <String, double>{})[paramCode] = value;
   }
@@ -179,7 +182,7 @@ _WeaponRelations _weaponRelations(
   for (final row in view.of(JourneyConfigTable.weaponParams)) {
     final code = idToCode[row['weapon_id'] as String?];
     final paramCode = row['code'] as String?;
-    final value = (row['value_num'] as num?)?.toDouble();
+    final value = _paramNum(row['value_num']);
     if (code == null || paramCode == null || value == null) continue;
     (weaponParams[code] ??= <String, double>{})[paramCode] = value;
   }
@@ -201,7 +204,7 @@ Map<String, Map<String, double>> _monsterParams(
   for (final row in view.of(JourneyConfigTable.monsterParams)) {
     final code = idToCode[row['monster_id'] as String?];
     final paramCode = row['code'] as String?;
-    final value = (row['value_num'] as num?)?.toDouble();
+    final value = _paramNum(row['value_num']);
     if (code == null || paramCode == null || value == null) continue;
     (result[code] ??= <String, double>{})[paramCode] = value;
   }
@@ -250,7 +253,7 @@ Map<String, Map<String, double>> _monsterAbilityParams(
   for (final row in view.of(JourneyConfigTable.monsterAbilityParams)) {
     final scope = abilityIdToScope[row['ability_id'] as String?];
     final paramCode = row['code'] as String?;
-    final value = (row['value_num'] as num?)?.toDouble();
+    final value = _paramNum(row['value_num']);
     if (scope == null || paramCode == null || value == null) continue;
     (result[scope] ??= <String, double>{})[paramCode] = value;
   }

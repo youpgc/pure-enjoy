@@ -25,8 +25,9 @@ extension JourneyConfigGlobalsAccess on JourneyConfigSnapshot {
 
   int _intOr(String key, int fallback) => _num(key)?.toInt() ?? fallback;
 
-  double _doubleOr(String key, double fallback) =>
-      (globalsRaw?[key] as num?)?.toDouble() ?? fallback;
+  /// 与 [_numOr] 同口径：numeric 列经 PostgREST 可能以字符串返回，
+  /// 统一走兼容解析，避免升级/经验参数被静默回落兜底值。
+  double _doubleOr(String key, double fallback) => _numOr(key, fallback);
 
   /// 妖王天赋点掉率（0~1；伏诛判定命中后全账号共享天赋点池 +1）。
   double get talentDropRate => _numOr('talent_drop_rate', kJourneyTalentDropRate);
