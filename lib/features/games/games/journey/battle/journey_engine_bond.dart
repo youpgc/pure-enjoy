@@ -76,7 +76,6 @@ extension JourneyBondFlow on JourneyFlameGame {
       bond.rescueTimer = battleNum(
           'boss', 'bond_rescue_sec', kJourneyBondRescueSec);
       final secs = bond.rescueTimer.round();
-      controller.hud.bossSpawnIn.value = secs;
       controller.hud.banner.value =
           '${m.model.name}兵解 · $secs秒内击败${partner.model.name}';
     }
@@ -84,14 +83,12 @@ extension JourneyBondFlow on JourneyFlameGame {
   }
 
   /// 逐帧推进救援倒计时：归零则先倒者原地复活并逐次增强。
+  /// 倒计时状态只看 [JourneyBondState.rescueTimer]，不占用降临倒计时字段。
   void tickBondRescue(double dt) {
     final bond = _bond;
     if (bond == null || !bond.pending) return;
     bond.rescueTimer -= dt;
-    if (bond.rescueTimer > 0) {
-      controller.hud.bossSpawnIn.value = bond.rescueTimer.ceil();
-      return;
-    }
+    if (bond.rescueTimer > 0) return;
     _reviveBondDown();
   }
 
@@ -103,7 +100,6 @@ extension JourneyBondFlow on JourneyFlameGame {
       if (m.isDead) onMonsterKilled(m, settle: true, bossFlow: false);
     }
     controller.hud.bossPresent.value = false;
-    controller.hud.bossSpawnIn.value = 0;
     if (!_isEndless(this)) _onBossFinalKill();
     _bond = null;
   }
@@ -161,7 +157,6 @@ extension JourneyBondFlow on JourneyFlameGame {
     if (partner != null && !partner.isDead) {
       bond.members[partner.model.code] = partner;
     }
-    controller.hud.bossSpawnIn.value = 0;
     controller.hud.banner.value = '${model.name}复生 · 羁绊未断';
   }
 }
