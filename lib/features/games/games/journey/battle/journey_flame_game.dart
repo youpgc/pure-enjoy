@@ -259,6 +259,10 @@ class JourneyFlameGame extends FlameGame
   /// 继续游玩后无妖王（罗盘距离导航已移除），循环刷怪照常成长。
   bool _bossDefeated = false;
 
+  /// 世界与相机已装配完成：onGameResize 在 onLoad 之前也会触发，
+  /// 此时关卡数据未就绪，需等此位置位后才可重算相机边界。
+  bool _cameraBoundsReady = false;
+
   /// 无尽妖潮末波终局结算已排程（防每帧重复挂延时定时器）。
   bool _endlessSettleScheduled = false;
 
@@ -394,6 +398,13 @@ class JourneyFlameGame extends FlameGame
 
   @override
   Future<void> onLoad() async => bootstrapOnLoad();
+
+  @override
+  void onGameResize(Vector2 size) {
+    super.onGameResize(size);
+    // 视口尺寸变化后焦点边界需按新尺寸重算；世界未装配完成时跳过。
+    if (_cameraBoundsReady) _applyCameraBounds();
+  }
 
   @override
   void update(double dt) {

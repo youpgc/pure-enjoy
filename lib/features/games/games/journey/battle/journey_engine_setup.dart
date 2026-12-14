@@ -21,14 +21,15 @@ extension JourneyWorldSetup on JourneyFlameGame {
 
     // 使用 FlameGame 自带的 world/camera（自建会与 game.world/game.camera
     // 错位成两套坐标系：实体进默认世界、相机查错相机 → 实体全部不可见）。
+    // 角色投影落在屏幕 64% 高度：顶部让出血条与通知轨，
+    // 角色中心不被满宽血条覆盖；下方仍留摇杆与战斗视野。
     camera.viewfinder.anchor = const Anchor(0.5, kJourneyCameraAnchorY);
-    // 相机边界钳制交由 Flame 内置 BoundedPositionBehavior：整个视口不出
-    // 世界矩形（防黑边）。该行为 priority 1000，每帧在 follow 修正之后
-    // 生效，手写在组件 update 里覆盖 viewfinder.position 会被 follow 拉回。
-    camera.setBounds(
-      Rectangle.fromLTWH(0, 0, size, size),
-      considerViewport: true,
-    );
+    // 焦点钳制必须按锚点算，不能用 Flame 的 considerViewport（它按
+    // anchor=center 对称收缩边界）。视口相对焦点上伸 anchor×vh、下伸
+    // (1-anchor)×vh，故焦点允许区间为 [anchor×vh, world-(1-anchor)×vh]，
+    // 钳在此区间可让可视矩形恰好贴住世界上/下沿，不露黑边也不出屏。
+    _applyCameraBounds();
+    _cameraBoundsReady = true;
 
     // 参照物运行时状态：破坏标记 + 可击破血量表（hp<=0 行视为一击破坏）
     _mapObjDead = List<bool>.filled(runtime.mapObjects.length, false);
@@ -71,5 +72,32 @@ extension JourneyWorldSetup on JourneyFlameGame {
     debugPrint('罗盘基准: lv=${level.levelNo} boss=${bossModel?.code} '
         'startDist=${bossStartDist.toStringAsFixed(0)} '
         'bossPos=$bossPos player=${player.position} worldSize=$size');
+  }
+
+  /// 按视口与锚点重算相机焦点钳制矩形。
+  /// 视口尚未就绪（首帧 virtualSize 为 0）时退化为整幅世界边界，
+  /// 待 onGameResize 拿到真实视口后重设。
+  void _applyCameraBounds() {
+    final world = worldSize;
+    final viewport = camera.viewport.virtualSize;
+    if (viewport.x <= 0 || viewport.y <= 0) {
+      camera.setBounds(
+        Rectangle.fromLTWH(0, 0, world, world),
+        considerViewport: false,
+      );
+      return;
+    }
+    const anchorY = kJourneyCameraAnchorY;
+    final top = anchorY * viewport.y;
+    final bottom = world - (1 - anchorY) * viewport.y;
+    camera.setBounds(
+      Rectangle.fromLTRB(
+        viewport.x / 2,
+        top,
+        world - viewport.x / 2,
+        bottom > top ? bottom : top,
+      ),
+      considerViewport: false,
+    );
   }
 }
