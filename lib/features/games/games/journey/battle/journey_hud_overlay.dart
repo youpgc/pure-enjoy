@@ -51,6 +51,9 @@ class JourneyHudOverlay extends StatelessWidget {
     final safeTop = MediaQuery.of(context).viewPadding.top;
     return Stack(
       children: <Widget>[
+        // 全屏尺寸锚点：Stack 由非定位 child 决定尺寸，显式放一个撑满的
+        // 非定位盒承担尺寸来源，避免定位的信息列/小地图/槽栏整体塌陷不可见。
+        const SizedBox.expand(),
         // 左侧信息列：面板按内容自然高度，槽栏/角标条/血条依次顺延，
         // 不随小地图尺寸拉伸，也不为齐平而撑高面板。
         Positioned(
