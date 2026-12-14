@@ -164,17 +164,28 @@ class JourneyAchievementSync {
       JourneyProgressQueries.fetchUnlockedAchievementCodes(gameId, userId);
 
   /// 西行成就定义行（game_achievements 轻量视图）内存缓存：
-  /// 图鉴解锁条件 / 记录页成就 Tab 共用，进程内一次拉取。
+  /// 图鉴解锁条件 / 记录页成就 Tab 共用，按 gameId 区分并带有效期；
+  /// 过期后重新拉取使后台调整生效，拉取失败沿用上次结果避免展示退化。
   static List<JourneyAchievementDef>? _achievementDefsCache;
+  static DateTime? _achievementDefsCachedAt;
+  static String? _achievementDefsGameId;
+  static const Duration _achievementDefsCacheTtl = Duration(minutes: 5);
 
   /// 拉取成就定义行（code/name/description/condition；带内存缓存）。
-  /// 失败/未配置 gameId 返回空表（展示层回落编码显示）。
+  /// 未配置 gameId 返回空表；拉取失败沿用同 gameId 的缓存结果。
   static Future<List<JourneyAchievementDef>> fetchAchievements(
     String gameId,
   ) async {
     if (gameId.isEmpty) return const <JourneyAchievementDef>[];
     final cached = _achievementDefsCache;
-    if (cached != null) return cached;
+    final cachedAt = _achievementDefsCachedAt;
+    final cacheMatched =
+        cached != null && cachedAt != null && _achievementDefsGameId == gameId;
+    final fallback = cacheMatched ? cached : const <JourneyAchievementDef>[];
+    if (cacheMatched &&
+        DateTime.now().difference(cachedAt) < _achievementDefsCacheTtl) {
+      return fallback;
+    }
     try {
       final result = await ApiClient.get(
         'game_achievements',
@@ -183,17 +194,19 @@ class JourneyAchievementSync {
         limit: 200,
         note: 'journey:achievement_defs',
       );
-      if (!result.isSuccess) return const <JourneyAchievementDef>[];
+      if (!result.isSuccess) return fallback;
       final rows = result.data ?? const <Map<String, dynamic>>[];
       final defs = <JourneyAchievementDef>[
         for (final row in rows) JourneyAchievementDef.fromJson(row),
       ];
       _achievementDefsCache = defs;
+      _achievementDefsCachedAt = DateTime.now();
+      _achievementDefsGameId = gameId;
       return defs;
     } catch (e, st) {
       if (kDebugMode) debugPrint('journey 成就定义拉取异常: $e');
       ErrorReporter.report(e, st, module: 'games.journey', level: 'warning');
-      return const <JourneyAchievementDef>[];
+      return fallback;
     }
   }
 }
