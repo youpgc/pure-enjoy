@@ -42,8 +42,14 @@ extension JourneyProgressBuild on JourneyProgressService {
     final counts = <String, int>{..._state.buildRunCounts};
     final hits = <JourneyBuildPresetModel>[];
     for (final preset in presets) {
-      // 三类必带各自子集匹配；空类自动满足，兼容只配维度槽的旧方案。
-      if (preset.requiredSlots.isEmpty) continue;
+      // 三类必带各自子集匹配；空类自动满足（空集合 every 恒真）。
+      // 三类全空且无附加条件的方案无区分度，跳过避免白送奖励。
+      if (preset.requiredSlots.isEmpty &&
+          preset.requiredPassives.isEmpty &&
+          preset.requiredEffects.isEmpty &&
+          preset.extraConditions.isEmpty) {
+        continue;
+      }
       if (!preset.requiredSlots.every(heldSlots.contains)) continue;
       if (!preset.requiredPassives.every(heldPassives.contains)) continue;
       if (!preset.requiredEffects.every(heldEffects.contains)) continue;
@@ -76,8 +82,11 @@ extension JourneyProgressBuild on JourneyProgressService {
     required String userId,
     required String gameId,
   }) async {
-    if (preset.achievementCode.isEmpty ||
-        _state.unlockedAchievements.contains(preset.achievementCode)) {
+    // 成就码为非空时以远端点亮态为幂等真源（发奖前已 syncUnlockedAchievements
+    // 回拉）；成就码为空时无点亮态可依，退回本地发奖标记判重，避免静默漏发。
+    if (preset.achievementCode.isEmpty
+        ? _state.grantedBuildPresets.contains(preset.code)
+        : _state.unlockedAchievements.contains(preset.achievementCode)) {
       return;
     }
     for (final condition in preset.extraConditions) {

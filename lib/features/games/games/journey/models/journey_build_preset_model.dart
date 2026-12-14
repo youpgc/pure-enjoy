@@ -17,7 +17,7 @@ class JourneyBuildCondition {
   factory JourneyBuildCondition.fromJson(Map<String, dynamic> json) =>
       JourneyBuildCondition(
         type: json['type']?.toString() ?? '',
-        value: (json['value'] as num?)?.toInt() ?? 0,
+        value: _conditionValue(json['value']),
         code: json['code']?.toString() ?? '',
       );
 }
@@ -76,6 +76,12 @@ class JourneyBuildPresetModel {
       enabled: json['enabled'] as bool? ?? true,
     );
   }
+}
+
+/// 条件阈值解析：jsonb 数值可能是 num 或数字字符串，兼容两者；非数字归零。
+int _conditionValue(dynamic raw) {
+  if (raw is num) return raw.toInt();
+  return int.tryParse(raw?.toString() ?? '') ?? 0;
 }
 
 /// 编码数组解析：远端 jsonb/text[] 与内置兜底均按 List 处理，结构异常返回空。
