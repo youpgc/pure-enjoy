@@ -296,6 +296,8 @@ extension JourneyLifecycle on JourneyFlameGame {
   /// 终局清场：撤除在途技能实体与幻影，停更并解除接管等待。
   void _closeRuntime() {
     _ended = true;
+    _endlessSettleTimer?.cancel();
+    _endlessSettleTimer = null;
     bossSkillLayer.clearAll();
     clearBossArrivalPhantom(this);
     _endlessBossArrival = null;

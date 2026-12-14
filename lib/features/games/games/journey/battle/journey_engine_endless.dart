@@ -80,9 +80,12 @@ void journeyEndlessTick(JourneyFlameGame game, double dt) {
       if (!game._endlessSettleScheduled) {
         game._endlessSettleScheduled = true;
         game._markClearedAvailable('妖潮无尽·功成');
-        dart_async.Timer(const Duration(milliseconds: 2400), () {
-          if (!game.isEnded) game.settleNow();
-        });
+        game._endlessSettleTimer = dart_async.Timer(
+          const Duration(milliseconds: 2400),
+          () {
+            if (!game.isEnded) game.settleNow();
+          },
+        );
       }
       return;
     }

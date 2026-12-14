@@ -262,6 +262,10 @@ class JourneyFlameGame extends FlameGame
   /// 无尽妖潮末波终局结算已排程（防每帧重复挂延时定时器）。
   bool _endlessSettleScheduled = false;
 
+  /// 末波功成横幅播完后的自动结算定时器；终局清场时取消，避免退出对局后
+  /// 仍持有引擎引用。
+  dart_async.Timer? _endlessSettleTimer;
+
   /// 妖王是否已伏诛（暂停面板「提前结算」按钮显隐依据）。
   bool get bossDefeated => _bossDefeated;
 
@@ -390,7 +394,6 @@ class JourneyFlameGame extends FlameGame
 
   @override
   Future<void> onLoad() async => bootstrapOnLoad();
-
 
   @override
   void update(double dt) {
