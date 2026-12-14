@@ -13,11 +13,13 @@ abstract final class JourneyControlGeometry {
 }
 
 /// 按屏高计算右下控制钮的 bottom：贴摇杆区顶边之上，并按顶部 HUD
-/// 信息区下沿钳制，避免小屏与槽栏/妖王血条相撞。
+/// 信息区下沿钳制，避免与妖王血条/降临通知轨重叠。
+/// [hudBottomInset] 为顶部信息区预留高度（面板+槽栏+角标条+三条满宽血条
+/// +单行通知轨），取此值使功成钮顶贴通知轨下沿，无妖时按钮位置保持稳定。
 (double pause, double settle) journeyControlBottoms({
   required double screenH,
   required double topInset,
-  double hudBottomInset = 300,
+  double hudBottomInset = 405,
 }) {
   final maxBottom = screenH -
       topInset -

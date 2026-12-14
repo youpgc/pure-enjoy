@@ -43,7 +43,7 @@ class JourneyHudOverlay extends StatelessWidget {
   static const double _kCompassGap = 10;
   static const double _kSlotBarPanelGap = 10; // 槽栏与面板上下间距
   static const double _kStripGap = 4; // 负面态角标条与槽栏间距
-  static const double _kBossBarGap = 40; // 血条与负面态角标条间距
+  static const double _kBossBarGap = 8; // 血条与负面态角标条间距
 
   @override
   Widget build(BuildContext context) {
@@ -99,7 +99,7 @@ class JourneyHudOverlay extends StatelessWidget {
                   ),
                 ),
               ),
-              // 妖王大血条：角标条下方留距，水平居中，宽 81% 屏
+              // 妖王大血条：角标条下方留距，水平居中，满宽（左右各留边距）
               const SizedBox(height: _kBossBarGap),
               Center(child: JourneyBossHpBar(controller: controller)),
               // 对局横幅挂在血条之后随信息列自然下移：血条空则贴角标条、

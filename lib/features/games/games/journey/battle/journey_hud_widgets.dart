@@ -1,29 +1,22 @@
 import 'dart:async';
-import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
 import '../widgets/journey_theme.dart';
-import '../widgets/journey_widgets.dart';
 import 'journey_battle_controller.dart';
 import 'journey_hp_bar_fx.dart';
 
-/// 妖王大血条组：6+6 槽栏正下方居中，自上而下叠加当前交战妖王，
-/// 一妖一条、最多三条、条间 10px。顺序由引擎维护稳定序，横幅以妖王实体
-/// 为 ValueKey，保证顺位变化时受击/回血动画不串台。
+/// 妖王大血条组：槽栏/角标条下方居中，自上而下叠加当前交战妖王，
+/// 一妖一条、最多三条。血条满宽，顺序由引擎维护稳定序，
+/// 横幅以妖王实体为 ValueKey，顺位变化时受击/回血动画不串台。
 class JourneyBossHpBar extends StatelessWidget {
   const JourneyBossHpBar({super.key, required this.controller});
 
-  /// 相邻横幅上下间距。
-  static const double gap = 10;
+  /// 相邻血条上下间距。
+  static const double gap = 4;
 
-  /// 血条宽度占屏比上限：常规屏按此居中，宽度观感稳定。
-  static const double widthRatio = 0.81;
-
-  /// 右下控制钮（功成/暂停）占位 + 与血条的横向留白。血条居中时右缘为
-  /// (屏宽+条宽)/2，令其不超过 屏宽−本值，得条宽上限 = 屏宽 − 2×本值。
-  /// 控制钮 right=16、size=56，再留 16 间距 → 单侧 88。
-  static const double controlSideInset = 88;
+  /// 血条左右各留边距，条宽 = 屏宽 − 2×本值（满宽观感）。
+  static const double sideInset = 12;
 
   final JourneyBattleController controller;
 
@@ -63,14 +56,10 @@ class JourneyBossHpBarItem extends StatelessWidget {
     final label = bar.name.isEmpty ? '妖王' : bar.name;
     final hpText = bar.maxHp > 0 ? '${bar.hp}/${bar.maxHp}' : '';
     final screenW = MediaQuery.of(context).size.width;
-    // 常规屏按 widthRatio 居中；窄屏收至控制钮留白上限，右缘不压功成/暂停。
-    final barWidth = math.min(
-      screenW * JourneyBossHpBar.widthRatio,
-      screenW - 2 * JourneyBossHpBar.controlSideInset,
-    );
+    final barWidth = screenW - 2 * JourneyBossHpBar.sideInset;
     return Container(
       width: barWidth,
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
       decoration: BoxDecoration(
         color: JourneyTheme.bgDeep.withValues(alpha: 0.72),
         borderRadius: BorderRadius.circular(999),
@@ -100,13 +89,13 @@ class JourneyBossHpBarItem extends StatelessWidget {
               const SizedBox(width: 10),
               Expanded(
                 child: SizedBox(
-                  height: 16,
+                  height: 14,
                   child: Stack(
                     children: <Widget>[
                       Positioned.fill(
                         child: JourneyHpBarFx(
                           value: ratio,
-                          height: 16,
+                          height: 14,
                           radius: 999,
                           foregroundGradient: const LinearGradient(
                             colors: <Color>[
@@ -254,20 +243,17 @@ class _MinimapPainter extends CustomPainter {
   bool shouldRepaint(covariant _MinimapPainter old) => old.data != data;
 }
 
-/// 对局横幅：开场难名/妖王降临/伏诛/里程碑各自成条、互不覆盖，
-/// 挂在妖王血条下方随信息列自然下移，条间 [gap]，最多 [maxEntries] 条，
-/// 每条展示 [showDuration]（末段 [fadeDuration] 淡出）后移除；
-/// 条身份用递增序号，顺位变化时已有横幅不重建。
+/// 对局降临通知轨：开场难名/妖王降临/伏诛/里程碑逐条排队播报，
+/// 挂在妖王血条下方，同屏只显示一条紧凑通知，避免大卡堆叠遮挡战斗区；
+/// 每条展示 [showDuration]（末段 [fadeDuration] 淡出）后移除，
+/// 超出 [maxEntries] 条淘汰最旧，条身份用递增序号。
 class JourneyBattleBanner extends StatefulWidget {
   const JourneyBattleBanner({super.key, required this.controller});
 
-  /// 相邻横幅上下间距。
-  static const double gap = 8;
+  /// 通知轨与上方妖王血条的间距。
+  static const double topGap = 4;
 
-  /// 首条横幅与上方妖王血条的间距。
-  static const double topGap = 12;
-
-  /// 同屏条数上限，超出淘汰最旧条，避免堆叠遮挡战斗区。
+  /// 排队上限，超出淘汰最旧条。
   static const int maxEntries = 4;
 
   /// 单条横幅总展示时长。
@@ -338,20 +324,29 @@ class _JourneyBattleBannerState extends State<JourneyBattleBanner> {
     while (_entries.length >= JourneyBattleBanner.maxEntries) {
       _drop(_entries.first);
     }
-    final entry = _BannerEntry(_nextId++, text);
-    _entries.add(entry);
-    entry.timer = Timer(
+    _entries.add(_BannerEntry(_nextId++, text));
+    _ensureFrontRunning();
+    _scheduleRebuild();
+  }
+
+  /// 仅有队首启动展示计时，队列其余条目等待；一条播完移除后接力下一条，
+  /// 保证同屏单条、按序播报，等待中的条目不会提前过期。
+  void _ensureFrontRunning() {
+    if (_entries.isEmpty) return;
+    final front = _entries.first;
+    if (front.timer != null || front.expiring) return;
+    front.timer = Timer(
       JourneyBattleBanner.showDuration - JourneyBattleBanner.fadeDuration,
       () {
-        entry.expiring = true;
+        front.expiring = true;
         _scheduleRebuild();
-        entry.fadeTimer = Timer(JourneyBattleBanner.fadeDuration, () {
-          _drop(entry);
+        front.fadeTimer = Timer(JourneyBattleBanner.fadeDuration, () {
+          _drop(front);
+          _ensureFrontRunning();
           _scheduleRebuild();
         });
       },
     );
-    _scheduleRebuild();
   }
 
   void _drop(_BannerEntry entry) {
@@ -389,30 +384,60 @@ class _JourneyBattleBannerState extends State<JourneyBattleBanner> {
 
   @override
   Widget build(BuildContext context) {
-    // 挂在信息列妖王血条之后随自然流下移：血条空则贴角标条、入列则随之下移，
-    // 始终在 6×3 槽栏与血条下方，不再用屏幕固定百分比去躲动态高度。
-    // IgnorePointer 让手势穿透到摇杆；最多 4 条居中堆叠、2.4 秒淡出，空态零高不占位。
+    // 同屏只显示最新一条紧凑通知，其余在队列等待依次播报，避免大卡堆叠。
+    // IgnorePointer 让手势穿透到摇杆；空态零高不占位。
+    final current = _entries.isEmpty ? null : _entries.first;
     return IgnorePointer(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: <Widget>[
-          // 有横幅时才与上方血条拉开间距，空态不占位。
-          if (_entries.isNotEmpty)
-            const SizedBox(height: JourneyBattleBanner.topGap),
-          for (var i = 0; i < _entries.length; i++) ...<Widget>[
-            if (i > 0) const SizedBox(height: JourneyBattleBanner.gap),
-            AnimatedOpacity(
-              key: ValueKey<int>(_entries[i].id),
-              opacity: _entries[i].fading || _entries[i].expiring ? 0 : 1,
-              duration: JourneyBattleBanner.fadeDuration,
-              child: JourneyBanner(
-                title: _entries[i].text,
-                color: JourneyTheme.gold,
-              ),
+      child: current == null
+          ? const SizedBox.shrink()
+          : Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: <Widget>[
+                const SizedBox(height: JourneyBattleBanner.topGap),
+                AnimatedOpacity(
+                  key: ValueKey<int>(current.id),
+                  opacity: current.fading || current.expiring ? 0 : 1,
+                  duration: JourneyBattleBanner.fadeDuration,
+                  child: _CompactNotice(text: current.text),
+                ),
+              ],
             ),
-          ],
-        ],
+    );
+  }
+}
+
+/// 单行紧凑通知条：与血条同宽、金边暗底，替代原大卡横幅。
+class _CompactNotice extends StatelessWidget {
+  const _CompactNotice({required this.text});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final screenW = MediaQuery.of(context).size.width;
+    return Container(
+      width: screenW - 2 * JourneyBossHpBar.sideInset,
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration: BoxDecoration(
+        color: JourneyTheme.bgDeep.withValues(alpha: 0.86),
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(
+          color: JourneyTheme.gold.withValues(alpha: 0.9),
+          width: 1,
+        ),
+      ),
+      child: Text(
+        text,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        textAlign: TextAlign.center,
+        style: const TextStyle(
+          fontSize: 14,
+          fontWeight: FontWeight.w600,
+          color: JourneyTheme.gold,
+          decoration: TextDecoration.none,
+        ),
       ),
     );
   }

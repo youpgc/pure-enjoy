@@ -1,5 +1,8 @@
 part of 'journey_flame_game.dart';
 
+/// 相机焦点在视口中的纵向位置：角色投影下移，为顶部血条与通知轨让位。
+const double kJourneyCameraAnchorY = 0.64;
+
 /// 对局世界装配：地图/相机/参照物/玩家/渲染层一次性初始化。
 extension JourneyWorldSetup on JourneyFlameGame {
   void setupWorld() {
@@ -18,7 +21,7 @@ extension JourneyWorldSetup on JourneyFlameGame {
 
     // 使用 FlameGame 自带的 world/camera（自建会与 game.world/game.camera
     // 错位成两套坐标系：实体进默认世界、相机查错相机 → 实体全部不可见）。
-    camera.viewfinder.anchor = Anchor.center;
+    camera.viewfinder.anchor = const Anchor(0.5, kJourneyCameraAnchorY);
     // 相机边界钳制交由 Flame 内置 BoundedPositionBehavior：整个视口不出
     // 世界矩形（防黑边）。该行为 priority 1000，每帧在 follow 修正之后
     // 生效，手写在组件 update 里覆盖 viewfinder.position 会被 follow 拉回。
