@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../widgets/journey_theme.dart';
 import 'journey_battle_controller.dart';
 import 'journey_hp_bar_fx.dart';
+import 'journey_hud_slots.dart';
 
 /// 妖王大血条组：槽栏/角标条下方居中，自上而下叠加当前交战妖王，
 /// 一妖一条、最多三条。血条满宽，顺序由引擎维护稳定序，
@@ -145,9 +146,27 @@ class JourneyMinimapWindow extends StatelessWidget {
     this.onTap,
   });
 
-  /// 点阵窗边长：左上状态面板高度与之共用，保证两块 HUD 板等高；
-  /// 同时为面板内的负面态角标行留出固定高度，槽栏与罗盘均由本值推导。
-  static const double size = 178;
+  /// 点阵窗边长上限（宽屏保持的原尺寸）。
+  static const double maxSize = 178;
+
+  /// 点阵窗边长下限：再窄怪点难以分辨。
+  static const double minSize = 120;
+
+  /// HUD 横向几何：信息列左间距、小地图右缘距屏边、槽栏与小地图最小间隙。
+  /// 与覆盖层共用同一真相源，避免窄屏收缩计算与布局定位漂移。
+  static const double leftInset = 10;
+  static const double rightInset = 12;
+  static const double slotClearance = 8;
+
+  /// 随屏宽自适应边长：保证小地图左缘始终在 6×3 槽栏右缘之外并留出间隙，
+  /// 避免窄屏上固定 178 的小地图压住 204 宽的槽栏；宽屏封顶、窄屏保底。
+  static double sizeFor(double screenW) => (screenW -
+          leftInset -
+          JourneyHudSlotBar.barWidth -
+          slotClearance -
+          rightInset)
+      .clamp(minSize, maxSize)
+      .toDouble();
 
   final JourneyBattleController controller;
 
@@ -156,14 +175,15 @@ class JourneyMinimapWindow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final edge = sizeFor(MediaQuery.of(context).size.width);
     return GestureDetector(
       onTap: onTap,
       behavior: HitTestBehavior.opaque,
       child: ValueListenableBuilder<JourneyMinimapData?>(
         valueListenable: controller.hud.minimap,
         builder: (context, data, _) => SizedBox(
-          width: size,
-          height: size,
+          width: edge,
+          height: edge,
           child: Stack(
             children: [
               Positioned.fill(

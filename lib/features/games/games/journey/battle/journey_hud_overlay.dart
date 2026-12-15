@@ -37,8 +37,9 @@ class JourneyHudOverlay extends StatelessWidget {
   // HUD 顶部几何：左侧信息列按内容自然高度纵向堆叠，面板右缘由小地图边长
   // 推导留出固定间距；右侧小地图与罗盘同由该边长推导，调整时不会漏改。
   static const double _kTopInset = 8;
-  static const double _kLeftInset = 10;
-  static const double _kMinimapRight = 12;
+  // 横向几何与小地图共用同一真相源，窄屏收缩后两者不漂移。
+  static const double _kLeftInset = JourneyMinimapWindow.leftInset;
+  static const double _kMinimapRight = JourneyMinimapWindow.rightInset;
   static const double _kPanelGap = 20;
   static const double _kCompassGap = 10;
   static const double _kSlotBarPanelGap = 10; // 槽栏与面板上下间距
@@ -49,6 +50,10 @@ class JourneyHudOverlay extends StatelessWidget {
   Widget build(BuildContext context) {
     // 状态栏与摄像头挖孔区不画 HUD：整块内容下移安全区高度，内部相对间距不变
     final safeTop = MediaQuery.of(context).viewPadding.top;
+    // 小地图随屏宽收缩，信息栏右缘、罗盘下沿同用此值推导，窄屏不再压住槽栏
+    final minimapEdge = JourneyMinimapWindow.sizeFor(
+      MediaQuery.of(context).size.width,
+    );
     return Stack(
       children: <Widget>[
         // 全屏尺寸锚点：Stack 由非定位 child 决定尺寸，显式放一个撑满的
@@ -63,12 +68,11 @@ class JourneyHudOverlay extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
-              // 信息栏自适应宽度：右缘与小地图列保持固定间距
+              // 信息栏自适应宽度：右缘随小地图收缩，列间距恒定
               Padding(
-                padding: const EdgeInsets.only(
+                padding: EdgeInsets.only(
                   left: _kLeftInset,
-                  right:
-                      _kMinimapRight + JourneyMinimapWindow.size + _kPanelGap,
+                  right: _kMinimapRight + minimapEdge + _kPanelGap,
                 ),
                 child: GestureDetector(
                   onTap: onTopPanelTap,
@@ -118,11 +122,8 @@ class JourneyHudOverlay extends StatelessWidget {
           ),
         ),
         Positioned(
-          // 罗盘紧贴小地图下沿，间距由顶部几何常量推导
-          top: safeTop +
-              _kTopInset +
-              JourneyMinimapWindow.size +
-              _kCompassGap,
+          // 罗盘紧贴小地图下沿，随小地图收缩同步上移
+          top: safeTop + _kTopInset + minimapEdge + _kCompassGap,
           right: _kMinimapRight,
           child: _Compass(controller: controller),
         ),
