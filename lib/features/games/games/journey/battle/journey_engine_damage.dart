@@ -38,7 +38,7 @@ mixin JourneyDamageTickMixin {
     final candidates = game.spatialGrid
         .queryRange(player.position, JourneySpatialGrid.cellSize);
     for (final m in candidates) {
-      if (m.isDead || m.isCharging) continue;
+      if (m.isDead || m.endlessReviveIn > 0 || m.isCharging) continue;
       final overlap = (m.position - player.position).length <=
           m.radius + JourneyPlayerComponent._radius;
       if (overlap && m._contactDamage > strongest) {

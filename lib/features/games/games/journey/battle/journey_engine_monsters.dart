@@ -197,6 +197,11 @@ class JourneyMonsterComponent extends PositionComponent
   /// 其它怪恒为 0；主线多场战走 game._bossStage，与此互不干扰。
   int endlessFightStage = 0;
 
+  /// 无尽妖潮白骨精分魂重生的等待倒计时（秒）：>0 表示刚被击败、等待原地
+  /// 重现。期间保留在场且 isDead=false，避免波次清空判定误推进；受击、
+  /// 施法、移动、接触伤害与血条展示一律跳过，归零才原地满血复活。
+  double endlessReviveIn = 0;
+
   /// 幻影试炼护卫标记：补充护卫时按此判定清场，死亡走常规击杀结算。
   bool phantomGuard = false;
 
@@ -270,6 +275,30 @@ class JourneyMonsterComponent extends PositionComponent
       }
     }
     if (isDead) return;
+
+    // 无尽妖潮白骨精分魂等待期：只推进倒计时，到期原地满血复活；期间
+    // 不索敌、不施法、不移动、不灼烧、不回血，也不被再次结算伤害。
+    if (endlessReviveIn > 0) {
+      // 末段按配置时长在本体落点显示关卡同款「妖王将至」降临幻影，
+      // 表现与关卡兵解等待一致；归零撤影后原地满血重现。
+      final phantomSec = bossArrivalPhantomSec(game);
+      if (phantomSec > 0 && endlessReviveIn <= phantomSec) {
+        ensureBossArrivalPhantom(game, model, position, endlessReviveIn);
+      }
+      endlessReviveIn -= dt;
+      if (endlessReviveIn <= 0) {
+        endlessReviveIn = 0;
+        clearBossArrivalPhantom(game);
+        game.controller.hud.bossSpawnIn.value = 0;
+        reviveEndlessBoss();
+      } else {
+        final left = endlessReviveIn.ceil();
+        if (game.controller.hud.bossSpawnIn.value != left) {
+          game.controller.hud.bossSpawnIn.value = left;
+        }
+      }
+      return;
+    }
 
     // 妖王技能 GCD 逐帧递减（暂停随引擎冻结，定身中也照常恢复）
     if (model.isBoss && _skillGcd > 0) {
@@ -392,6 +421,8 @@ class JourneyMonsterComponent extends PositionComponent
 
   @override
   void render(Canvas canvas) {
+    // 分魂等待期本体不绘制（兵解消失），到期由 reviveEndlessBoss 原地重现。
+    if (endlessReviveIn > 0) return;
     // 可见剔除：屏外怪不绘制本体/状态环/血条，留出体型边距避免边缘闪现。
     if (!isVisibleToCamera(radius * 4)) return;
     drawMonsterBody(canvas);
@@ -412,7 +443,8 @@ class JourneyMonsterComponent extends PositionComponent
 
   void takeDamage(double amount,
       {double armorIgnore = 0, bool reflect = true}) {
-    if (isDead) return;
+    // 分魂等待期不承伤：本体已结算本次击杀收益，等待原地重现期间不可再被打。
+    if (isDead || endlessReviveIn > 0) return;
     final rawBefore = amount;
     // 护罩优先抵扣（金铙/月华护盾），破产部分再走护甲与扣血
     if (ward > 0) {

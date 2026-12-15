@@ -20,7 +20,9 @@ class JourneySpatialGrid {
       bucket.clear();
     }
     for (final m in monsters) {
-      if (m.isDead || !m.worldAttached) continue;
+      // 分魂等待期的白骨精不入射出瞬间的命中判定，避免武器/接触伤害空转；
+      // 它仍留在 monsters 列表占位，不影响波次清空判定。
+      if (m.isDead || m.endlessReviveIn > 0 || !m.worldAttached) continue;
       (_cells[_keyOf(m.position)] ??= <JourneyMonsterComponent>[]).add(m);
     }
   }

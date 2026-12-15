@@ -17,16 +17,19 @@ void syncBossHud(JourneyFlameGame game) {
   final tracked = game.hudTrackedBosses;
   final playerPos = game.player.position;
 
-  // 退场口：倒下、已离场，或脱战且回满——回血未满者暂留以播放增长动画。
+  // 退场口：倒下、已离场、分魂等待期，或脱战且回满——回血未满者暂留以播放增长动画。
   tracked.removeWhere((m) =>
       m.isDead ||
+      m.endlessReviveIn > 0 ||
       !game.monsters.any((o) => identical(o, m)) ||
       (!m._aggro && m.hp >= m.maxHp));
 
   // 新进妖王：在场、满足展示条件且尚未入列者，按优先级降序排队入场。
   final incoming = <JourneyMonsterComponent>[];
   for (final m in game.monsters) {
-    if (m.isDead || !m.model.isBoss || m.isDecoy) continue;
+    if (m.isDead || m.endlessReviveIn > 0 || !m.model.isBoss || m.isDecoy) {
+      continue;
+    }
     if (!m._aggro && m.hp >= m.maxHp) continue;
     if (tracked.any((t) => identical(t, m))) continue;
     incoming.add(m);

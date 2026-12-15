@@ -83,6 +83,8 @@ extension JourneyMonsterStage on JourneyMonsterComponent {
     endlessFightStage++;
     // 每场复活都重置分魂标记：白骨精每一场重新化形出 2 只妖卫。
     splitDone = false;
+    // 解除等待态：复活后重新进入索敌/施法/受击流程。
+    endlessReviveIn = 0;
   }
 
   /// 阶段能力 → 死亡结算的统一入口。顺序与拆分前一致：先阶段技，
@@ -96,11 +98,15 @@ extension JourneyMonsterStage on JourneyMonsterComponent {
     // 但不移除组件、不置死亡态——波次清空按 !isDead && endlessWave 判定，
     // 存活才不会误推波；不在 game.boss 分支内，不误触末场伏诛结算。
     if (hasEndlessRevive) {
-      final wasAggro = _aggro;
       game.onMonsterKilled(this);
-      reviveEndlessBoss();
-      // onMonsterKilled 会清交战态；重生沿用被击败前的追击/驻守状态。
-      _aggro = wasAggro;
+      // 击败收益照常结算，但不立即重现：复用关卡兵解语义，罗盘与横幅
+      // 展示复活倒计时，等待由逐帧驱动，到期原地满血复活。等待期沿用
+      // 非交战态，避免继续索敌施法。
+      final secs = game.config?.bossRespawnCdSec ?? kJourneyBossRespawnCdSec;
+      endlessReviveIn = secs.toDouble();
+      game.controller.hud.bossSpawnIn.value = secs;
+      game.controller.hud.banner.value = '妖王兵解 · $secs 秒后重现';
+      _aggro = false;
       return;
     }
     // 金角银角羁绊：先倒者离场等救援、窗口内第二只倒下双杀；
