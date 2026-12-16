@@ -85,6 +85,35 @@ extension JourneyMonsterStage on JourneyMonsterComponent {
     splitDone = false;
     // 解除等待态：复活后重新进入索敌/施法/受击流程。
     endlessReviveIn = 0;
+    _resetCombatStateOnRevive();
+  }
+
+  /// 分魂复活时清空上一场残留的战斗状态：等待期 update 提前返回，
+  /// 冻结了技能公共冷却、周期技能计时、妖王形态计数、定身、虚弱、减速、
+  /// 寻猎、击退、灼烧、熄火压制与冲撞计时；重现时一并归位，避免带着
+  /// 旧负面态、护罩、形态相位与冲撞相位重新接战。
+  void _resetCombatStateOnRevive() {
+    _skillGcd = 0;
+    _abilityTimers.clear();
+    _boneForm = 0;
+    _bellPhase = 0;
+    ward = 0;
+    rootTimer = 0;
+    weakenTimer = 0;
+    slowTimer = 0;
+    slowFactor = 1;
+    lureTimer = 0;
+    knockbackCd = 0;
+    lingHits = 0;
+    clearBurn();
+    burnPurgeTimer = 0;
+    clearKnockback();
+    // 冲撞状态机归位：避免上场突进相位/冷却带入新一场，复活即撞一次。
+    _chargePhase = 0;
+    _chargeTimer = 0;
+    _chargeCd = 0;
+    _chargeHit = false;
+    _chargeDir = Vector2.zero();
   }
 
   /// 阶段能力 → 死亡结算的统一入口。顺序与拆分前一致：先阶段技，

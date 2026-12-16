@@ -32,6 +32,13 @@ extension JourneyConfigAccess on JourneyFlameGame {
   double get baseSpeed =>
       battleNum('player', 'base_speed', JourneyPlayerComponent.baseSpeed);
 
+  /// 每里世界单位数（里程换算除数）：钳到正数，后台误配 0/负时回落 25，
+  /// 杜绝除零与负里程。里程目标与剩余里程共用本口径，避免两处脱节。
+  double get unitsPerLi {
+    final v = battleNum('player', 'units_per_li', 25);
+    return v > 0 ? v : 25;
+  }
+
   /// 通用战斗参数·文本（枚举型，未配置回落 fallback）。
   String battleText(String group, String key, String fallback) =>
       config?.battleText(group, key, fallback) ?? fallback;

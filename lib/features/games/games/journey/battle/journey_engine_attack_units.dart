@@ -200,10 +200,12 @@ class JourneyAttackUnits extends Component {
   /// 命中口径：单位自身伤害 + 等级/攻击卡 + 角色基础攻击，
   /// 与环绕 hitDamageBase 同源——武器增伤与额外增伤两轨加法合流一次
   /// 乘算，不做乘法叠乘；只是把环绕 damage 替换为该单位分级伤害。
+  /// 同样乘套取伤害削减因子，与环绕口径完全一致，避免负面态只削环绕、不削弹道。
   double damageOf(JourneyAttackUnit unit) =>
       (unit.damage + game.attackBonus + game.character.baseAttack) *
       game.phantomAttackFactor *
-      (1 + game.damageAmpTotal + game.extraAmpTotal);
+      (1 + game.damageAmpTotal + game.extraAmpTotal) *
+      game.bossSkillDamageFactor;
 
   /// 返回是否真正命中（被冷却/死亡拦截时返回 false），供弹体决定是否消耗穿透。
   ///
@@ -214,7 +216,12 @@ class JourneyAttackUnits extends Component {
   /// 形态冷却约束不会每帧叠加；角色专属伏魔重击不随并行命中消耗。
   bool _hit(JourneyAttackUnit unit, JourneyMonsterComponent m) {
     final cdSlot = _attackUnitSlot(unit.kind);
-    if (m.isDead || m.attackUnitCds[cdSlot] > 0) return false;
+    // 兵解等待态目标不占用命中冷却，待真身重现再正常接战。
+    if (m.isDead ||
+        m.endlessReviveIn > 0 ||
+        m.attackUnitCds[cdSlot] > 0) {
+      return false;
+    }
     // 命中冷却在致盲判定前消耗：未命中也占用，避免高频重试稀释落空概率，
     // 与环绕扇叶豁免的口径一致。
     m.attackUnitCds[cdSlot] = game.battleNum('weapon', 'hit_cd', 0.3);

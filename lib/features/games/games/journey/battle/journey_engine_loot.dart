@@ -190,23 +190,30 @@ mixin JourneyLootMixin {
   /// - 妖王宝箱：主线据点首杀必掉；无尽妖潮改波内首杀掷概率
   ///   （endless_boss_chest_rate 缺省 10%，后场妖王不掷）。
   void spawnLoot(JourneyFlameGame game, JourneyMonsterComponent m) {
+    // 模式在本方法内只判定一次，经验基准/波次成长/宝箱口径共用，杜绝交叉。
+    final isEndlessMode = game.level.kind == 'endless';
     // 经验值：怪物行 exp_drop × 强度缩放（乘区=生成时钳制值，非当前值）
     // 发育期（妖潮起点前的无尽波次）再乘集中配置的经验倍率，撑起角色
     // 经验池，让妖王波前即可获得足够强化；妖潮期不加成。
     final expK = game.config?.expMultK ?? kJourneyExpMultK;
     final tideStart = _endlessTideStartWave(game);
     final developExp =
-        game.level.kind == 'endless' &&
+        isEndlessMode &&
                 tideStart != null &&
                 m.endlessWave > 0 &&
                 m.endlessWave < tideStart
             ? math.max(0.0, game.battleNum('endless', 'develop_exp_mult', 1.0))
             : 1.0;
-    // 经验基准：妖王用降临写入的独立基准（脱离限血选怪表值），其余怪
-    // 用自身 exp_drop；三类怪共用同一个无尽波次成长乘区，一起撑起经验池。
-    final expBasis = m.expOverride > 0 ? m.expOverride : m.model.expDrop;
-    final waveGain = game.level.kind == 'endless' && m.endlessWave > 0
-        ? game.battleNum('endless', 'exp_wave_gain', kJourneyExpWaveGain)
+    // 经验基准：独立基准（expOverride）仅无尽妖王生效，主线/每日一律用
+    // 自身 exp_drop，杜绝无尽专属字段交叉到其它模式；两类基准互斥不叠加。
+    final expBasis = isEndlessMode && m.expOverride > 0
+        ? m.expOverride
+        : m.model.expDrop;
+    // 波次成长增益仅无尽模式参与计算，主线/每日恒 0；系数钳非负，
+    // 防止后台误配负值或倍率使经验产出倒挂为负。
+    final waveGain = isEndlessMode && m.endlessWave > 0
+        ? math.max(
+            0.0, game.battleNum('endless', 'exp_wave_gain', kJourneyExpWaveGain))
         : 0.0;
     // 经验独立成长通道（仅主线/每日）：等级项随角色等级增长，时间项
     // 放大等级增量而非整条乘区，使成长从 1 连续起步、每级击杀需求缓慢
@@ -225,7 +232,7 @@ mixin JourneyLootMixin {
         gainCap,
       ),
     );
-    final expGrowth = game.level.kind == 'endless'
+    final expGrowth = isEndlessMode
         ? 1.0
         : math.min(
             1 + (lvTerm - 1) * (1 + (game._elapsed / 60.0) * timeGain),
@@ -253,22 +260,24 @@ mixin JourneyLootMixin {
     // 宝箱口径迁移：精英行恒屏蔽（彩蛋化）；妖王行主线保持首杀必掉，
     // 无尽妖潮改**波内首杀掷概率**（endless_boss_chest_rate，全程期望
     // 约 9 箱）——波内击杀计数在本次结算内完成「判首杀→掷→递增」。
-    final isEndless = game.level.kind == 'endless';
     final tideBossFirst =
-        isEndless && m.model.isBoss && game._endlessBossKilled == 0;
-    if (isEndless && m.model.isBoss) game._endlessBossKilled++;
+        isEndlessMode && m.model.isBoss && game._endlessBossKilled == 0;
+    if (isEndlessMode && m.model.isBoss) game._endlessBossKilled++;
     final tideChestHit = tideBossFirst &&
         game.rng.nextDouble() <
             (game.config?.endlessBossChestRate ??
                 kJourneyEndlessBossChestRate);
-    final bossFirstKill = m.model.isBoss && !isEndless && game._bossStage == 0;
+    final bossFirstKill =
+        m.model.isBoss && !isEndlessMode && game._bossStage == 0;
     final keepBossChest = m.model.isBoss &&
-        (isEndless ? tideChestHit : bossFirstKill);
+        (isEndlessMode ? tideChestHit : bossFirstKill);
     // 妖王表剔除香火行：经验走 expValue 单源在保底路径生成，避免
     // _rollDropTable 命中香火行造成经验双份（exp_drop 为唯一经验入口）。
+    // 宝箱行同步剔除权重池：首杀/掷中已由 keepBossChest 独立结算，
+    // 留在池里会与功德钱等行互斥竞争，使「主线首杀必掉」退化为概率掉落。
     final rollTable = effective
         .where((d) =>
-            (d.pickupCode != 'baoxiang' || keepBossChest) &&
+            d.pickupCode != 'baoxiang' &&
             (!m.model.isBoss || d.pickupCode != 'xianghuo'))
         .toList();
 
@@ -303,9 +312,11 @@ mixin JourneyLootMixin {
           game.battleNum('economy', 'drop_peach_fallback', 0.04)) {
         drop(JourneyPickupKind.peach, 25);
       }
-      if (keepBossChest) {
-        drop(JourneyPickupKind.chest, 15);
-      }
+    }
+    // 妖王宝箱独立结算：已从权重池剔除，命中首杀/掷中即必掉，
+    // 不与功德钱等掉落互斥竞争；两种表状态（有行/空表）走同一口径。
+    if (keepBossChest) {
+      drop(JourneyPickupKind.chest, 15);
     }
     // 精英惊喜彩蛋：宝箱低概率掉落
     // （journey_battle_params.economy.elite_chest_rate，缺省 1%）

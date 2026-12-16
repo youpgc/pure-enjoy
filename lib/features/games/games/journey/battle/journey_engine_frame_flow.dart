@@ -59,7 +59,7 @@ void updateTravelGate(JourneyFlameGame game) {
     return;
   }
   final target = game.travelTargetLi;
-  final unitsPerLi = game.battleNum('player', 'units_per_li', 25);
+  final unitsPerLi = game.unitsPerLi;
   final left =
       (target - game.traveledUnits / unitsPerLi).ceil().clamp(0, target);
   if (left != game.controller.hud.travelLeft.value) {

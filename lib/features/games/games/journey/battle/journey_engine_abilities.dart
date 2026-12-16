@@ -64,7 +64,9 @@ extension JourneyAbilityTick on JourneyFlameGame {
       if (_tieshanTimer >= period) {
         final arm = weaponArm;
         final reach = arm?.outerRadius ?? 0.0;
-        final inRange = monsters.where((m) => !m.isDead &&
+        final inRange = monsters.where((m) =>
+            !m.isDead &&
+            m.endlessReviveIn <= 0 &&
             (m.position - player.position).length <= reach).toList();
         if (inRange.isNotEmpty) {
           _tieshanTimer = 0;
@@ -255,7 +257,7 @@ extension JourneyNewSlotTick on JourneyFlameGame {
           .clamp(0.0, 1.0);
       final hold = battleNum('weapon', 'slow_hold_sec', 0.6);
       for (final m in monsters) {
-        if (m.isDead) continue;
+        if (m.isDead || m.endlessReviveIn > 0) continue;
         final toM = m.position - p.position;
         if (toM.length - m.radius > reach) continue;
         m.slowFactor = factor;
@@ -276,6 +278,7 @@ extension JourneyNewSlotTick on JourneyFlameGame {
         final hold = weaponParam('juyao_fan', 'seconds', 12.0);
         final candidates = monsters.where((m) =>
             !m.isDead &&
+            m.endlessReviveIn <= 0 &&
             !m.model.isBoss &&
             (m.position - p.position).length <= reach).toList();
         if (candidates.isNotEmpty) {
@@ -305,7 +308,7 @@ extension JourneyNewSlotTick on JourneyFlameGame {
         JourneyMonsterComponent? seed;
         var best = double.maxFinite;
         for (final m in monsters) {
-          if (m.isDead) continue;
+          if (m.isDead || m.endlessReviveIn > 0) continue;
           final d = (m.position - p.position).length - m.radius;
           if (d > reach || d >= best) continue;
           best = d;

@@ -22,6 +22,17 @@ mixin JourneyKnockbackMixin on PositionComponent {
   /// 击退期间追击/归位速度系数：不立刻贴回玩家，推开过程才看得见。
   double get knockChaseFactor => _isKnocking ? _knockChaseFactor : 1.0;
 
+  /// 清空未走完的击退/拖拽队列：分魂复活等场景复位位移状态，
+  /// 避免旧位移在新一场继续推进造成瞬移。
+  void clearKnockback() {
+    _knockDir = Vector2.zero();
+    _knockTotal = 0;
+    _knockElapsed = 0;
+    _dragDir = Vector2.zero();
+    _dragTotal = 0;
+    _dragElapsed = 0;
+  }
+
   void applyKnockback(Vector2 dir, double distance) {
     if (isDead || distance <= 0 || dir.length < 0.001) return;
     _knockDir = dir.normalized();

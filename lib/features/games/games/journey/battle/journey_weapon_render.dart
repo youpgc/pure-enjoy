@@ -156,7 +156,7 @@ extension JourneyTriggerWeapons on JourneyFlameGame {
     // 触发目标不会落在玩家看不到的屏外区域。
     var best = arm.outerRadius;
     for (final m in monsters) {
-      if (m.isDead) continue;
+      if (m.isDead || m.endlessReviveIn > 0) continue;
       final d = (m.position - player.position).length;
       if (d < best) {
         best = d;

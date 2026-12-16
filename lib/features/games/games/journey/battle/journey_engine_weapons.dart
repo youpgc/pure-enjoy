@@ -186,6 +186,7 @@ mixin JourneyWeaponMixin on FlameGame implements JourneyWeaponHost {
     // 对全部怪判定（含离屏怪以清零驻留），灼烧伤害仍由怪物自身 tickBurn 结算。
     final dwellSec = game.battleNum('weapon', 'burn_dwell_sec', 1.0);
     for (final m in game.monsters) {
+      if (m.endlessReviveIn > 0) continue;
       m.tickBurnAura(game, dt, dwellSec: dwellSec, monsterRadius: m.radius);
     }
     final arm = game.weaponArm;
@@ -279,6 +280,9 @@ mixin JourneyWeaponMixin on FlameGame implements JourneyWeaponHost {
     bool allowKnockback = true,
     bool allowLifesteal = true,
   }) {
+    // 兵解等待期的妖王不参与命中结算：空间网格按帧首重建，同帧刚进入
+    // 等待态的目标可能仍留在候选里，此处拦截避免特效空转与玩家侧汲取。
+    if (m.isDead || m.endlessReviveIn > 0) return false;
     // 全局随机先取齐：保证落空与命中消耗同样次数，不扰动掉落/抽卡序列。
     final rolls = _takeHitRolls(game);
     // 致盲未命中：整条命中链（伤害/暴击/触发型法宝/汲取/击退）一并跳过。
@@ -296,7 +300,9 @@ mixin JourneyWeaponMixin on FlameGame implements JourneyWeaponHost {
         game.weaponArm?.outerRadius ?? double.maxFinite,
       );
       for (final other in game.monsters) {
-        if (!other.isDead && (other.position - m.position).length <= reach) {
+        if (!other.isDead &&
+            other.endlessReviveIn <= 0 &&
+            (other.position - m.position).length <= reach) {
           other.rootTimer = 1;
         }
       }
@@ -451,7 +457,7 @@ mixin JourneyWeaponMixin on FlameGame implements JourneyWeaponHost {
     final targets = game.weaponParam('baoji_thunder', 'targets', 2).round();
     final candidates = <JourneyMonsterComponent>[];
     for (final m in game.monsters) {
-      if (identical(m, from) || m.isDead) continue;
+      if (identical(m, from) || m.isDead || m.endlessReviveIn > 0) continue;
       if ((m.position - from.position).length <= range) {
         candidates.add(m);
       }
@@ -481,7 +487,9 @@ mixin JourneyWeaponMixin on FlameGame implements JourneyWeaponHost {
       arm.outerRadius,
     );
     for (final other in game.monsters) {
-      if (other.isDead || identical(other, m)) continue;
+      if (other.isDead || other.endlessReviveIn > 0 || identical(other, m)) {
+        continue;
+      }
       if ((other.position - m.position).length <= range) {
         other.takeDamage(damage);
       }
