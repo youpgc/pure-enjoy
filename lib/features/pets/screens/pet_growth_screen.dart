@@ -365,7 +365,9 @@ class _PetGrowthScreenState extends State<PetGrowthScreen>
   }
 
   Future<void> _showEvolved(PetEvolveResultModel result) async {
-    final img = petPortraitArt(result.speciesCode);
+    // 进化完成弹窗按进化「后」的阶取立绘：有高阶资源显高阶，未产出则经回退链显基础阶；
+    // 与孵化/诞生弹窗不同（新生宠恒为 s0，那里固定 stage=0 才对）。
+    final img = petBaseArt(result.speciesCode, result.stage);
     await showDialog<void>(
       context: context,
       builder: (ctx) => Dialog(

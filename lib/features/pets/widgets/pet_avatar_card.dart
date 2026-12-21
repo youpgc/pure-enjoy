@@ -5,8 +5,8 @@ import '../utils/pet_art_resolver.dart';
 /// 宠物头像卡：以弯曲树中性帧 c1_neutral（与舞台形象同源同款）作头像内容
 /// 用于寄养仓库等列表的物品化展示。
 ///
-/// 取图链：弯曲树中性帧 → 整只底图 → 通用爪印兜底（素材未产出种属自动
-///  降级,铁律 8）。默认 40×40,可点（[onTap] 由调用方定义交互）。
+/// 取图链：与舞台同一条回退链（当前阶 → 基础阶 → 同系基础 code）的中性帧，
+///  链到底才回系骨架占位（铁律 8）。默认 40×40，可点（[onTap] 由调用方定义交互）。
 class PetAvatarCard extends StatelessWidget {
   const PetAvatarCard({
     super.key,
@@ -21,11 +21,7 @@ class PetAvatarCard extends StatelessWidget {
   final double size;
   final VoidCallback? onTap;
 
-  String? _art() {
-    final dir = petBendGeo(speciesCode, stage)?.dir;
-    if (dir != null) return '$dir/c1_neutral.png';
-    return petBaseArt(speciesCode, stage);
-  }
+  String? _art() => petBaseArt(speciesCode, stage);
 
   @override
   Widget build(BuildContext context) {

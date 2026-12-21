@@ -35,7 +35,7 @@ String? petBendRevealDir(String speciesCode, int stage) =>
 /// 未随包产出）则回落该 code 的基础阶；两者皆缺再回落同系基础 code——逐段
 /// 去掉末段变体后缀取首个在 `kPetBendGeo` 登记的 code（如 `cat_n2_s1` →
 /// `cat_n2`，变体皮肤复用基础形态几何），最后才 null（种属完全未登记时走占位
-/// 兜底，铁律 8）。弹窗/列表缩略走 [petBaseArt] 占位路径，不在此列。
+/// 兜底，铁律 8）。弹窗/列表缩略经 [petBaseArt] 复用本回退链，不各自单点查表。
 PetBendGeo? petStageArtGeo(String speciesCode, int stage) {
   final direct = petBendGeo(speciesCode, stage) ?? petBendGeo(speciesCode, 0);
   if (direct != null) return direct;
@@ -66,10 +66,11 @@ String petPlaceholderArt(String speciesCode, int stage) {
   return 'assets/pets/placeholders/${family}_s$st.png';
 }
 
-/// 单帧立绘（弹窗/列表缩略）：弯曲树中性帧 `c1_neutral`，与舞台形象同源同款；
-/// 未登记形态返回系骨架占位图。
+/// 单帧立绘（弹窗/列表缩略）：弯曲树中性帧 `c1_neutral`，与舞台形象同源同款。
+/// 取图走 [petStageArtGeo] 的同一条回退链（当前阶 → 基础阶 → 同系基础 code），
+/// 因此进化阶资源未随包产出时显示基础阶立绘而非骨架占位；这条链到底才回系骨架。
 String? petBaseArt(String speciesCode, int stage) {
-  final dir = petBendGeo(speciesCode, stage)?.dir;
+  final dir = petStageArtGeo(speciesCode, stage)?.dir;
   if (dir != null) return '$dir/c1_neutral.png';
   return petPlaceholderArt(speciesCode, stage);
 }
