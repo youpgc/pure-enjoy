@@ -98,6 +98,20 @@ flutter:
     - assets/games/achievements/
     - assets/games/match3/
     - assets/games/items/
+    - assets/games/link/tiles/
+    # 连连看可切换题材：按所选主题整组取 tile_01..12.svg
+    - assets/games/link/themes/mahjong/
+    - assets/games/link/themes/fruit/
+    - assets/games/link/themes/animal/
+    - assets/games/link/themes/teaware/
+    - assets/games/link/themes/floral/
+    - assets/games/link/themes/dessert/
+    - assets/games/link/themes/celestial/
+    - assets/games/link/themes/music/
+    - assets/games/link/themes/stationery/
+    - assets/games/link/themes/vehicle/
+    - assets/games/link/themes/festival/
+    - assets/games/link/themes/sport/
     # 宠物场景背景（scene_dream.png 梦幻夜空山湖小屋小路，2026-09-17 拍板选定）
     - assets/pets/scenes/
     - assets/pets/placeholders/
