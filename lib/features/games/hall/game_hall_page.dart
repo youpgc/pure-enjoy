@@ -209,6 +209,7 @@ class _GameBannerCard extends StatelessWidget {
     'g2048': <Color>[Color(0xFFFF7043), Color(0xFF8D2A0C)],
     'tetris': <Color>[Color(0xFF3F51B5), Color(0xFF101331)],
     'journey': <Color>[Color(0xFFE8C470), Color(0xFF4A2B12)],
+    'link': <Color>[Color(0xFF26C6DA), Color(0xFF005662)],
   };
 
   List<Color> get _colors =>

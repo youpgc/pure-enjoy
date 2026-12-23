@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../game_play_helpers.dart';
 import '../games/g2048/g2048_game.dart';
+import '../games/link/link_game.dart';
 import '../games/match3/match3_game.dart';
 import '../games/sheep/sheep_game.dart';
 import '../games/tetris/tetris_game.dart';
@@ -167,6 +168,44 @@ class _TetrisAdapter extends GameFlowAdapter {
   }
 }
 
+/// 连连看适配器：默认流程 = 10×12 六花色合成关（对齐 classic L1），重开统一走宿主放弃上报。
+class _LinkAdapter extends GameFlowAdapter {
+  @override
+  String get code => 'link';
+
+  @override
+  GameLevelModel defaultLevel(GameModel game) => GameLevelModel(
+        id: '',
+        gameId: game.id,
+        levelNo: 1,
+        name: '经典模式',
+        config: const <String, dynamic>{
+          'rows': 15,
+          'cols': 8,
+          'types': 6,
+          'max_hints': 3,
+          'max_shuffles': 3,
+          'combo_window_ms': 3000,
+        },
+      );
+
+  @override
+  Widget buildEngine({
+    required Key key,
+    required GameModel game,
+    required GameLevelModel level,
+    required ValueChanged<GamePlayOutcome> onFinished,
+    required VoidCallback onRestart,
+  }) {
+    return LinkGame(
+      key: key,
+      onFinished: onFinished,
+      level: level,
+      onRestart: onRestart,
+    );
+  }
+}
+
 /// 流程注册表：game.code → adapter。
 ///
 /// 新游戏接入：实现 [GameFlowAdapter] 后在此注册一行即可复用全链路。
@@ -178,6 +217,7 @@ class GameFlowRegistry {
     _G2048Adapter().code: _G2048Adapter(),
     _Match3Adapter().code: _Match3Adapter(),
     _TetrisAdapter().code: _TetrisAdapter(),
+    _LinkAdapter().code: _LinkAdapter(),
   };
 
   /// 取适配器；未注册的游戏返回 null（调用方回落「正在筹备中」占位）。

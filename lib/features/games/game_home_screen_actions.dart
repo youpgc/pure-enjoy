@@ -6,6 +6,13 @@ part of 'game_home_screen.dart';
 // ignore_for_file: unused_element
 
 extension _GameHomeScreenActions on _GameHomeScreenState {
+  void _showLinkThemePicker() {
+    showLinkThemePicker(
+      context: context,
+      current: LinkThemeStore.instance.current.value,
+    );
+  }
+
   void _showGuide() {
     final guide = gameGuideOf(widget.game);
     showModalBottomSheet<void>(

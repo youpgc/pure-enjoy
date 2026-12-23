@@ -44,7 +44,14 @@ String gameCoverAsset(String? code) {
     'grid_4x4': 'g2048',
     'casino': 'match3',
   };
-  const Set<String> known = <String>{'g2048', 'sheep', 'match3', 'tetris', 'journey'};
+  const Set<String> known = <String>{
+    'g2048',
+    'sheep',
+    'match3',
+    'tetris',
+    'journey',
+    'link',
+  };
   final String c = (code != null && code.isNotEmpty) ? code : 'g2048';
   final String name = known.contains(c) ? c : (legacy[c] ?? 'g2048');
   return 'assets/games/icons/$name.svg';
@@ -171,6 +178,13 @@ String? freeConditionDesc(GameLevelModel level) {
     final blockCount =
         ((num.tryParse(types) ?? 0).toInt()) * ((num.tryParse(per) ?? 0).toInt());
     parts.add('清空 $blockCount 块 $layers 层牌面');
+  }
+  final timeLimit = numOf('time_limit');
+  if (timeLimit != null) parts.add('限时 ${num.tryParse(timeLimit)?.toInt()}s');
+  final rows = numOf('rows');
+  final cols = numOf('cols');
+  if (rows != null && cols != null) {
+    parts.add('清空 ${(num.tryParse(rows)!.toInt() * num.tryParse(cols)!.toInt()) ~/ 2} 对');
   }
   return parts.isEmpty ? null : parts.join(' · ');
 }

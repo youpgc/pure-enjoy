@@ -80,6 +80,9 @@ class GameShell extends StatelessWidget {
   /// 道具文案字号（与 [propBarHeight] 配套调大）
   final double propFontSize;
 
+  /// 游戏视图四周留白；默认仅水平 8，棋盘类游戏可收窄以释放宽度。
+  final EdgeInsetsGeometry contentPadding;
+
   const GameShell({
     super.key,
     required this.content,
@@ -91,6 +94,7 @@ class GameShell extends StatelessWidget {
     this.propBarHeight = 56,
     this.propIconSize = 18,
     this.propFontSize = 12,
+    this.contentPadding = const EdgeInsets.symmetric(horizontal: 8),
   });
 
   @override
@@ -120,7 +124,7 @@ class GameShell extends StatelessWidget {
         // 游戏视图：独立容器，内部不含任何按钮
         Expanded(
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 8),
+            padding: contentPadding,
             child: content,
           ),
         ),

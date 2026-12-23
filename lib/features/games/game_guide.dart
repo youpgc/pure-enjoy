@@ -54,6 +54,8 @@ GameGuideInfo gameGuideOf(GameModel game) {
       return _g2048Guide(game);
     case 'tetris':
       return _tetrisGuide(game);
+    case 'link':
+      return _linkGuide(game);
     default:
       return GameGuideInfo(title: game.name);
   }
@@ -160,6 +162,30 @@ GameGuideInfo _g2048Guide(GameModel game) {
         title: '策略',
         body: '尽量把最大数字固定在角落，并让各行/列保持由大到小的梯度，'
             '留出移动空间，避免被小数字堵死。',
+      ),
+    ],
+  );
+}
+
+GameGuideInfo _linkGuide(GameModel game) {
+  return GameGuideInfo(
+    title: '连连看',
+    intro: _introOf(game, '找出花色相同、能用不超过两次转折的通路连起来的两张牌并消除。'
+        '清空全部配对即可通关，连击与剩余时间决定分数。下面按模式分别说明：'),
+    sections: <GameGuideSection>[
+      _rulesSection(
+        game,
+        title: '基础规则',
+        fallbackBody: '棋盘外有一圈空白可供绕行；通路不能穿过未消除的牌。'
+            '点错只切换选中态，不扣时、不耗步。锁定牌需先消除相邻一对才解锁，'
+            '迷雾牌翻开后才看得到花色。',
+      ),
+      ..._modeSectionsOf(game, (_) => null),
+      const GameGuideSection(
+        title: '道具与连击',
+        body: '提示高亮一组可连的牌，洗牌重排剩余花色且保持可解；'
+            '每局免费次数由关卡配置给出。连续在窗口内消除可提高倍率，'
+            '最高翻倍。',
       ),
     ],
   );

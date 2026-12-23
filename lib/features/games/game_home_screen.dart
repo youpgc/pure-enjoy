@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -9,6 +11,8 @@ import 'game_level_picker.dart';
 import 'flow/game_flow_runner.dart';
 import 'game_play_helpers.dart';
 import 'game_play_screen.dart';
+import 'games/link/link_theme.dart';
+import 'games/link/link_theme_sheet.dart';
 import 'game_item_shop_screen.dart';
 import 'shared/game_local_loading.dart';
 import 'models/game_level_model.dart';
@@ -71,6 +75,9 @@ class _GameHomeScreenState extends State<GameHomeScreen> {
     super.initState();
     _load();
     _refreshDailyDone();
+    if (widget.game.code == 'link') {
+      unawaited(LinkThemeStore.instance.load());
+    }
   }
 
   /// 首页加载 = 流程体系「配置→模式→关卡→进度→商城」节点编排；
@@ -219,6 +226,16 @@ class _GameHomeScreenState extends State<GameHomeScreen> {
                         enabled: startable,
                         onTap: _startGame,
                       ),
+                  if (game.code == 'link')
+                    ValueListenableBuilder<String>(
+                      valueListenable: LinkThemeStore.instance.current,
+                      builder: (_, String key, __) => _EntryTile(
+                        icon: Icons.palette_outlined,
+                        label: '牌面主题',
+                        desc: '当前：${linkThemeLabelOf(key)} · 点击更换',
+                        onTap: _showLinkThemePicker,
+                      ),
+                    ),
                   _EntryTile(
                     icon: Icons.menu_book_rounded,
                     label: '查看说明',
